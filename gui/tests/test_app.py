@@ -26,6 +26,7 @@ import pathlib
 import warnings
 
 import pytest
+from nicegui import ui
 from nicegui.testing import User
 
 import groundinsight as gi
@@ -303,6 +304,65 @@ async def test_the_check_lists_the_findings_of_the_library(user: User):
         await user.should_see(finding.code)
     user.find(marker="undo").click()
     await user.should_see(marker="check-ok")
+
+
+async def test_a_network_the_check_finds_unsolvable_is_not_solved(user: User):
+    """Pass 20, FE-07: without a source the job failed with a Python hint; the check had said so before."""
+    pages = build_app(AppOptions(start_example="quickstart"))
+    await user.open("/")
+    page = pages[0]
+    user.find(marker="grid-sources").trigger("rowClicked", {"data": {"name": "substation_infeed"}})
+    user.find(marker="remove-sources").click()
+    user.find(marker="tab-results").click()
+    user.find(marker="run").click()
+    refusal = [m for m in user.notify.messages if m.startswith("Rechnen abgelehnt")]
+    assert refusal == ["Rechnen abgelehnt: Die Prüfung meldet 1 Fehler (NO_SOURCE). "
+                       "Einzelheiten im Reiter „Prüfung“."]
+    assert page.handle is None  # no job was started
+    # Second way: the library calls the network unsolvable as described.
+    twin = EXAMPLES["quickstart"]()
+    twin.remove_source("substation_infeed")
+    assert [d.code for d in gi.check_network(twin) if d.severity == "error"] == ["NO_SOURCE"]
+    # Solve all is refused the same way.
+    user.find(marker="run-all").click()
+    assert page.handle is None
+    assert len([m for m in user.notify.messages if m.startswith("Rechnen abgelehnt")]) == 2
+
+
+def _unreached_network():
+    """A source whose only way to the fault is an open switch."""
+    net = gi.create_network(name="unreached", frequencies=[50.0])
+    bus_type = gi.BusType(name="b", system_type="s", voltage_level=20.0, impedance_formula="rho*0 + 0.5")
+    cable = gi.BranchType(name="c", grounding_conductor=True,
+                          self_impedance_formula="(rho*0 + 0.25 + j*f*0.012)*l",
+                          mutual_impedance_formula="(rho*0 + 0.05 + j*f*0.012)*l")
+    for name in ("b1", "b2", "b3"):
+        gi.create_bus(name=name, type=bus_type, network=net)
+    gi.create_branch(name="c1", type=cable, from_bus="b1", to_bus="b2", length=1.0, network=net)
+    gi.create_branch(name="c2", type=cable, from_bus="b2", to_bus="b3", length=1.0, network=net)
+    gi.create_source(name="src", bus="b1", values={50.0: 1000.0}, network=net)
+    gi.create_fault(name="F", bus="b3", scalings={50.0: 1.0}, network=net)
+    return net
+
+
+async def test_a_fault_the_source_cannot_reach_is_solved_with_the_reason_beside_the_result(user: User):
+    """Pass 20, FE-08: with the feeder switched open the result was a silent 0 V."""
+    pages = build_app(AppOptions(start_example="unreached", templates={"unreached": _unreached_network}))
+    await user.open("/")
+    page = pages[0]
+    from groundinsight.api import UpdateBranch
+    page.plan.apply(UpdateBranch(name="c2", fields={"active": False}))
+    await _run_fault(user)
+    assert any(m.startswith("FAULT_NOT_REACHED") for m in user.notify.messages)
+    panel = next(e for e in user.find(marker="diagnostics").elements
+                 if e.text.startswith("Meldungen der Rechnung"))
+    assert panel.text == "Meldungen der Rechnung (1)" and panel.value  # open, as for every result with a message
+    assert any(isinstance(e, ui.badge) and e.text == "FAULT_NOT_REACHED" for e in panel.descendants())
+    # Second way: the check finds it, the solve alone does not.
+    net = _unreached_network()
+    net.branches["c2"].active = False
+    assert "FAULT_NOT_REACHED" in {d.code for d in gi.check_network(net, fault="F")}
+    assert "FAULT_NOT_REACHED" not in {d.code for d in page.session.result("F").diagnostics}
 
 
 async def test_the_language_switch_translates_the_interface(user: User):

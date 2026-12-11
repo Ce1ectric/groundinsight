@@ -431,6 +431,8 @@ class ProjectPage:
         self.view_ids: List[str] = []
         self.view_titles: List[str] = []
         self.durations: Dict[str, Optional[float]] = {}
+        #: Findings of the pre-flight check about a fault, from its last solve.
+        self.preflight: Dict[str, List[Any]] = {}
         self.selected: Dict[str, Optional[str]] = {table: None for table in TABLES}
         self.grids: Dict[str, Any] = {}
         self.expansions: Dict[str, Any] = {}
@@ -493,6 +495,7 @@ class ProjectPage:
         self.fault = faults[0] if faults else None
         self.handle = None
         self.durations = {}
+        self.preflight = {}
         self.selected = {table: None for table in TABLES}
         self.table_filter = ""
         self.tab = "plan"
@@ -1374,16 +1377,49 @@ class ProjectPage:
             Whether the job was started (not without a fault, not while
             another job runs).
         """
-        if self._busy() or self.fault is None:
+        if self._busy() or self.fault is None or not self._checked(self.fault):
             return False
         self.handle = self.session.submit_solve(self.fault)
         self.progress_label.set_text(self.t("running"))
         self._update_busy()
         return True
 
+    def _checked(self, fault: Optional[str]) -> bool:
+        """
+        Run the pre-flight check before a solve.
+
+        A network the check calls unsolvable as described (a finding of
+        severity ``"error"``, such as no source) is not solved: the page says
+        so and points to the check. A warning about a solved fault -- such as
+        a fault the sources cannot reach -- is shown when the solve starts and
+        kept beside its result, which would otherwise be a silent zero.
+
+        Parameters
+        ----------
+        fault : str, optional
+            The fault to be solved; ``None`` for every fault.
+
+        Returns
+        -------
+        bool
+            Whether the solve may start.
+        """
+        report = self.session.check(fault=fault)
+        if not report.ok:
+            codes = ", ".join(dict.fromkeys(d.code for d in report.diagnostics if d.severity == "error"))
+            ui.notify(self.t("run_refused", n=report.n_errors, codes=codes, tab=self.t("tab_check")),
+                      type="negative", multi_line=True)
+            return False
+        faults = [fault] if fault is not None else self.session.summary().faults
+        for name in faults:
+            self.preflight[name] = [d for d in report.diagnostics
+                                    if any(e.kind == "fault" and e.name == name for e in d.elements)]
+        self._notify_diagnostics([d for name in faults for d in self.preflight[name]])
+        return True
+
     def _run_all(self) -> None:
         """Solve every fault as one job, cancellable between faults."""
-        if self._busy():
+        if self._busy() or not self._checked(None):
             return
         self.handle = self.session.submit(SolveAllRequestDTO())
         self.progress_label.set_text(self.t("running"))
@@ -1473,7 +1509,9 @@ class ProjectPage:
                   auto_size_columns=False).classes("h-48").mark("grid-key_figures")
         self._earth_current_panel(result.fault)
         self._assessment_panel(result.fault)
-        self._diagnostics_panel(result.diagnostics, title=self.t("diagnostics"))
+        # What the check said about this fault when it was solved, then the solve's own messages.
+        self._diagnostics_panel([*self.preflight.get(result.fault, []), *result.diagnostics],
+                                title=self.t("diagnostics"))
         duration = self.durations.get(result.fault)
         parts = [
             f"{self.t('revision')} {result.revision if result.revision is not None else DASH}",
