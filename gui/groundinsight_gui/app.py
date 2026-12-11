@@ -81,8 +81,8 @@ from groundinsight.api import (
 from .catalogue import TypeDialogs
 from .colouring import MODES
 from .evaluations import EvaluationTabs
-from .formatting import DASH, format_number, format_unit, parse_number
-from .i18n import STRINGS, column_label, template_label, text
+from .formatting import DASH, format_number, format_unit, number_formatter, parse_number, words_formatter
+from .i18n import STRINGS, column_label, template_label, text, value_words
 from .plan import PlanView
 from .files import FileDialog, start_directory
 from .studies import (
@@ -938,10 +938,7 @@ class ProjectPage:
             }
             if column.dtype in ("float", "int"):
                 definition["type"] = "numericColumn"
-                definition[":valueFormatter"] = (
-                    f"p => p.value == null ? '{DASH}' : Number(p.value).toLocaleString('{locale}', "
-                    "{maximumSignificantDigits: 6, useGrouping: false})"
-                )
+                definition[":valueFormatter"] = number_formatter(locale, 6)
                 if kind is not None:
                     definition["cellDataType"] = False  # a text editor: accepts a decimal comma
             elif column.dtype == "bool":
@@ -969,6 +966,7 @@ class ProjectPage:
             "rowSelection": {"mode": "singleRow", "checkboxes": False, "enableClickSelection": True},
             "stopEditingWhenCellsLoseFocus": True,
             "quickFilterText": self.table_filter,
+            "localeText": {"noRowsToShow": self.t("no_rows")},
         }
 
     @staticmethod
@@ -1561,7 +1559,7 @@ class ProjectPage:
             title = self.t(f"study_{dto.study}") if f"study_{dto.study}" in STRINGS[self.language] else dto.study
             ui.label(f"{title}{' · ' + dto.fault if dto.fault else ''}").classes("text-base font-medium")
             if dto.values:
-                ui.label(" · ".join(f"{column_label(self.language, k)}: {self._cell(v)}"
+                ui.label(" · ".join(f"{column_label(self.language, k)}: {self._study_value(k, v)}"
                                     for k, v in dto.values.items())).classes("text-sm text-gray-700").mark(
                     "study-values")
             for name, reason in dto.failures.items():
@@ -1578,6 +1576,12 @@ class ProjectPage:
                 ui.aggrid(grid_options(table, self.language, lambda lang: "de-DE" if lang == "de" else "en-US"),
                           theme="quartz").classes("h-64").mark(f"study-table-{name}")
             self._diagnostics_panel(dto.diagnostics, title=self.t("diagnostics"))
+
+    def _study_value(self, key: str, value: Any) -> str:
+        """A value of a study's summary line; the scope of the thermal study in the words of its dialog."""
+        if key == "scope" and f"study_{value}" in STRINGS[self.language]:
+            return self.t(f"study_{value}")
+        return self._cell(value)
 
     def _transient_view(self, dto: StudyResultDTO) -> None:
         """The signals of a transient: chosen ones in the chart, statistics over a window."""
@@ -1768,19 +1772,20 @@ class ProjectPage:
             definition: Dict[str, Any] = {"field": name, "headerName": header, "sortable": True, "resizable": True}
             if fit == "content":
                 definition["width"] = 40 + 8 * max(len(header), 6)
+            words = value_words(self.language, name)
             if dtype == "bool":
                 definition["cellDataType"] = "boolean"
             elif dtype in ("float", "int"):
                 definition["type"] = "numericColumn"
-                definition[":valueFormatter"] = (
-                    f"p => p.value == null ? '{DASH}' : Number(p.value).toLocaleString('{locale}', "
-                    f"{{maximumSignificantDigits: {digits}, useGrouping: false}})"
-                )
+                definition[":valueFormatter"] = number_formatter(locale, digits)
+            elif words is not None:
+                definition[":valueFormatter"] = words_formatter(words)  # the row keeps the library's value
             definitions.append(definition)
         default = {"minWidth": 70} if fit == "content" else {"flex": 1, "minWidth": 80}
         # A long header takes a second line instead of ending in dots.
         default.update({"wrapHeaderText": True, "autoHeaderHeight": True})
-        return {"defaultColDef": default, "columnDefs": definitions, "rowData": rows}
+        return {"defaultColDef": default, "columnDefs": definitions, "rowData": rows,
+                "localeText": {"noRowsToShow": self.t("no_rows")}}
 
     def _assessment_panel(self, fault: str) -> None:
         """The result held to the project's criteria: percent of each limit."""
@@ -1822,6 +1827,10 @@ class ProjectPage:
                                 ui.label(f"+{len(record.elements) - MAX_ELEMENT_LINKS}").classes("text-xs")
                         ui.label(record.message).classes("text-sm text-gray-800 whitespace-normal")
 
+    def _count(self, what: str, n: int) -> str:
+        """``n`` errors or warnings, in the singular for one."""
+        return self.t(f"count_{what}_one") if n == 1 else self.t(f"count_{what}", n=n)
+
     def _kind_label(self, kind: str) -> str:
         """An element kind of a diagnostic in the page's language."""
         key = f"kind_{kind}"
@@ -1838,8 +1847,8 @@ class ProjectPage:
             ui.label(self.t("check_ok")).classes("text-green-800").mark("check-ok")
         else:
             ui.label(self.t("check_errors")).classes("text-red-800 font-medium").mark("check-errors")
-        ui.label(self.t("check_counts", errors=report.n_errors, warnings=report.n_warnings)).classes(
-            "text-sm text-gray-600")
+        ui.label(self.t("check_counts", errors=self._count("errors", report.n_errors),
+                        warnings=self._count("warnings", report.n_warnings))).classes("text-sm text-gray-600")
         self._diagnostics_panel(report.diagnostics, title=self.t("tab_check"))
 
     # -- files and language -----------------------------------------------------

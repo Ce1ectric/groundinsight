@@ -83,3 +83,43 @@ def test_a_numerical_zero_beside_real_values_reads_as_zero():
     assert format_value(0.0366, 934.0, "de") == "0,0366"
     assert format_value(5.89e-15, 5.89e-15, "en") == "5.89e-15"
     assert format_value(None, 1.0, "de") == "–"
+
+
+def _run_formatter(formatter, values):
+    """What a grid shows: the formatter run by node, as the browser runs it."""
+    import json
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("needs node to run the grid's formatter")
+    script = f"const f = {formatter};\nconsole.log(JSON.stringify({json.dumps(values)}.map(v => f({{value: v}}))));"
+    return json.loads(subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_a_grid_writes_a_number_as_the_tiles_do(language):
+    """Pass 20, IO-10: a numerical zero showed as 0,0000000001424 in a grid, as 1,424e-10 on a tile."""
+    from groundinsight_gui.formatting import number_formatter
+    locale = "de-DE" if language == "de" else "en-US"
+    values = [196.5, 0.31000292631538, 1.4241e-10, -2.848e-11, 5e-05, 0.0, 9.9996e-05, 3.65073, 1000.0, -12.25]
+    shown = _run_formatter(number_formatter(locale, 4), values)
+    assert shown == [format_number(v, language) for v in values]  # second way: Python's g format
+    assert _run_formatter(number_formatter(locale, 4), [None, "x"]) == ["–", "–"]
+    # Above the digits a grid keeps every digit (a tile writes 1,235e+04).
+    assert _run_formatter(number_formatter(locale, 4), [12345.6]) == ["12350"]
+    # A ratio shown in percent.
+    assert _run_formatter(number_formatter(locale, 4, scale=100.0), [3.65073, 0.874]) == [
+        format_number(365.073, language), format_number(87.4, language)]
+
+
+def test_a_library_value_is_shown_in_words():
+    from groundinsight_gui.i18n import value_words
+    assert value_words("de", "limit_source") == {"criteria": "Kriterien", "thermal": "thermisch"}
+    assert value_words("en", "limit_source") == {"criteria": "criteria", "thermal": "thermal"}
+    assert value_words("de", "element") == {"earthing_conductor": "Erdungsleiter", "electrode": "Erder"}
+    assert value_words("de", "bus_name") is None
+    from groundinsight_gui.formatting import words_formatter
+    assert _run_formatter(words_formatter(value_words("de", "limit_source")), ["criteria", "thermal", None, "other"]) \
+        == ["Kriterien", "thermisch", "–", "other"]
+    assert _run_formatter(words_formatter({True: "ja", False: "nein"}), [True, False, None]) == ["ja", "nein", "–"]

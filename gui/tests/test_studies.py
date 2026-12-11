@@ -379,3 +379,34 @@ async def test_a_limit_the_library_takes_is_read_unchanged():
     assert parse_curve("80") == 80.0
     assert parse_curve("0,1:600; 1:100") == [(0.1, 600.0), (1.0, 100.0)]
     assert parse_curve(" 0,05:716; 0,1:654 ;") == [(0.05, 716.0), (0.1, 654.0)]
+
+
+async def test_a_study_table_shows_a_ratio_in_percent_and_a_yes_or_no_in_words(user: User):
+    """Pass 20, NO-11: the touch check showed the utilisation as 3,65073 and "eingehalten" as false."""
+    await _page(user, "stations")
+    await _study(user, "touch", u_limit="0,1:600; 1:100", t_k_s="0,5")
+    grid = _element(user, "study-table-touch")
+    columns = {c["field"]: c for c in grid.options["columnDefs"]}
+    assert columns["utilisation"]["headerName"] == "Ausnutzung [%]"
+    assert "100" in columns["utilisation"][":valueFormatter"]  # shown in percent, the row keeps the ratio
+    assert columns["within_limit"][":valueFormatter"] == 'p => p.value == null ? \'–\' : ({"true": "ja", "false": "nein"})[String(p.value)]'
+    assert "maximumSignificantDigits: 4" in columns["EPR_V"][":valueFormatter"]
+    assert grid.options["localeText"] == {"noRowsToShow": "Keine Zeilen"}
+    # Second way: the row is the library's, the ratio unchanged.
+    twin = _station_network()
+    _quiet(gi.run_fault, twin, "F")
+    frame = gi.check_touch_voltages(twin, "F", [(0.1, 600.0), (1.0, 100.0)], 0.5)
+    assert _shown(user, "touch") == _rows(frame)
+
+
+async def test_the_thermal_study_names_its_columns_and_elements_in_german(user: User):
+    """Pass 20, NO-06: "element", "current split", "I admissible", "earthing_conductor", "Umfang: nodes"."""
+    from groundinsight_gui.i18n import COLUMN_LABELS
+    await _page(user, "thermal")
+    await _study(user, "thermal", scope="nodes", t_k_s="1")
+    grid = _element(user, "study-table-limits")
+    for column in grid.options["columnDefs"]:
+        assert column["field"] in COLUMN_LABELS["de"], column["field"]  # a header of its own, not the code name
+    element = next(c for c in grid.options["columnDefs"] if c["field"] == "element")
+    assert '"earthing_conductor": "Erdungsleiter"' in element[":valueFormatter"]
+    assert "Umfang: Erdungsleiter und Erder" in _element(user, "study-values").text

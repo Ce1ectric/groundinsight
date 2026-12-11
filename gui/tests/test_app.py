@@ -365,6 +365,21 @@ async def test_a_fault_the_source_cannot_reach_is_solved_with_the_reason_beside_
     assert "FAULT_NOT_REACHED" not in {d.code for d in page.session.result("F").diagnostics}
 
 
+@pytest.mark.parametrize(("language", "expected"), [("de", "0 Fehler, 1 Warnung"), ("en", "0 errors, 1 warning")])
+async def test_the_check_counts_one_warning_in_the_singular(user: User, language, expected):
+    """Pass 20, FE-09: "1 Warnungen"."""
+    from groundinsight.api import AddBus
+    pages = build_app(AppOptions(start_example="minimal", language=language))
+    await user.open("/")
+    page = pages[0]
+    bus_type = page.session.summary().bus_types[0]
+    page.plan.apply(AddBus(name="lonely", type=bus_type, specific_earth_resistance=100.0))
+    user.find(marker="tab-check").click()
+    findings = page.session.check().diagnostics
+    assert [d.code for d in findings] == ["ISOLATED_BUS"]  # second way: one finding, a warning
+    await user.should_see(expected)
+
+
 async def test_the_language_switch_translates_the_interface(user: User):
     await _start(user)
     await user.should_see("Projekt öffnen")

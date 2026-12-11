@@ -138,3 +138,19 @@ async def test_every_bus_column_of_the_key_figures_shows_a_name_not_a_number(use
     for name in text_fields:
         assert ":valueFormatter" not in definitions[name], name
         assert definitions[name].get("type") != "numericColumn", name
+
+
+async def test_the_assessment_names_where_a_limit_comes_from_in_words(user: User):
+    """Pass 20, NO-09: the column "Grenze aus" showed the library's words "criteria" and "thermal"."""
+    from groundinsight.api import SetCriteria
+    page = await _page(user, "mv_ring")
+    branch_type = page.session.summary().branch_types[0]
+    page.plan.apply(SetCriteria(criteria={"t_f_s": 0.5, "r_to_x": 0.1, "branch_current_limits_A": {branch_type: 800.0}}))
+    user.find(marker="tab-results").click()
+    user.find(marker="run").click()
+    await user.should_see(marker="result-footer", retries=300)
+    grid = next(iter(user.find(marker="grid-assessment_branches").elements))
+    column = next(c for c in grid.options["columnDefs"] if c["field"] == "limit_source")
+    assert "'criteria'" not in column[":valueFormatter"] and '"criteria": "Kriterien"' in column[":valueFormatter"]
+    assert {r["limit_source"] for r in grid.options["rowData"]} >= {"criteria"}  # the row keeps the library's value
+    assert grid.options["localeText"] == {"noRowsToShow": "Keine Zeilen"}

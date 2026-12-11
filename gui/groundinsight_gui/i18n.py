@@ -14,7 +14,8 @@ the result columns (``EPR_V``, ``I_branch_A``) is the physics symbol anyway.
 
 from typing import Dict, List, Optional
 
-__all__ = ["COLUMN_LABELS", "LANGUAGES", "STRINGS", "column_label", "missing_keys", "template_label", "text"]
+__all__ = ["COLUMN_LABELS", "LANGUAGES", "STRINGS", "VALUE_WORDS", "column_label", "missing_keys", "template_label",
+           "text", "value_words"]
 
 #: Supported languages, the default first.
 LANGUAGES = ("de", "en")
@@ -157,7 +158,12 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "check_title": "Vorab-Prüfung des Netzes",
         "check_ok": "Rechenbereit – keine Fehler",
         "check_errors": "Nicht rechenbar wie beschrieben",
-        "check_counts": "{errors} Fehler, {warnings} Warnungen",
+        "check_counts": "{errors}, {warnings}",
+        "count_errors": "{n} Fehler",
+        "count_errors_one": "1 Fehler",
+        "count_warnings": "{n} Warnungen",
+        "count_warnings_one": "1 Warnung",
+        "no_rows": "Keine Zeilen",
         "save_as_title": "Projekt speichern unter",
         "saved": "Gespeichert",
         "save_failed": "Speichern fehlgeschlagen",
@@ -537,7 +543,12 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "check_title": "Pre-flight check of the network",
         "check_ok": "Ready to solve – no errors",
         "check_errors": "Not solvable as described",
-        "check_counts": "{errors} error(s), {warnings} warning(s)",
+        "check_counts": "{errors}, {warnings}",
+        "count_errors": "{n} errors",
+        "count_errors_one": "1 error",
+        "count_warnings": "{n} warnings",
+        "count_warnings_one": "1 warning",
+        "no_rows": "No rows",
         "save_as_title": "Save project as",
         "saved": "Saved",
         "save_failed": "Saving failed",
@@ -907,6 +918,22 @@ COLUMN_LABELS: Dict[str, Dict[str, str]] = {
         "k_touch": "Berührungsfaktor kT",
         "k_transfer": "Verschleppungsfaktor kV",
         "utilisation": "Ausnutzung",
+        "utilization": "Ausnutzung",
+        "I_th_A": "Ith [A]",
+        "I_admissible_A": "Izul [A]",
+        "I_th_factor": "Faktor √(m+n)",
+        "m": "Wärmefaktor m",
+        "n": "Wärmefaktor n",
+        "k": "Materialbeiwert k",
+        "material": "Werkstoff",
+        "element": "Element",
+        "current_split": "Stromanteil",
+        "I_rms_A": "Strom (eff.) [A]",
+        "I_conductor_A": "Strom im Leiter [A]",
+        "I_s_rms_A": "Schirmstrom (eff.) [A]",
+        "i_p_A": "Stoßstrom ip [A]",
+        "I_dc_A": "Gleichanteil [A]",
+        "I_ac_rms_A": "Wechselanteil (eff.) [A]",
         "U_E_limit_V": "Grenze UE [V]",
         "epr_utilisation_pct": "Ausnutzung EPR [%]",
         "U_T_limit_V": "Grenze UT [V]",
@@ -1079,6 +1106,22 @@ COLUMN_LABELS: Dict[str, Dict[str, str]] = {
         "k_touch": "Touch factor kT",
         "k_transfer": "Transfer factor kV",
         "utilisation": "Utilisation",
+        "utilization": "Utilisation",
+        "I_th_A": "Ith [A]",
+        "I_admissible_A": "Iadm [A]",
+        "I_th_factor": "Factor √(m+n)",
+        "m": "Heat factor m",
+        "n": "Heat factor n",
+        "k": "Material constant k",
+        "material": "Material",
+        "element": "Element",
+        "current_split": "Current share",
+        "I_rms_A": "Current (rms) [A]",
+        "I_conductor_A": "Conductor current [A]",
+        "I_s_rms_A": "Screen current (rms) [A]",
+        "i_p_A": "Peak current ip [A]",
+        "I_dc_A": "DC component [A]",
+        "I_ac_rms_A": "AC component (rms) [A]",
         "U_E_limit_V": "Limit UE [V]",
         "epr_utilisation_pct": "Utilisation EPR [%]",
         "U_T_limit_V": "Limit UT [V]",
@@ -1102,7 +1145,7 @@ COLUMN_LABELS: Dict[str, Dict[str, str]] = {
         "failed": "failed",
         "scenarios": "scenarios",
         "rows": "rows",
-        "scope": "scope",
+        "scope": "Scope",
         "c_max": "largest factor c",
         "status": "status",
         "converged": "converged",
@@ -1156,6 +1199,44 @@ def text(language: str, key: str, **values: object) -> str:
     """
     template = STRINGS[language][key]
     return template.format(**values) if values else template
+
+
+#: Values of the library's text columns and the words a table shows for them;
+#: the rows keep the library's values.
+VALUE_WORDS: Dict[str, Dict[str, Dict[str, str]]] = {
+    "de": {
+        "limit_source": {"criteria": "Kriterien", "thermal": "thermisch"},
+        "element": {"earthing_conductor": "Erdungsleiter", "electrode": "Erder"},
+    },
+    "en": {
+        "limit_source": {"criteria": "criteria", "thermal": "thermal"},
+        "element": {"earthing_conductor": "earthing conductor", "electrode": "electrode"},
+    },
+}
+
+
+def value_words(language: str, column: str) -> Optional[Dict[str, str]]:
+    """
+    The words a table shows for the values of a library column.
+
+    Parameters
+    ----------
+    language : {"de", "en"}
+        The language.
+    column : str
+        The library's column name.
+
+    Returns
+    -------
+    dict or None
+        Value to word; ``None`` for a column whose values are shown as they are.
+
+    Examples
+    --------
+    >>> value_words("de", "limit_source")["criteria"]
+    'Kriterien'
+    """
+    return VALUE_WORDS[language].get(column)
 
 
 def column_label(language: str, column: str, unit: Optional[str] = None) -> str:

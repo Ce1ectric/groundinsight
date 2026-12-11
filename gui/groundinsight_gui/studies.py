@@ -52,8 +52,8 @@ from groundinsight.api import (
     series_statistics,
 )
 
-from .formatting import format_number, parse_number
-from .i18n import column_label
+from .formatting import format_number, number_formatter, parse_number, words_formatter
+from .i18n import column_label, text, value_words
 
 logger = logging.getLogger(__name__)
 
@@ -627,16 +627,26 @@ def study_tables(dto: StudyResultDTO) -> List[Tuple[str, Any]]:
     return [(name, dto.tables[name]) for name in names]
 
 
+#: Columns of the library's checks that hold a ratio (``I_th / I_adm``,
+#: ``U_vT / U_limit``); a table shows them in percent, as the assessment does.
+RATIO_COLUMNS = ("utilisation", "utilization")
+
+
 def grid_options(table: Any, language: str, format_cell: Callable[[str], str]) -> Dict[str, Any]:
     """
     AG Grid options of a read-only study table.
+
+    Numbers show four significant digits, as the result tables do; a ratio
+    of a check (:data:`RATIO_COLUMNS`) in percent; a yes/no column and a
+    column of library words (:func:`~groundinsight_gui.i18n.value_words`) in
+    words of the language. The rows keep the library's values.
 
     Parameters
     ----------
     table : TableDTO
         The table.
     language : str
-        For the headers.
+        For the headers and words.
     format_cell : callable
         Locale string for the number formatter (``"de-DE"``).
 
@@ -648,13 +658,18 @@ def grid_options(table: Any, language: str, format_cell: Callable[[str], str]) -
     locale = format_cell(language)
     columns = []
     for column in table.columns:
-        definition = {"field": column.name, "headerName": column_label(language, column.name),
+        ratio = column.name in RATIO_COLUMNS
+        definition = {"field": column.name, "headerName": column_label(language, column.name, "%" if ratio else None),
                       "sortable": True, "resizable": True}
+        words = value_words(language, column.name)
         if column.dtype in ("float", "int"):
             definition["type"] = "numericColumn"
-            definition[":valueFormatter"] = (
-                f"p => p.value == null ? '–' : Number(p.value).toLocaleString('{locale}', "
-                "{maximumSignificantDigits: 6, useGrouping: false})")
+            definition[":valueFormatter"] = number_formatter(locale, 4, scale=100.0 if ratio else 1.0)
+        elif column.dtype == "bool":
+            definition[":valueFormatter"] = words_formatter({True: text(language, "yes"), False: text(language, "no")})
+        elif words is not None:
+            definition[":valueFormatter"] = words_formatter(words)
         columns.append(definition)
     return {"columnDefs": columns, "rowData": table.rows,
-            "defaultColDef": {"minWidth": 90, "flex": 1, "wrapHeaderText": True, "autoHeaderHeight": True}}
+            "defaultColDef": {"minWidth": 90, "flex": 1, "wrapHeaderText": True, "autoHeaderHeight": True},
+            "localeText": {"noRowsToShow": text(language, "no_rows")}}

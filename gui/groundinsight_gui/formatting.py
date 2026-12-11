@@ -10,10 +10,12 @@ either separator, because a German user types ``0,8``. Both are pure
 functions, tested on their own.
 """
 
+import json
 import math
-from typing import Any, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
-__all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "parse_number"]
+__all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "number_formatter",
+           "parse_number", "words_formatter"]
 
 #: Shown where a DTO carries ``None`` (an undefined or non-finite value).
 DASH = "–"
@@ -53,6 +55,79 @@ def format_number(value: Optional[float], language: str, digits: int = 4) -> str
         return DASH
     text = f"{number:.{digits}g}"
     return text.replace(".", ",") if language == "de" else text
+
+
+def number_formatter(locale: str, digits: int, scale: float = 1.0) -> str:
+    """
+    The AG Grid value formatter of a number column: a number as :func:`format_number` writes it.
+
+    The digits and the decimal separator are the locale's; a magnitude below
+    ``1e-4`` -- a numerical zero of a solve beside values in volts -- is
+    written with an exponent as Python's ``g`` format writes it
+    (``1,424e-10``), not as a run of zeros. Above the digits a grid keeps
+    every digit of the integer part (``12350``, where a tile writes
+    ``1,235e+04``).
+
+    Parameters
+    ----------
+    locale : str
+        ``"de-DE"`` or ``"en-US"``.
+    digits : int
+        Significant digits.
+    scale : float, optional
+        Factor applied before formatting: ``100`` shows a ratio in percent.
+
+    Returns
+    -------
+    str
+        A JavaScript arrow function for a ``:valueFormatter``; a missing or
+        non-numeric value shows as a dash.
+
+    Examples
+    --------
+    >>> number_formatter("de-DE", 4).startswith("p => {")
+    True
+    """
+    options = f"{{maximumSignificantDigits: {digits}, useGrouping: false}}"
+    return (
+        f"p => {{ const v = {scale!r} * Number(p.value); "
+        f"if (p.value == null || p.value === '' || !Number.isFinite(v)) return '{DASH}'; "
+        f"const a = Math.abs(v); "
+        f"if (a !== 0 && Number(a.toPrecision({digits})) < 1e-4) {{ "
+        f"const [m, e] = v.toExponential({digits - 1}).split('e'); "
+        f"return Number(m).toLocaleString('{locale}', {options}) + 'e' + (e[0] === '-' ? '-' : '+') "
+        f"+ e.replace(/^[+-]/, '').padStart(2, '0'); }} "
+        f"return v.toLocaleString('{locale}', {options}); }}"
+    )
+
+
+def words_formatter(words: Dict[Any, str]) -> str:
+    """
+    The AG Grid value formatter of a column whose values are words of the library.
+
+    Parameters
+    ----------
+    words : dict
+        The library's value and the word shown for it; ``True``/``False``
+        for a yes/no column. The row keeps the library's value.
+
+    Returns
+    -------
+    str
+        A JavaScript arrow function for a ``:valueFormatter``: the word, an
+        unknown value unchanged, a missing one as a dash.
+
+    Examples
+    --------
+    >>> print(words_formatter({"criteria": "Kriterien"}))
+    p => p.value == null ? '–' : ({"criteria": "Kriterien"})[String(p.value)] || p.value
+    >>> print(words_formatter({True: "ja", False: "nein"}))
+    p => p.value == null ? '–' : ({"true": "ja", "false": "nein"})[String(p.value)]
+    """
+    table = json.dumps({json.dumps(k) if isinstance(k, bool) else str(k): v for k, v in words.items()},
+                       ensure_ascii=False)
+    fallback = "" if all(isinstance(k, bool) for k in words) else " || p.value"
+    return f"p => p.value == null ? '{DASH}' : ({table})[String(p.value)]{fallback}"
 
 
 def format_scale(low: float, high: float, language: str) -> Tuple[str, str]:

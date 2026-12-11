@@ -21,7 +21,7 @@ from nicegui import ui
 
 from groundinsight.api import AddView, KeyFigureRowDTO, RemoveView, UpdateView, ViewBlockDTO, ViewDTO
 
-from .formatting import DASH, format_number
+from .formatting import DASH, format_number, number_formatter
 from .i18n import column_label
 
 logger = logging.getLogger(__name__)
@@ -171,10 +171,9 @@ class EvaluationTabs:
         return {"columnDefs": [
             {"field": "element", "headerName": self.t("element")},
             {"field": "value", "headerName": column_label(self.page.language, block.quantity),
-             "type": "numericColumn",
-             ":valueFormatter": f"p => p.value == null ? '{DASH}' : Number(p.value).toLocaleString('{locale}', "
-                                "{maximumSignificantDigits: 6, useGrouping: false})"}],
-            "rowData": table.rows, "defaultColDef": {"flex": 1}}
+             "type": "numericColumn", ":valueFormatter": number_formatter(locale, 4)}],
+            "rowData": table.rows, "defaultColDef": {"flex": 1},
+            "localeText": {"noRowsToShow": self.t("no_rows")}}
 
     def _remove_block(self, view: ViewDTO, index: int) -> None:
         """Remove one block (an ``UpdateView``)."""
