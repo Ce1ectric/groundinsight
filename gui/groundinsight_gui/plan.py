@@ -432,7 +432,9 @@ class PlanView:
                                             colours={"nodes": colours.nodes, "edges": colours.edges},
                                             tool=self.tool, menus=self._menus(),
                                             annotations=self.annotations(colours, diagram),
-                                            hint=self._hint()).classes(
+                                            hint=self._hint(),
+                                            controls={"zoom_in": self.t("zoom_in"), "zoom_out": self.t("zoom_out"),
+                                                      "fit": self.t("menu_fit")}).classes(
                     "w-full rounded border bg-white grow min-h-0").mark("canvas")
                 for name, handler in (("place", self._on_place), ("move", self._on_move),
                                       ("connect", self._on_connect), ("fault", self._on_fault),

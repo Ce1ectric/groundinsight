@@ -525,7 +525,9 @@ class ProjectPage:
 
     def _toolbar(self) -> None:
         """Title, file actions, undo/redo, language."""
-        with ui.row().classes("gi-toolbar w-full items-center gap-2 px-4 py-2 bg-white shadow-sm no-wrap"):
+        # In a narrow window the menus move to a second line instead of out of the window.
+        with ui.row().classes("gi-toolbar w-full items-center gap-2 px-4 py-2 bg-white shadow-sm wrap").mark(
+                "toolbar"):
             ui.label(self.t("app_title")).classes("text-lg font-semibold tracking-tight whitespace-nowrap")
             # Project and file name; the folder is in the tooltip (a long path
             # would take the room of the menus).

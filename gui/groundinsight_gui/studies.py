@@ -436,7 +436,7 @@ class StudyDialog:
         """The value of an input."""
         return self.inputs[key].value
 
-    def limit(self, key: str) -> Any:
+    def limit(self, key: str, curve: bool = True) -> Any:
         """
         The limit typed into an input, refused at its field if the library would refuse it.
 
@@ -444,11 +444,14 @@ class StudyDialog:
         ----------
         key : str
             The input.
+        curve : bool, optional
+            Whether the input takes a curve ``t:U; ...`` too; else only a
+            number greater than zero (a duration).
 
         Returns
         -------
         float or list of (float, float)
-            The limit, see :func:`parse_curve`.
+            The limit, see :func:`parse_curve` and :func:`parse_positive`.
 
         Raises
         ------
@@ -456,7 +459,8 @@ class StudyDialog:
             The reason is shown at the field.
         """
         try:
-            return parse_curve(str(self.value(key) or ""))
+            text = str(self.value(key) or "")
+            return parse_curve(text) if curve else parse_positive(text)
         except LimitError as exc:
             self.inputs[key].error = self.t(exc.key, value=exc.value)
             raise _RefusedAtFieldError() from None
@@ -537,9 +541,17 @@ class StudyDialog:
 
     def _request_touch(self) -> TouchCheckRequestDTO:
         if not (self.value("u_limit") or "").strip():
-            raise ValueError(self.t("study_limit_needed"))
-        return TouchCheckRequestDTO(fault=self.value("fault"), u_limit=self.limit("u_limit"),
-                                    t_k_s=parse_number(self.value("t_k_s")))
+            self.inputs["u_limit"].error = self.t("study_limit_needed")
+            raise _RefusedAtFieldError()
+        limit = self.limit("u_limit")
+        duration = self.limit("t_k_s", curve=False) if str(self.value("t_k_s") or "").strip() else None
+        if isinstance(limit, list) and duration is not None and not limit[0][0] <= duration <= limit[-1][0]:
+            # A curve of a standard is not extrapolated (limit_at): said here, before the job.
+            language = self.page.language
+            self.inputs["t_k_s"].error = self.t("outside_curve", t0=format_number(limit[0][0], language, 6),
+                                                t1=format_number(limit[-1][0], language, 6))
+            raise _RefusedAtFieldError()
+        return TouchCheckRequestDTO(fault=self.value("fault"), u_limit=limit, t_k_s=duration)
 
     def _fields_transient(self) -> None:
         self._fault()

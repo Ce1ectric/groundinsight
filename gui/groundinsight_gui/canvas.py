@@ -137,13 +137,18 @@ class NetworkCanvas(ui.element, component="network_canvas.js", esm={"groundinsig
         greys the values: they belong to a result older than the inputs.
     hint : str
         Shown in the middle of a plan without elements.
+    controls : dict, optional
+        The names of the zoom buttons, ``{"zoom_in", "zoom_out", "fit"}``:
+        each button's tooltip and its name for a screen reader.
     """
 
     def __init__(self, diagram: Dict[str, Any], *, colours: Optional[Dict[str, Any]] = None,
                  tool: str = "select", menus: Optional[Dict[str, List[Dict[str, Any]]]] = None,
-                 annotations: Optional[Dict[str, Any]] = None, hint: str = "") -> None:
+                 annotations: Optional[Dict[str, Any]] = None, hint: str = "",
+                 controls: Optional[Dict[str, str]] = None) -> None:
         super().__init__()
         self._props["menus"] = menus or {}
+        self._props["controls"] = controls or {}
         self._props["annotations"] = annotations or {"nodes": {}, "edges": {}, "stale": False}
         self._props["hint"] = hint
         self._props["focus"] = None

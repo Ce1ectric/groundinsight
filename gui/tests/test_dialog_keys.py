@@ -7,6 +7,8 @@ study), and an entry the library would refuse is reported at its field, in
 the page's language, with the reason; nothing is applied then.
 """
 
+import pathlib
+
 import pytest
 from nicegui.testing import User
 
@@ -99,3 +101,55 @@ async def test_the_frequency_dialog_starts_in_its_field_and_applies_on_enter(use
     user.find(marker="frequency-input").trigger("keydown.enter")
     await user.should_not_see(marker="frequency-dialog")
     assert page.session.summary().frequencies == [50.0, 150.0]
+
+
+@pytest.mark.parametrize("duration", ["0,03", "20"])
+async def test_a_duration_outside_the_curve_is_refused_at_its_field(user: User, duration):
+    """Pass 20, NO-12: refused only after the start, as "Rechnung fehlgeschlagen: ValueError" in English."""
+    page = await _page(user, "stations")
+    user.find(marker="calc-touch").click()
+    await user.should_see(marker="study-dialog")
+    _element(user, "study-u_limit").set_value("0,05:716; 10:85")
+    _element(user, "study-t_k_s").set_value(duration)
+    user.find(marker="study-run").click()
+    assert _element(user, "study-t_k_s").error == (
+        "Liegt außerhalb der Kurve (0,05 … 10 s); eine Normkurve wird nicht verlängert")
+    assert page.handle is None and not user.notify.messages
+    await user.should_see(marker="study-dialog")
+    # Second way: the library refuses the same duration.
+    from groundinsight.analysis.touch import limit_at
+    with pytest.raises(ValueError, match="outside the limit curve"):
+        limit_at([(0.05, 716.0), (10.0, 85.0)], float(duration.replace(",", ".")))
+
+
+async def test_a_touch_study_without_a_limit_says_so_at_the_field(user: User):
+    await _page(user, "stations")
+    user.find(marker="calc-touch").click()
+    await user.should_see(marker="study-dialog")
+    user.find(marker="study-run").click()
+    assert _element(user, "study-u_limit").error == "Bitte einen Grenzwert angeben (aus der Norm zitieren)"
+    await user.should_see(marker="study-dialog")
+
+
+async def test_the_toolbar_wraps_in_a_narrow_window(user: User):
+    """Pass 20, UI-05: at half the screen's width the toolbar was cut off (the page scrolled sideways)."""
+    await _page(user)
+    toolbar = next(e for e in user.find(marker="toolbar").elements)
+    assert "no-wrap" not in toolbar.classes and "wrap" in toolbar.classes
+
+
+@pytest.mark.parametrize(("language", "expected"), [
+    ("de", {"zoom_in": "Vergrößern", "zoom_out": "Verkleinern", "fit": "Ganzen Plan zeigen"}),
+    ("en", {"zoom_in": "Zoom in", "zoom_out": "Zoom out", "fit": "Show the whole plan"}),
+])
+async def test_the_zoom_buttons_of_the_plan_are_named(user: User, language, expected):
+    """Pass 20, UI-06: the three buttons had no tooltip and no name for a screen reader."""
+    build_app(AppOptions(start_example="mv_ring", language=language))
+    await user.open("/")
+    canvas = _element(user, "canvas")
+    assert canvas._props["controls"] == expected
+    script = (pathlib.Path(__file__).parents[1] / "groundinsight_gui" / "network_canvas.js").read_text()
+    # The component puts each name on its button, as title and as aria-label (seen in the browser
+    # in the acceptance test; the browser tests of this suite need Playwright).
+    assert '["zoomin", "zoom_in"], ["zoomout", "zoom_out"]' in script
+    assert 'setAttribute("aria-label"' in script and ':title="controls.fit" :aria-label="controls.fit"' in script
