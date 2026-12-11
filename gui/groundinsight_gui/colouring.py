@@ -41,6 +41,10 @@ UTILISATION_MODES = {
 #: The utilisation ramp: green, amber at 100 % of the limit, red above.
 UTILISATION_COLOURS = ("#009E73", "#E69F00", "#c62828")
 
+#: Red at the top of the scale: an exceeded limit is red from just above
+#: 100 % on, darker the more it is exceeded.
+EXCEEDED_TOP = "#7f0000"
+
 #: Colour of an element a mode says nothing about.
 NEUTRAL = "#9aa3ad"
 
@@ -209,27 +213,59 @@ def utilisation_colour(percent: float, top: float) -> str:
     """
     The colour of a utilisation in percent of the limit.
 
+    Up to the limit the colour runs from green to amber; above it the colour
+    is red, from just above 100 % on -- an exceeded limit never looks like
+    one that is nearly reached -- and darker the more the limit is exceeded.
+
     Parameters
     ----------
     percent : float
         Utilisation in percent.
     top : float
-        The top of the scale (at least 100): red.
+        The top of the scale (at least 100): dark red.
 
     Returns
     -------
     str
-        ``#rrggbb``: green at 0 %, amber at 100 %, red at ``top`` and above.
+        ``#rrggbb``: green at 0 %, amber at 100 %, red above, dark red at
+        ``top`` and above.
 
     Examples
     --------
-    >>> utilisation_colour(0.0, 150.0), utilisation_colour(100.0, 150.0), utilisation_colour(200.0, 150.0)
+    >>> utilisation_colour(0.0, 150.0), utilisation_colour(100.0, 150.0), utilisation_colour(100.1, 150.0)
     ('#009e73', '#e69f00', '#c62828')
+    >>> utilisation_colour(200.0, 150.0)
+    '#7f0000'
     """
     green, amber, red = UTILISATION_COLOURS
     if percent <= 100.0:
         return _ramp(green, amber, max(percent, 0.0) / 100.0)
-    return _ramp(amber, red, min((percent - 100.0) / (top - 100.0), 1.0) if top > 100.0 else 1.0)
+    return _ramp(red, EXCEEDED_TOP, min((percent - 100.0) / (top - 100.0), 1.0) if top > 100.0 else 1.0)
+
+
+def utilisation_gradient(top: float) -> str:
+    """
+    The legend of the utilisation ramp: a CSS gradient over ``0 … top`` %.
+
+    Parameters
+    ----------
+    top : float
+        The top of the scale in percent (at least 100).
+
+    Returns
+    -------
+    str
+        Green to amber up to the limit, a step to red at the limit, dark red
+        at ``top``.
+
+    Examples
+    --------
+    >>> utilisation_gradient(200.0)
+    'linear-gradient(to right, #009E73 0%, #E69F00 50.0%, #c62828 50.0%, #7f0000 100%)'
+    """
+    green, amber, red = UTILISATION_COLOURS
+    stop = 100.0 * 100.0 / top
+    return f"linear-gradient(to right, {green} 0%, {amber} {stop:.1f}%, {red} {stop:.1f}%, {EXCEEDED_TOP} 100%)"
 
 
 def _utilisation(values: Dict[str, Optional[float]], top: float) -> Dict[str, str]:
@@ -256,9 +292,7 @@ def _colour_utilisation(out: "Colouring", mode: str, diagram: Any, assessment: A
         out.edge_values = _present(edge_values)
     out.scale = (0.0, top, "%")
     out.unit = "%"
-    stop = 100.0 * 100.0 / top
-    out.gradient = (f"linear-gradient(to right, {UTILISATION_COLOURS[0]} 0%, "
-                    f"{UTILISATION_COLOURS[1]} {stop:.1f}%, {UTILISATION_COLOURS[2]} 100%)")
+    out.gradient = utilisation_gradient(top)
 
 
 def _present(values: Dict[str, Optional[float]]) -> Dict[str, float]:

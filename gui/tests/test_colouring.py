@@ -175,3 +175,27 @@ def test_a_numerical_mode_keeps_the_values_it_coloured():
     # A categorical mode and a mode without its result have no numbers to write.
     assert colour("type", session.diagram()).node_values == {}
     assert colour("epr", session.diagram()).node_values == {}
+
+
+def _rgb(colour_hex):
+    return tuple(int(colour_hex[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def test_a_utilisation_above_the_limit_is_red_however_little_it_exceeds():
+    """Pass 20, NO-02: 133 % and 142 % looked amber, like 99 %. Above 100 % is red, darker the more."""
+    from groundinsight_gui.colouring import utilisation_colour, utilisation_gradient
+
+    top = 164.3
+    below, just, s5, s4, s3 = (utilisation_colour(p, top) for p in (99.9, 100.1, 133.1, 142.1, 164.3))
+    r, g, _ = _rgb(below)
+    assert g > 0.55 * r  # amber: green is high too
+    for exceeded in (just, s5, s4, s3):
+        r, g, _ = _rgb(exceeded)
+        assert r > 2.5 * g, exceeded  # red: green is low
+    assert sum(_rgb(just)) > sum(_rgb(s5)) > sum(_rgb(s4)) > sum(_rgb(s3))  # the more, the darker
+    # Second way: the legend steps from amber to red at 100 % of the limit, no blend in between.
+    stop = f"{100.0 * 100.0 / top:.1f}%"
+    gradient = utilisation_gradient(top)
+    assert f"{utilisation_colour(100.0, top)} {stop}" in gradient.lower()
+    assert f"{just[:7]}" != utilisation_colour(100.0, top)
+    assert f"{utilisation_colour(100.0 + 1e-9, top)} {stop}" in gradient.lower()
