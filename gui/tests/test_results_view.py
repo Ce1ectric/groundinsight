@@ -154,3 +154,21 @@ async def test_the_assessment_names_where_a_limit_comes_from_in_words(user: User
     assert "'criteria'" not in column[":valueFormatter"] and '"criteria": "Kriterien"' in column[":valueFormatter"]
     assert {r["limit_source"] for r in grid.options["rowData"]} >= {"criteria"}  # the row keeps the library's value
     assert grid.options["localeText"] == {"noRowsToShow": "Keine Zeilen"}
+
+
+async def test_a_header_is_never_broken_inside_a_word(user: User):
+    """Pass 20, UI-04: "Berührungsspannun / g UvT [V]" in the assessment of a narrow grid."""
+    from groundinsight.api import SetCriteria
+    from groundinsight_gui.formatting import header_min_width
+    page = await _page(user, "mv_ring")
+    page.plan.apply(SetCriteria(criteria={"u_e_limit_V": 400.0}))
+    user.find(marker="tab-results").click()
+    user.find(marker="run").click()
+    await user.should_see(marker="result-footer", retries=300)
+    for marker in ("grid-assessment_buses", "grid-bus_results"):
+        grid = next(iter(user.find(marker=marker).elements))
+        for column in grid.options["columnDefs"]:
+            longest = max(len(word) for word in column["headerName"].split())
+            assert column["minWidth"] == header_min_width(column["headerName"]) >= 8 * longest + 32, column
+    assert header_min_width("Berührungsspannung UvT [V]") == 8 * len("Berührungsspannung") + 40
+    assert header_min_width("Bus") == 80  # a short header keeps the grid's own minimum

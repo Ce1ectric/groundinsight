@@ -52,7 +52,7 @@ from groundinsight.api import (
     series_statistics,
 )
 
-from .formatting import format_number, number_formatter, parse_number, words_formatter
+from .formatting import format_number, header_min_width, number_formatter, parse_number, words_formatter
 from .i18n import column_label, text, value_words
 
 logger = logging.getLogger(__name__)
@@ -671,13 +671,16 @@ def grid_options(table: Any, language: str, format_cell: Callable[[str], str]) -
     columns = []
     for column in table.columns:
         ratio = column.name in RATIO_COLUMNS
-        definition = {"field": column.name, "headerName": column_label(language, column.name, "%" if ratio else None),
-                      "sortable": True, "resizable": True}
+        header = column_label(language, column.name, "%" if ratio else None)
+        definition = {"field": column.name, "headerName": header, "sortable": True, "resizable": True,
+                      "minWidth": max(90, header_min_width(header))}
         words = value_words(language, column.name)
         if column.dtype in ("float", "int"):
             definition["type"] = "numericColumn"
             definition[":valueFormatter"] = number_formatter(locale, 4, scale=100.0 if ratio else 1.0)
         elif column.dtype == "bool":
+            # In words; without cellDataType the grid would draw a checkbox and ignore the formatter.
+            definition["cellDataType"] = False
             definition[":valueFormatter"] = words_formatter({True: text(language, "yes"), False: text(language, "no")})
         elif words is not None:
             definition[":valueFormatter"] = words_formatter(words)

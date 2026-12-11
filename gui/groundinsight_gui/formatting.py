@@ -14,8 +14,8 @@ import json
 import math
 from typing import Any, Dict, Optional, Tuple
 
-__all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "number_formatter",
-           "parse_number", "words_formatter"]
+__all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "header_min_width",
+           "number_formatter", "parse_number", "words_formatter"]
 
 #: Shown where a DTO carries ``None`` (an undefined or non-finite value).
 DASH = "–"
@@ -128,6 +128,33 @@ def words_formatter(words: Dict[Any, str]) -> str:
                        ensure_ascii=False)
     fallback = "" if all(isinstance(k, bool) for k in words) else " || p.value"
     return f"p => p.value == null ? '{DASH}' : ({table})[String(p.value)]{fallback}"
+
+
+def header_min_width(header: str) -> int:
+    """
+    The narrowest a grid column may get without breaking a word of its header.
+
+    A header wraps between its words; a word wider than its column is cut
+    into pieces ("Berührungsspannun / g"). Eight pixels a character and
+    room for the sort icon and the padding keep the longest word whole.
+
+    Parameters
+    ----------
+    header : str
+        The header text.
+
+    Returns
+    -------
+    int
+        The ``minWidth`` in pixels, at least 80.
+
+    Examples
+    --------
+    >>> header_min_width("Berührungsspannung UvT [V]"), header_min_width("Bus")
+    (184, 80)
+    """
+    longest = max((len(word) for word in header.split()), default=0)
+    return max(80, 8 * longest + 40)
 
 
 def format_scale(low: float, high: float, language: str) -> Tuple[str, str]:

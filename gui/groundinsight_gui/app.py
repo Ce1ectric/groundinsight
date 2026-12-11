@@ -81,7 +81,8 @@ from groundinsight.api import (
 from .catalogue import TypeDialogs
 from .colouring import MODES
 from .evaluations import EvaluationTabs
-from .formatting import DASH, format_number, format_unit, number_formatter, parse_number, words_formatter
+from .formatting import (DASH, format_number, format_unit, header_min_width, number_formatter, parse_number,
+                         words_formatter)
 from .i18n import STRINGS, column_label, template_label, text, value_words
 from .plan import PlanView
 from .files import FileDialog, start_directory
@@ -1771,7 +1772,8 @@ class ProjectPage:
             name = column["name"] if isinstance(column, dict) else column.name
             dtype = column["dtype"] if isinstance(column, dict) else column.dtype
             header = column_label(self.language, name)
-            definition: Dict[str, Any] = {"field": name, "headerName": header, "sortable": True, "resizable": True}
+            definition: Dict[str, Any] = {"field": name, "headerName": header, "sortable": True, "resizable": True,
+                                          "minWidth": header_min_width(header)}
             if fit == "content":
                 definition["width"] = 40 + 8 * max(len(header), 6)
             words = value_words(self.language, name)

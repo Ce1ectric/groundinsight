@@ -390,6 +390,9 @@ async def test_a_study_table_shows_a_ratio_in_percent_and_a_yes_or_no_in_words(u
     assert columns["utilisation"]["headerName"] == "Ausnutzung [%]"
     assert "100" in columns["utilisation"][":valueFormatter"]  # shown in percent, the row keeps the ratio
     assert columns["within_limit"][":valueFormatter"] == 'p => p.value == null ? \'–\' : ({"true": "ja", "false": "nein"})[String(p.value)]'
+    # The words, not a checkbox: a grid would infer "boolean" from a column of true and false and draw
+    # a checkbox, which ignores the formatter (the reference cases showed empty boxes).
+    assert columns["within_limit"]["cellDataType"] is False
     assert "maximumSignificantDigits: 4" in columns["EPR_V"][":valueFormatter"]
     assert grid.options["localeText"] == {"noRowsToShow": "Keine Zeilen"}
     # Second way: the row is the library's, the ratio unchanged.
