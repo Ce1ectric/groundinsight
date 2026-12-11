@@ -39,6 +39,7 @@ text cell; a page reload starts a new session.
 
 import json
 import logging
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -139,6 +140,11 @@ EDITABLE = {
         "phase_impedance_formula": "formula",
     },
 }
+
+#: Cells that take only a number greater than zero: refused in words before
+#: the library would refuse them with its own explanation.
+POSITIVE_COLUMNS = {("buses", "specific_earth_resistance"), ("branches", "length"),
+                    ("branches", "specific_earth_resistance")}
 
 UPDATE_COMMANDS = {
     "buses": UpdateBus,
@@ -783,14 +789,20 @@ class ProjectPage:
         current = "; ".join(format_number(f, language, 6) for f in self.session.summary().frequencies)
         with self.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[30rem]").mark("frequency-dialog"):
             ui.label(self.t("frequencies_edit")).classes("text-base font-medium")
-            field = ui.input(self.t("frequencies_hint"), value=current).classes("w-full").mark("frequency-input")
+            field = ui.input(self.t("frequencies_hint"), value=current).classes("w-full").props(
+                "autofocus").on("keydown.enter", lambda: submit()).mark("frequency-input")
 
             def submit() -> None:
-                try:
-                    values = [parse_number(v) for v in str(field.value or "").split(";") if v.strip()]
-                except ValueError as exc:
-                    ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative")
-                    return
+                field.error = None
+                values = []
+                for part in (v.strip() for v in str(field.value or "").split(";")):
+                    if not part:
+                        continue
+                    try:
+                        values.append(parse_number(part))
+                    except ValueError:
+                        field.error = self.t("not_a_number", value=part)
+                        return
                 if self.plan.apply(SetFrequencies(frequencies=values)):
                     dialog.close()
 
@@ -801,8 +813,15 @@ class ProjectPage:
         dialog.open()
 
     def _open_criteria_dialog(self) -> None:
-        """Edit the assessment criteria of the project (one undoable command)."""
-        from .studies import parse_curve
+        """
+        Edit the assessment criteria of the project (one undoable command).
+
+        Typing starts in the first field and Enter applies. Every limit is
+        checked as the library checks it when the result is assessed -- a
+        number greater than zero, a curve of at least two points with
+        increasing times -- and refused at its field, with the reason.
+        """
+        from .studies import LimitError, parse_curve, parse_positive
 
         language = self.language
         criteria = self.session.criteria()
@@ -825,27 +844,43 @@ class ProjectPage:
                 "r_to_x": ui.input(self.t("criteria_r_to_x"), value=shown(criteria.r_to_x)),
             }
             for key, box in fields.items():
-                box.classes("w-full").mark(f"criteria-{key}")
+                box.classes("w-full").on("keydown.enter", lambda: submit()).mark(f"criteria-{key}")
+            fields["u_e_limit_V"].props("autofocus")
             ui.label(self.t("criteria_branch_limits")).classes("text-xs text-gray-500")
             limits = {}
             for name in self.session.summary().branch_types:
                 limits[name] = ui.input(name, value=shown(criteria.branch_current_limits_A.get(name))).classes(
-                    "w-full").mark(f"criteria-limit-{name}")
+                    "w-full").on("keydown.enter", lambda: submit()).mark(f"criteria-limit-{name}")
+
+            def read(box: Any, curve: bool) -> Any:
+                """The value of a field (``None`` when empty); a refusal is shown at the field."""
+                text = str(box.value or "").strip()
+                if not text:
+                    return None
+                try:
+                    return parse_curve(text) if curve else parse_positive(text)
+                except LimitError as exc:
+                    box.error = self.t(exc.key, value=exc.value)
+                    raise
 
             def submit() -> None:
-                try:
-                    values: Dict[str, Any] = {}
-                    for key, box in fields.items():
-                        text = str(box.value or "").strip()
-                        if text:
-                            values[key] = parse_curve(text) if key == "u_touch_limit" else parse_number(text)
-                    values["branch_current_limits_A"] = {
-                        name: parse_number(box.value) for name, box in limits.items()
-                        if str(box.value or "").strip()
-                    }
-                except ValueError as exc:
-                    ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative")
+                for box in (*fields.values(), *limits.values()):
+                    box.error = None
+                values: Dict[str, Any] = {}
+                branch_limits: Dict[str, float] = {}
+                refused = False
+                for target, boxes in ((values, fields), (branch_limits, limits)):
+                    for key, box in boxes.items():
+                        try:
+                            value = read(box, curve=(boxes is fields and key == "u_touch_limit"))
+                        except LimitError:
+                            refused = True
+                            continue
+                        if value is not None:
+                            target[key] = value
+                if refused:
                     return
+                values["branch_current_limits_A"] = branch_limits
                 if self.plan.apply(SetCriteria(criteria=values)):
                     dialog.close()
                     self.plan.refresh()
@@ -976,6 +1011,8 @@ class ProjectPage:
             if kind is None:
                 raise ValueError(f"'{column}' cannot be edited here")
             value = self._read_value(kind, args.get("newValue"))
+            if (table, column) in POSITIVE_COLUMNS and (value is None or not (math.isfinite(value) and value > 0.0)):
+                raise ValueError(f"{column_label(self.language, column)}: {self.t('not_positive')}")
             report = self.session.apply(UPDATE_COMMANDS[table](name=name, fields={column: value}))
         except ValueError as exc:  # CommandError is a ValueError
             ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative", multi_line=True)

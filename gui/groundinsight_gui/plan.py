@@ -35,6 +35,7 @@ with Shift and a dragged frame; a selected group is moved and deleted as one. Ne
 
 import json
 import logging
+import math
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from nicegui import events, ui
@@ -1042,10 +1043,11 @@ class _ElementDialog:
     Base of the element dialogs: a dialog with tabs and an Apply button.
 
     The name has the focus when the dialog opens, Enter in a text field
-    applies, Escape cancels. An entry that cannot be read (no number, a name
-    that is missing or taken) is reported at its field, in the page's
-    language, its tab is shown, and nothing is applied; what the library
-    rejects is reported as a notification and the dialog stays open.
+    applies, Escape cancels. An entry that cannot be read or is out of range
+    (no number, a name that is missing or taken, a length or resistivity not
+    greater than zero) is reported at its field, in the page's language, its
+    tab is shown, and nothing is applied; what the library rejects is
+    reported as a notification and the dialog stays open.
     """
 
     TABS: Tuple[str, ...] = ()
@@ -1141,6 +1143,34 @@ class _ElementDialog:
             return parse_number(value)
         except ValueError:
             raise _FieldError(element, self.t("not_a_number", value=str(value).strip())) from None
+
+    def positive(self, fields: Dict[str, Any], key: str) -> None:
+        """
+        Refuse a changed value that is missing or not greater than zero.
+
+        Only a value that changed is checked, so an element read from a file
+        stays editable in its other fields.
+
+        Parameters
+        ----------
+        fields : dict
+            The changed fields, from :meth:`changed`.
+        key : str
+            The field (and key of its input) that must be greater than zero.
+
+        Raises
+        ------
+        _FieldError
+            If the field was emptied, or holds a number that is not finite
+            and greater than zero.
+        """
+        if key not in fields:
+            return
+        value = fields[key]
+        if value is None:
+            raise _FieldError(self.inputs[key], self.t("value_missing"))
+        if not (math.isfinite(value) and value > 0.0):
+            raise _FieldError(self.inputs[key], self.t("not_positive"))
 
     def new_name(self, element: Any, current: Optional[str], taken: List[str]) -> str:
         """
@@ -1556,6 +1586,7 @@ class BusDialog(_ElementDialog):
         commands: List[Command] = []
         fields = self.changed(row, {"type": _value, "specific_earth_resistance": self.number,
                                     "active": _flag, "description": _text})
+        self.positive(fields, "specific_earth_resistance")
         if fields:
             commands.append(UpdateBus(name=self.name, fields=fields))
         commands += self._source_commands()
@@ -1689,6 +1720,7 @@ class BranchDialog(_ElementDialog):
         commands: List[Command] = []
         fields = self.changed(row, {"type": _value, "length": self.number, "from_bus": _value,
                                     "to_bus": _value, "active": _flag, "description": _text})
+        self.positive(fields, "length")
         if fields:
             commands.append(UpdateBranch(name=self.name, fields=fields))
         if new_name != self.name:

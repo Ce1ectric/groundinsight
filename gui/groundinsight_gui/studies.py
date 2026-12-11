@@ -28,6 +28,7 @@ reference cases    ``ReferenceCasesRequestDTO``
 """
 
 import logging
+import math
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from nicegui import ui
@@ -56,7 +57,7 @@ from .i18n import column_label
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["STUDIES", "StudyDialog", "parse_curve", "parse_numbers", "signal_label", "study_chart",
+__all__ = ["STUDIES", "LimitError", "StudyDialog", "parse_curve", "parse_positive", "parse_numbers", "signal_label", "study_chart",
            "transient_chart", "transient_signals", "transient_statistics"]
 
 #: The studies of the menu, in menu order.
@@ -95,9 +96,65 @@ def parse_numbers(text: str) -> List[float]:
     return values
 
 
+class LimitError(ValueError):
+    """
+    A typed limit that the library would refuse, and the reason.
+
+    Parameters
+    ----------
+    key : str
+        The text key of the reason: ``"not_a_number"``, ``"not_positive"``,
+        ``"curve_too_short"``, ``"curve_not_increasing"`` or
+        ``"curve_not_positive"``.
+    value : str
+        What was typed.
+    """
+
+    def __init__(self, key: str, value: str) -> None:
+        super().__init__(f"{key}: {value!r}")
+        self.key = key
+        self.value = value
+
+
+def parse_positive(text: str) -> float:
+    """
+    A number greater than zero, as a limit, a duration or a ratio of the criteria.
+
+    Parameters
+    ----------
+    text : str
+        The typed number, with a decimal comma or point.
+
+    Returns
+    -------
+    float
+        The number.
+
+    Raises
+    ------
+    LimitError
+        If the text is no finite number (``"not_a_number"``) or the number
+        is not greater than zero (``"not_positive"``).
+
+    Examples
+    --------
+    >>> parse_positive("0,5")
+    0.5
+    """
+    try:
+        value = parse_number(text)
+    except ValueError:
+        raise LimitError("not_a_number", text) from None
+    if not math.isfinite(value):
+        raise LimitError("not_a_number", text)
+    if value <= 0.0:
+        raise LimitError("not_positive", text)
+    return value
+
+
 def parse_curve(text: str) -> Any:
     """
-    A limit: one number, or a curve ``t:U; t:U; ...``.
+    A limit: one number, or a curve ``t:U; t:U; ...``, checked as the library checks it.
 
     Parameters
     ----------
@@ -107,16 +164,55 @@ def parse_curve(text: str) -> Any:
     Returns
     -------
     float or list of (float, float)
-        What ``TouchCheckRequestDTO.u_limit`` takes.
+        What ``TouchCheckRequestDTO.u_limit`` and the criteria take.
+
+    Raises
+    ------
+    LimitError
+        If a part is no number, the number or a value of the curve is not
+        greater than zero, the curve has fewer than two points, or its times
+        do not increase: the rules of ``groundinsight.analysis.touch.limit_at``,
+        said where the limit is typed instead of where it is used later.
 
     Examples
     --------
     >>> parse_curve("80"), parse_curve("0,1:600; 1:100")
     (80.0, [(0.1, 600.0), (1.0, 100.0)])
+    >>> try:
+    ...     parse_curve("0,5:220; 0,5:117")
+    ... except LimitError as exc:
+    ...     print(exc.key)
+    curve_not_increasing
     """
+
+    def number(part: str) -> float:
+        try:
+            value = parse_number(part)
+        except ValueError:
+            raise LimitError("not_a_number", text) from None
+        if not math.isfinite(value):
+            raise LimitError("not_a_number", text)
+        return value
+
     if ":" not in text:
-        return parse_number(text)
-    return [(parse_number(t), parse_number(u)) for t, u in (p.split(":") for p in text.split(";") if p.strip())]
+        return parse_positive(text)
+    points = []
+    for part in (p for p in text.split(";") if p.strip()):
+        pieces = part.split(":")
+        if len(pieces) != 2:
+            raise LimitError("not_a_number", text)
+        points.append((number(pieces[0]), number(pieces[1])))
+    if len(points) < 2:
+        raise LimitError("curve_too_short", text)
+    if any(t <= 0.0 or u <= 0.0 for t, u in points):
+        raise LimitError("curve_not_positive", text)
+    if any(b[0] <= a[0] for a, b in zip(points[:-1], points[1:], strict=True)):
+        raise LimitError("curve_not_increasing", text)
+    return points
+
+
+class _RefusedAtFieldError(Exception):
+    """An entry was refused and the reason is shown at its field."""
 
 
 def signal_label(kind: str, name: str) -> str:
@@ -301,7 +397,8 @@ class StudyDialog:
             "use-chips").classes("w-full").mark(f"study-{key}")
 
     def _text(self, key: str, label: str, value: str) -> None:
-        self.inputs[key] = ui.input(label, value=value).classes("w-full").mark(f"study-{key}")
+        self.inputs[key] = ui.input(label, value=value).classes("w-full").on(
+            "keydown.enter", self.submit).mark(f"study-{key}")
 
     def open(self) -> None:
         """Build and open the dialog."""
@@ -310,6 +407,9 @@ class StudyDialog:
             ui.label(self.t(f"study_{self.study}")).classes("text-base font-medium")
             ui.label(self.t(f"study_hint_{self.study}")).classes("text-xs text-gray-500")
             getattr(self, f"_fields_{self.study}")()
+            first = next(iter(self.inputs.values()), None)
+            if first is not None:
+                first.props("autofocus")  # typing starts in the first field
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button(self.t("cancel_dialog"), on_click=self.dialog.close).props("flat no-caps")
                 ui.button(self.t("run"), icon="play_arrow", on_click=self.submit).props("no-caps").mark(
@@ -319,8 +419,13 @@ class StudyDialog:
 
     def submit(self) -> None:
         """Build the request and hand it to the page; report what cannot be read."""
+        for element in self.inputs.values():
+            if getattr(element, "error", None):
+                element.error = None
         try:
             request = getattr(self, f"_request_{self.study}")()
+        except _RefusedAtFieldError:
+            return
         except ValueError as exc:
             ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative", multi_line=True)
             return
@@ -330,6 +435,31 @@ class StudyDialog:
     def value(self, key: str) -> Any:
         """The value of an input."""
         return self.inputs[key].value
+
+    def limit(self, key: str) -> Any:
+        """
+        The limit typed into an input, refused at its field if the library would refuse it.
+
+        Parameters
+        ----------
+        key : str
+            The input.
+
+        Returns
+        -------
+        float or list of (float, float)
+            The limit, see :func:`parse_curve`.
+
+        Raises
+        ------
+        _RefusedAtFieldError
+            The reason is shown at the field.
+        """
+        try:
+            return parse_curve(str(self.value(key) or ""))
+        except LimitError as exc:
+            self.inputs[key].error = self.t(exc.key, value=exc.value)
+            raise _RefusedAtFieldError() from None
 
     # -- the studies ----------------------------------------------------------------
 
@@ -408,7 +538,7 @@ class StudyDialog:
     def _request_touch(self) -> TouchCheckRequestDTO:
         if not (self.value("u_limit") or "").strip():
             raise ValueError(self.t("study_limit_needed"))
-        return TouchCheckRequestDTO(fault=self.value("fault"), u_limit=parse_curve(self.value("u_limit")),
+        return TouchCheckRequestDTO(fault=self.value("fault"), u_limit=self.limit("u_limit"),
                                     t_k_s=parse_number(self.value("t_k_s")))
 
     def _fields_transient(self) -> None:

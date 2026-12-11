@@ -259,6 +259,21 @@ async def test_a_rejected_edit_is_reported_and_changes_nothing(user: User):
     assert not _element(user, "undo").enabled
 
 
+@pytest.mark.parametrize(("table", "column", "row", "typed", "label"), [
+    ("branches", "length", "L_05_06", "0", "Länge"),
+    ("branches", "specific_earth_resistance", "L_05_06", "-100", "ρ"),
+    ("buses", "specific_earth_resistance", "b05", "0", "ρ"),
+])
+async def test_a_table_edit_not_above_zero_is_refused_in_words(user: User, table, column, row, typed, label):
+    """Pass 20, FE-10 and FE-11: one short German line, not a paragraph of the library."""
+    await _start(user, start_example="mv_ring")
+    user.find(marker=f"grid-{table}").trigger(
+        "cellValueChanged", {"colId": column, "newValue": typed, "data": {"name": row}})
+    await user.should_see(f"Änderung abgelehnt: {label}: Muss größer als 0 sein")
+    await user.should_not_see("finite")
+    assert not _element(user, "undo").enabled
+
+
 # ---------------------------------------------------------------------------
 # diagnostics, check, language
 # ---------------------------------------------------------------------------

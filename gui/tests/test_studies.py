@@ -20,6 +20,7 @@ from groundinsight.api import EXAMPLES
 
 from groundinsight_gui.app import AppOptions, build_app
 from groundinsight_gui.colouring import NEUTRAL, utilisation_colour
+from groundinsight_gui.studies import LimitError, parse_curve
 
 pytestmark = pytest.mark.anyio
 
@@ -340,3 +341,41 @@ async def test_pandapower_import(user: User, tmp_path):
     # The importer's reports (a transformer and a bus-to-bus switch are skipped) reach the user.
     codes = [d.code for d in page.session.import_diagnostics]
     assert codes and all(user.notify.contains(code) for code in codes)
+
+
+def _loose(text):
+    """The typed limit without any check: what the dialog used to pass on."""
+    def number(part):
+        return float(part.strip().replace(",", "."))
+
+    if ":" not in text:
+        return number(text)
+    return [(number(t), number(u)) for t, u in (p.split(":") for p in text.split(";") if p.strip())]
+
+
+@pytest.mark.parametrize(("typed", "key"), [
+    ("abc", "not_a_number"),
+    ("0,5:220; x:117", "not_a_number"),
+    ("0", "not_positive"),
+    ("-5", "not_positive"),
+    ("0,5:220", "curve_too_short"),
+    ("0,5:220; 0,5:117", "curve_not_increasing"),
+    ("1:117; 0,5:220", "curve_not_increasing"),
+    ("0,5:-220; 1:117", "curve_not_positive"),
+])
+async def test_a_limit_the_library_would_refuse_is_refused_with_its_reason(typed, key):
+    """Pass 20, FE-13: a curve with one time twice was taken, and the assessment vanished later."""
+    with pytest.raises(LimitError) as caught:
+        parse_curve(typed)
+    assert caught.value.key == key and caught.value.value == typed
+    if key != "not_a_number":
+        # Second way: the library refuses what the dialog used to pass on.
+        from groundinsight.analysis.touch import limit_at
+        with pytest.raises(ValueError):
+            limit_at(_loose(typed), 0.7)
+
+
+async def test_a_limit_the_library_takes_is_read_unchanged():
+    assert parse_curve("80") == 80.0
+    assert parse_curve("0,1:600; 1:100") == [(0.1, 600.0), (1.0, 100.0)]
+    assert parse_curve(" 0,05:716; 0,1:654 ;") == [(0.05, 716.0), (0.1, 654.0)]

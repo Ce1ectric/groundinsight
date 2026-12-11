@@ -156,6 +156,10 @@ class TypeDialogs:
         language = self.page.language
         title = self.t(f"type_new_{kind}") if name is None else self.t("type_edit_title", name=name)
         inputs: Dict[str, Any] = {}
+
+        def submit() -> None:
+            self._submit(kind, name, values, inputs, dialog)
+
         with self.page.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[40rem] max-w-full").mark(
                 "type-dialog"):
             ui.label(title).classes("text-base font-medium")
@@ -164,17 +168,19 @@ class TypeDialogs:
                 value = values.get(field)
                 if how == "bool":
                     inputs[field] = ui.switch(label, value=bool(value)).mark(f"type-{field}")
-                elif how.startswith("number"):
-                    shown = "" if value is None else format_number(value, language, 12)
-                    inputs[field] = ui.input(label, value=shown).classes("w-full").mark(f"type-{field}")
-                else:
-                    inputs[field] = ui.input(label, value=value or "").classes("w-full").mark(f"type-{field}")
+                    continue
+                shown = ("" if value is None else format_number(value, language, 12)) if how.startswith(
+                    "number") else (value or "")
+                # Typing starts in the first field (the name); Enter applies.
+                inputs[field] = ui.input(label, value=shown).classes("w-full").on(
+                    "keydown.enter", submit).mark(f"type-{field}")
+                if len(inputs) == 1:
+                    inputs[field].props("autofocus")
             if kind == "branch":
                 ui.label(self.t("type_formula_hint")).classes("text-xs text-gray-500")
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button(self.t("cancel_dialog"), on_click=dialog.close).props("flat no-caps")
-                ui.button(self.t("apply"), on_click=lambda: self._submit(kind, name, values, inputs, dialog)).props(
-                    "no-caps").mark("type-apply")
+                ui.button(self.t("apply"), on_click=submit).props("no-caps").mark("type-apply")
         dialog.on_value_change(lambda e: None if e.value else dialog.delete())
         dialog.open()
 
