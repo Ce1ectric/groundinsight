@@ -363,6 +363,49 @@ def test_shift_click_and_a_frame_select_several_and_the_group_moves_and_goes(pag
     assert page.errors == []
 
 
+def _settled(page, name):
+    """The centre of a symbol once it stands still (the plan fits itself to the window after loading)."""
+    last = None
+    for _ in range(50):
+        now = _centre(_node(page, name))
+        if now == last:
+            return now
+        last = now
+        page.wait_for_timeout(100)
+    return last
+
+
+def test_a_group_dragged_by_its_frame_is_one_undo_step(page):
+    """Pass 20, A.18: dragging a framed group took two undo steps, the first of which did nothing."""
+    _node(page, "bus1").click()  # the canvas has the keys
+    page.locator(".gi-node.gi-sel[data-bus='bus1']").wait_for()
+    (x2, y2), (x3, y3) = _settled(page, "bus2"), _settled(page, "bus3")
+    page.keyboard.down("Shift")
+    page.mouse.move(min(x2, x3) - 40, min(y2, y3) - 60)
+    page.mouse.down()
+    page.mouse.move(max(x2, x3) + 40, max(y2, y3) + 60, steps=10)
+    page.mouse.up()
+    page.keyboard.up("Shift")
+    page.get_by_text("3 Elemente ausgewählt").wait_for()
+    before = [_centre(_node(page, n)) for n in ("bus2", "bus3")]
+    page.mouse.move(x2, y2)  # on the frame, which drags the selection
+    page.mouse.down()
+    for k in range(1, 11):
+        page.mouse.move(x2, y2 + 8 * k)
+    page.mouse.up()
+    undo = page.get_by_role("button", name="Rückgängig")
+    page.wait_for_function("() => !document.querySelector('[aria-label=\"Rückgängig\"]').disabled")
+    page.wait_for_timeout(600)
+    assert _centre(_node(page, "bus2"))[1] > before[0][1] + 40
+
+    undo.click()
+    page.wait_for_timeout(800)
+    after = [_centre(_node(page, n)) for n in ("bus2", "bus3")]
+    assert after == [pytest.approx(b, abs=1) for b in before]
+    assert undo.is_disabled()  # the drag was a single step
+    assert page.errors == []
+
+
 def test_escape_undo_redo_and_select_all_from_the_keyboard(page):
     _tool(page, "Bus")
     pane = page.locator(".vue-flow__pane").bounding_box()

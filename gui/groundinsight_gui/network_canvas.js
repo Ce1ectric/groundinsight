@@ -363,6 +363,9 @@ export default {
     },
     onDragStop(event) {
       // A selected symbol drags the whole selection along; all of them move in one command.
+      // Dragging the frame of a selection ends in Vue Flow's nodeDragStop as well as in its
+      // selectionDragStop, so only the first is listened to: both would move twice and take
+      // two undo steps.
       const positions = {};
       for (const node of event.nodes) {
         const [x, y] = centre(node);
@@ -608,7 +611,7 @@ export default {
                connection-mode="loose" :delete-key-code="null"
                :selection-key-code="tool === 'select' ? 'Shift' : null"
                :multi-selection-key-code="multiKeys" :zoom-on-double-click="false" :min-zoom="0.1" :max-zoom="4"
-               @nodes-initialized="fitOnce" @selection-end="onSelectionEnd" @selection-drag-stop="onDragStop"
+               @nodes-initialized="fitOnce" @selection-end="onSelectionEnd"
                @node-drag-stop="onDragStop" @pane-click="onPaneClick" @node-click="onNodeClick"
                @edge-click="onEdgeClick" @node-double-click="onNodeDoubleClick"
                @edge-double-click="onEdgeDoubleClick" @connect="onConnect"
