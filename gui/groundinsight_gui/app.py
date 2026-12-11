@@ -182,9 +182,35 @@ KIND_TABLES = {
 #: which are the columns of ``res_fault``.
 KEY_FIGURE_COLUMNS = [name for name in KeyFigureRowDTO.model_fields if name != "dto_schema_version"]
 
-#: Value kinds of the key-figure columns that are not floats.
-_KEY_FIGURE_DTYPES = {"fault": "str", "fault_bus": "str", "EPR_max_bus": "str", "is_rms": "bool",
-                      "n_diagnostics": "int"}
+
+
+def _value_kind(annotation: Any) -> str:
+    """
+    The value kind of a DTO field: ``"str"``, ``"bool"``, ``"int"`` or ``"float"``.
+
+    Parameters
+    ----------
+    annotation : type
+        The field's annotation; ``Optional[X]`` counts as ``X``.
+
+    Returns
+    -------
+    str
+        The kind the result grid formats the column by.
+
+    Examples
+    --------
+    >>> _value_kind(Optional[str]), _value_kind(bool), _value_kind(Optional[float])
+    ('str', 'bool', 'float')
+    """
+    kinds = [kind for kind in getattr(annotation, "__args__", (annotation,)) if kind is not type(None)]
+    return {str: "str", bool: "bool", int: "int"}.get(kinds[0] if kinds else annotation, "float")
+
+
+#: Value kinds of the key-figure columns, read from the DTO: a text column
+#: added to it (the bus of the largest touch voltage) is never shown as a number.
+_KEY_FIGURE_DTYPES = {name: _value_kind(KeyFigureRowDTO.model_fields[name].annotation)
+                      for name in KEY_FIGURE_COLUMNS}
 
 #: Buses up to which the chart labels every bar.
 MAX_LABELLED_BARS = 40

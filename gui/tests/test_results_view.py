@@ -13,7 +13,7 @@ import pytest
 from nicegui.testing import User
 
 import groundinsight as gi
-from groundinsight.api import EXAMPLES, AddFault, AddView
+from groundinsight.api import EXAMPLES, AddFault, AddView, KeyFigureRowDTO
 
 from groundinsight_gui.app import AppOptions, build_app
 
@@ -116,3 +116,25 @@ async def test_result_tables_show_whole_headers_and_the_sources_their_kind_in_wo
     assert grid.options["defaultColDef"]["wrapHeaderText"] and grid.options["defaultColDef"]["autoHeaderHeight"]
     kind = next(c for c in page.grids["sources"].options["columnDefs"] if c["field"] == "source_type")
     assert "Stromquelle" in kind[":valueFormatter"] and "Spannungsquelle" in kind[":valueFormatter"]
+
+
+async def test_every_bus_column_of_the_key_figures_shows_a_name_not_a_number(user: User):
+    """Pass 20, PH-12: the bus of the largest touch voltage read ``NaN``."""
+    page = await _page(user)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page.session.solve("fault")
+    page.result_view.refresh()
+    page.show_tab("results")
+    await user.should_see(marker="grid-key_figures")
+    definitions = {c["field"]: c for c in _element(user, "grid-key_figures").options["columnDefs"]}
+    bus_columns = [name for name in definitions if name.endswith("_bus")]
+    # Every bus column of the DTO, the two of pass 19 included.
+    assert {"fault_bus", "EPR_max_bus", "U_vT_max_bus", "U_transfer_max_bus"} <= set(bus_columns)
+    # Second way: from the DTO itself, every text field is shown as text.
+    text_fields = [name for name, field in KeyFigureRowDTO.model_fields.items()
+                   if str in (field.annotation, *getattr(field.annotation, "__args__", ()))]
+    assert set(bus_columns) | {"fault"} == set(text_fields)
+    for name in text_fields:
+        assert ":valueFormatter" not in definitions[name], name
+        assert definitions[name].get("type") != "numericColumn", name
