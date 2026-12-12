@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -621,6 +651,8 @@
   
     
     
+      
+        
       
         
       
@@ -764,6 +796,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1095,6 +1155,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1248,6 +1312,62 @@
     
   
     Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
   
 
     
@@ -1623,7 +1743,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1651,7 +1771,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -1835,6 +1955,8 @@
       
         
       
+        
+      
     
     
     
@@ -1954,6 +2076,34 @@
     
   
     Formula syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
   
 
     
@@ -2161,6 +2311,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2177,7 +2331,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2199,14 +2353,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2617,6 +2771,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2625,6 +2807,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3065,28 +3275,33 @@ cable network it is well below the electrode of the faulted station.</p>
 </tr>
 <tr>
 <td><code>I_E</code></td>
-<td>earth current: the part of the fault current that returns through the soil, summed over the electrodes of the earth group</td>
-<td><code>ResultReductionFactor.i_earth</code></td>
-</tr>
-<tr>
-<td>earth group</td>
-<td>the buses whose electrodes feed the soil, from the fault outwards up to where the potential profile turns</td>
-<td><code>ResultReductionFactor.earth_buses</code></td>
+<td>earth current, <code>U_E / Z_E</code>: the current an ideal electrode at the fault bus would take, the part of the fault current that does not return to the sources through shields and conductors</td>
+<td><code>ResultReductionFactor.i_earth</code>; column <code>I_E_A</code> of <code>res_fault()</code></td>
 </tr>
 <tr>
 <td><code>r</code></td>
-<td>reduction factor of EN 50522, the earth current over the fault current</td>
-<td><code>ResultReductionFactor.value_current</code>; column <code>reduction_factor_current</code></td>
+<td>reduction factor of EN 50522, the earth current over the fault current; on a long line the cable's <code>|1 − k|</code></td>
+<td><code>ResultReductionFactor.value</code>; column <code>r</code> of <code>res_fault()</code>, <code>reduction_factor</code> of <code>res_all_impedances()</code></td>
 </tr>
 <tr>
-<td><code>value</code></td>
-<td>EPR ratio at the fault bus with and without the inductive coupling; for a single line the magnitude of <code>1 − k</code>, whatever the electrodes</td>
-<td><code>ResultReductionFactor.value</code>; column <code>reduction_factor</code></td>
+<td><code>U_vT</code></td>
+<td>prospective touch voltage: the potential difference a person bridges between a touched part and the ground 1 m away, before body and additional resistances</td>
+<td><code>ResultBus.u_touch</code>, <code>u_touch_freq</code>; column <code>U_vT_V</code> of <code>res_buses()</code>, for a bus with <code>k_touch</code> (<a href="../../explanation/touch-and-transfer/">explanation</a>)</td>
 </tr>
 <tr>
-<td><code>U_T</code>, <code>U_vT</code></td>
-<td>touch voltage and prospective touch voltage</td>
-<td>not computed; <code>U_E</code> is their upper bound</td>
+<td><code>U_T</code></td>
+<td>touch voltage, with body and additional resistances</td>
+<td>not computed; <code>U_vT</code> and <code>U_E</code> are upper bounds</td>
+</tr>
+<tr>
+<td><code>U_transfer</code></td>
+<td>transferred potential: the largest difference between the electrode potential and the earth surface at a target point that a bonded conductor reaches (EN 50522, Clause 6)</td>
+<td><code>ResultBus.u_transfer</code>; column <code>U_transfer_V</code> of <code>res_buses()</code>, for a bus with <code>k_transfer</code></td>
+</tr>
+<tr>
+<td><code>k_touch</code>, <code>k_transfer</code></td>
+<td>touch and transfer factor of an electrode, <code>U_vT / U_E</code> and <code>U_transfer / U_E</code>, from a field calculation</td>
+<td><code>EarthingCharacteristic.k_touch</code>, <code>k_transfer</code>; at the bus <code>Bus.k_touch</code>, <code>Bus.k_transfer</code></td>
 </tr>
 <tr>
 <td><code>U_Tp</code></td>
@@ -3293,7 +3508,7 @@ cable network it is well below the electrode of the faulted station.</p>
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>

@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -621,6 +651,8 @@
   
     
     
+      
+        
       
         
       
@@ -764,6 +796,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1095,6 +1155,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1248,6 +1312,62 @@
     
   
     Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
   
 
     
@@ -1628,7 +1748,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1656,7 +1776,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -1979,6 +2099,8 @@
       
         
       
+        
+      
     
     
     
@@ -2115,6 +2237,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/warnings/" class="md-nav__link">
         
   
@@ -2211,6 +2361,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2224,7 +2378,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2246,14 +2400,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2664,6 +2818,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2672,6 +2854,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3846,7 +4056,7 @@ which electrode does the faulted station need? This notebook</p>
 <ol>
 <li>splits the network at the fault with <code>analyze_cuts</code> and separates what
 belongs to the <strong>network</strong> from what belongs to the <strong>electrode</strong>,</li>
-<li>varies the electrode at the fault and watches both reduction factors,</li>
+<li>varies the electrode at the fault and watches the reduction factor,</li>
 <li>runs a catalogue of electrode characteristics in the $\rho$–$f$ form
 through <code>run_sweep</code>, and</li>
 <li>summarises and classifies the stacked results.</li>
@@ -4024,7 +4234,7 @@ frequency.</p>
 <span class="n">net</span> <span class="o">=</span> <span class="n">feeder</span><span class="p">()</span>
 <span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"earth_fault"</span><span class="p">)</span>
 <span class="n">net</span><span class="o">.</span><span class="n">res_fault</span><span class="p">(</span><span class="s2">"earth_fault"</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"frequency_Hz"</span><span class="p">,</span> <span class="s2">"is_rms"</span><span class="p">,</span> <span class="s2">"I_F_A"</span><span class="p">,</span> <span class="s2">"U_E_V"</span><span class="p">,</span> <span class="s2">"Z_E_Ohm"</span><span class="p">,</span>
-                                    <span class="s2">"r_current"</span><span class="p">,</span> <span class="s2">"r_epr"</span><span class="p">)</span>
+                                    <span class="s2">"I_E_A"</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">FREQUENCIES = [50.0, 150.0, 250.0, 350.0]
 SOURCE = {50.0: 1000.0, 150.0: 120.0, 250.0: 60.0, 350.0: 30.0}   # A
@@ -4069,7 +4279,7 @@ def feeder(sections=SECTIONS):
 net = feeder()
 gi.run_fault(net, fault="earth_fault")
 net.res_fault("earth_fault").select("frequency_Hz", "is_rms", "I_F_A", "U_E_V", "Z_E_Ohm",
-                                    "r_current", "r_epr")</div>
+                                    "I_E_A", "r")</div>
 </div>
 </div>
 </div>
@@ -4088,7 +4298,7 @@ net.res_fault("earth_fault").select("frequency_Hz", "is_rms", "I_F_A", "U_E_V", 
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (5, 7)</small><table border="1" class="dataframe"><thead><tr><th>frequency_Hz</th><th>is_rms</th><th>I_F_A</th><th>U_E_V</th><th>Z_E_Ohm</th><th>r_current</th><th>r_epr</th></tr><tr><td>f64</td><td>bool</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>50.0</td><td>false</td><td>1000.0</td><td>87.961121</td><td>1.712031</td><td>0.026097</td><td>0.5</td></tr><tr><td>150.0</td><td>false</td><td>120.0</td><td>28.499644</td><td>1.739789</td><td>0.07013</td><td>0.5</td></tr><tr><td>250.0</td><td>false</td><td>60.0</td><td>23.211222</td><td>1.792527</td><td>0.113188</td><td>0.5</td></tr><tr><td>350.0</td><td>false</td><td>30.0</td><td>15.893082</td><td>1.865715</td><td>0.152965</td><td>0.5</td></tr><tr><td>null</td><td>true</td><td>1009.405766</td><td>96.6475</td><td>null</td><td>null</td><td>null</td></tr></tbody></table></div>
+<small>shape: (5, 7)</small><table border="1" class="dataframe"><thead><tr><th>frequency_Hz</th><th>is_rms</th><th>I_F_A</th><th>U_E_V</th><th>Z_E_Ohm</th><th>I_E_A</th><th>r</th></tr><tr><td>f64</td><td>bool</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>50.0</td><td>false</td><td>1000.0</td><td>87.961121</td><td>1.712031</td><td>51.37823</td><td>0.051378</td></tr><tr><td>150.0</td><td>false</td><td>120.0</td><td>28.499644</td><td>1.739789</td><td>16.381096</td><td>0.136509</td></tr><tr><td>250.0</td><td>false</td><td>60.0</td><td>23.211222</td><td>1.792527</td><td>12.948886</td><td>0.215815</td></tr><tr><td>350.0</td><td>false</td><td>30.0</td><td>15.893082</td><td>1.865715</td><td>8.518494</td><td>0.28395</td></tr><tr><td>null</td><td>true</td><td>1009.405766</td><td>96.6475</td><td>null</td><td>56.109724</td><td>null</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4106,6 +4316,10 @@ station, the shields between them. Its nodal matrix takes ten lines. With the
 same $k$ on every section, the phase current enters it only through $k$: the
 earthing network is driven by $(1-k)\,I$, entering at the infeed and leaving
 at the fault, in the sign frame of <code>groundinsight</code>.</p>
+<p>The reduction factor by hand: hold the fault bus at remote earth (an ideal
+electrode), solve the rest of the ladder and read the current into that
+electrode from the current balance of the fault bus; $r$ is that current over
+$I_F$.</p>
 </div>
 </div>
 </div>
@@ -4152,12 +4366,27 @@ at the fault, in the sign frame of <code>groundinsight</code>.</p>
     <span class="k">return</span> <span class="n">Z</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">],</span> <span class="n">index</span><span class="p">[</span><span class="s2">"S0"</span><span class="p">]]</span> <span class="o">*</span> <span class="n">current</span> <span class="o">-</span> <span class="n">Z</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">],</span> <span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]]</span> <span class="o">*</span> <span class="n">current</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">r_by_hand</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">sections</span><span class="o">=</span><span class="n">SECTIONS</span><span class="p">):</span>
+    <span class="s2">"Current into an ideal electrode at the fault bus, over I_F."</span>
+    <span class="n">Z</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="n">impedance_matrix</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">sections</span><span class="o">=</span><span class="n">sections</span><span class="p">)</span>
+    <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">Z</span><span class="p">)</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">zm</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">/</span> <span class="n">zs</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="n">injection</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">BUSES</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">injection</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="s2">"S0"</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">*</span> <span class="n">SOURCE</span><span class="p">[</span><span class="n">f</span><span class="p">]</span>
+    <span class="n">injection</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">*</span> <span class="n">SOURCE</span><span class="p">[</span><span class="n">f</span><span class="p">]</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">BUSES</span><span class="p">))</span> <span class="k">if</span> <span class="n">i</span> <span class="o">!=</span> <span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]]</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">BUSES</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">u</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">Y</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">keep</span><span class="p">,</span> <span class="n">keep</span><span class="p">)],</span> <span class="n">injection</span><span class="p">[</span><span class="n">keep</span><span class="p">])</span>
+    <span class="k">return</span> <span class="nb">abs</span><span class="p">(</span><span class="n">injection</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]]</span> <span class="o">-</span> <span class="n">Y</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]]</span> <span class="o">@</span> <span class="n">u</span><span class="p">)</span> <span class="o">/</span> <span class="n">SOURCE</span><span class="p">[</span><span class="n">f</span><span class="p">]</span>
+
+
 <span class="n">res</span> <span class="o">=</span> <span class="n">net</span><span class="o">.</span><span class="n">res_fault</span><span class="p">(</span><span class="s2">"earth_fault"</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="o">~</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"is_rms"</span><span class="p">))</span>
 <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">res</span><span class="o">.</span><span class="n">iter_rows</span><span class="p">(</span><span class="n">named</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"frequency_Hz"</span><span class="p">]</span>
     <span class="n">Z</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="n">impedance_matrix</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="si">:</span><span class="s2">5.0f</span><span class="si">}</span><span class="s2"> Hz   U_E </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'U_E_V'</span><span class="p">]</span><span class="si">:</span><span class="s2">9.4f</span><span class="si">}</span><span class="s2"> V  by hand </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">u_e_by_hand</span><span class="p">(</span><span class="n">f</span><span class="p">))</span><span class="si">:</span><span class="s2">9.4f</span><span class="si">}</span><span class="s2"> V"</span>
-          <span class="sa">f</span><span class="s2">"   Z_E </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'Z_E_Ohm'</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm  by hand </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">Z</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">],</span><span class="w"> </span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]])</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
+          <span class="sa">f</span><span class="s2">"   Z_E </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'Z_E_Ohm'</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm  by hand </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">Z</span><span class="p">[</span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">],</span><span class="w"> </span><span class="n">index</span><span class="p">[</span><span class="n">FAULT_BUS</span><span class="p">]])</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm"</span>
+          <span class="sa">f</span><span class="s2">"   r </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'r'</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">  by hand </span><span class="si">{</span><span class="n">r_by_hand</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">rms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">u_e_by_hand</span><span class="p">(</span><span class="n">f</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">FREQUENCIES</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  RMS   U_E </span><span class="si">{</span><span class="n">net</span><span class="o">.</span><span class="n">res_fault</span><span class="p">(</span><span class="s1">'earth_fault'</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s1">'is_rms'</span><span class="p">))[</span><span class="s1">'U_E_V'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">9.4f</span><span class="si">}</span><span class="s2"> V"</span>
       <span class="sa">f</span><span class="s2">"  by hand </span><span class="si">{</span><span class="n">rms</span><span class="si">:</span><span class="s2">9.4f</span><span class="si">}</span><span class="s2"> V"</span><span class="p">)</span>
@@ -4186,12 +4415,27 @@ def u_e_by_hand(f, electrode_at_fault=Z_STATION, sections=SECTIONS):
     return Z[index[FAULT_BUS], index["S0"]] * current - Z[index[FAULT_BUS], index[FAULT_BUS]] * current
 
 
+def r_by_hand(f, sections=SECTIONS):
+    "Current into an ideal electrode at the fault bus, over I_F."
+    Z, index = impedance_matrix(f, sections=sections)
+    Y = np.linalg.inv(Z)
+    k = zm(f) / zs(f)
+    injection = np.zeros(len(BUSES), dtype=complex)
+    injection[index["S0"]] = (1 - k) * SOURCE[f]
+    injection[index[FAULT_BUS]] = -(1 - k) * SOURCE[f]
+    keep = [i for i in range(len(BUSES)) if i != index[FAULT_BUS]]
+    u = np.zeros(len(BUSES), dtype=complex)
+    u[keep] = np.linalg.solve(Y[np.ix_(keep, keep)], injection[keep])
+    return abs(injection[index[FAULT_BUS]] - Y[index[FAULT_BUS]] @ u) / SOURCE[f]
+
+
 res = net.res_fault("earth_fault").filter(~pl.col("is_rms"))
 for row in res.iter_rows(named=True):
     f = row["frequency_Hz"]
     Z, index = impedance_matrix(f)
     print(f"{f:5.0f} Hz   U_E {row['U_E_V']:9.4f} V  by hand {abs(u_e_by_hand(f)):9.4f} V"
-          f"   Z_E {row['Z_E_Ohm']:.6f} Ohm  by hand {abs(Z[index[FAULT_BUS], index[FAULT_BUS]]):.6f} Ohm")
+          f"   Z_E {row['Z_E_Ohm']:.6f} Ohm  by hand {abs(Z[index[FAULT_BUS], index[FAULT_BUS]]):.6f} Ohm"
+          f"   r {row['r']:.6f}  by hand {r_by_hand(f):.6f}")
 rms = np.sqrt(sum(abs(u_e_by_hand(f)) ** 2 for f in FREQUENCIES))
 print(f"  RMS   U_E {net.res_fault('earth_fault').filter(pl.col('is_rms'))['U_E_V'][0]:9.4f} V"
       f"  by hand {rms:9.4f} V")</div>
@@ -4206,10 +4450,10 @@ print(f"  RMS   U_E {net.res_fault('earth_fault').filter(pl.col('is_rms'))['U_E_
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   50 Hz   U_E   87.9611 V  by hand   87.9611 V   Z_E 1.712031 Ohm  by hand 1.712031 Ohm
-  150 Hz   U_E   28.4996 V  by hand   28.4996 V   Z_E 1.739789 Ohm  by hand 1.739789 Ohm
-  250 Hz   U_E   23.2112 V  by hand   23.2112 V   Z_E 1.792527 Ohm  by hand 1.792527 Ohm
-  350 Hz   U_E   15.8931 V  by hand   15.8931 V   Z_E 1.865715 Ohm  by hand 1.865715 Ohm
+<pre>   50 Hz   U_E   87.9611 V  by hand   87.9611 V   Z_E 1.712031 Ohm  by hand 1.712031 Ohm   r 0.051378  by hand 0.051378
+  150 Hz   U_E   28.4996 V  by hand   28.4996 V   Z_E 1.739789 Ohm  by hand 1.739789 Ohm   r 0.136509  by hand 0.136509
+  250 Hz   U_E   23.2112 V  by hand   23.2112 V   Z_E 1.792527 Ohm  by hand 1.792527 Ohm   r 0.215815  by hand 0.215815
+  350 Hz   U_E   15.8931 V  by hand   15.8931 V   Z_E 1.865715 Ohm  by hand 1.865715 Ohm   r 0.283950  by hand 0.283950
   RMS   U_E   96.6475 V  by hand   96.6475 V
 </pre>
 </div>
@@ -4541,8 +4785,7 @@ Each one is a <code>SweepPoint</code> that overrides the impedance table of the 
 <span class="n">sides</span> <span class="o">=</span> <span class="p">(</span><span class="n">electrodes</span><span class="o">.</span><span class="n">cuts</span><span class="p">()</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">fifty</span><span class="p">)</span>
          <span class="o">.</span><span class="n">pivot</span><span class="p">(</span><span class="n">on</span><span class="o">=</span><span class="s2">"cut"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="s2">"point"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"Z_side_Ohm"</span><span class="p">))</span>
 <span class="n">table</span> <span class="o">=</span> <span class="p">(</span><span class="n">electrodes</span><span class="o">.</span><span class="n">impedances</span><span class="p">()</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">fifty</span><span class="p">)</span>
-         <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"point"</span><span class="p">,</span> <span class="s2">"Z_B_Ohm"</span><span class="p">,</span> <span class="s2">"grounding_impedance_Ohm"</span><span class="p">,</span> <span class="s2">"reduction_factor"</span><span class="p">,</span>
-                 <span class="s2">"reduction_factor_current"</span><span class="p">)</span>
+         <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"point"</span><span class="p">,</span> <span class="s2">"Z_B_Ohm"</span><span class="p">,</span> <span class="s2">"grounding_impedance_Ohm"</span><span class="p">,</span> <span class="s2">"reduction_factor"</span><span class="p">)</span>
          <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">u_e</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"point"</span><span class="p">)</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sides</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"point"</span><span class="p">))</span>
 <span class="n">table</span>
 </pre></div>
@@ -4563,8 +4806,7 @@ u_e = (electrodes.buses().filter(fifty &amp; (pl.col("bus_name") == FAULT_BUS))
 sides = (electrodes.cuts().filter(fifty)
          .pivot(on="cut", index="point", values="Z_side_Ohm"))
 table = (electrodes.impedances().filter(fifty)
-         .select("point", "Z_B_Ohm", "grounding_impedance_Ohm", "reduction_factor",
-                 "reduction_factor_current")
+         .select("point", "Z_B_Ohm", "grounding_impedance_Ohm", "reduction_factor")
          .join(u_e, on="point").join(sides, on="point"))
 table</div>
 </div>
@@ -4592,7 +4834,7 @@ table</div>
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (5, 8)</small><table border="1" class="dataframe"><thead><tr><th>point</th><th>Z_B_Ohm</th><th>grounding_impedance_Ohm</th><th>reduction_factor</th><th>reduction_factor_current</th><th>U_E_V</th><th>towards_infeed</th><th>towards_end</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"Z_B=0.5"</td><td>0.5</td><td>0.402645</td><td>0.5</td><td>0.045425</td><td>20.687177</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=2"</td><td>2.0</td><td>1.016442</td><td>0.5</td><td>0.036337</td><td>52.223007</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=10"</td><td>10.0</td><td>1.712031</td><td>0.5</td><td>0.026097</td><td>87.961121</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=50"</td><td>50.0</td><td>1.9833</td><td>0.5</td><td>0.023432</td><td>101.89846</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=200"</td><td>200.0</td><td>2.04401</td><td>0.5</td><td>0.022835</td><td>105.017624</td><td>3.467593</td><td>5.104144</td></tr></tbody></table></div>
+<small>shape: (5, 7)</small><table border="1" class="dataframe"><thead><tr><th>point</th><th>Z_B_Ohm</th><th>grounding_impedance_Ohm</th><th>reduction_factor</th><th>U_E_V</th><th>towards_infeed</th><th>towards_end</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"Z_B=0.5"</td><td>0.5</td><td>0.402645</td><td>0.051378</td><td>20.687177</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=2"</td><td>2.0</td><td>1.016442</td><td>0.051378</td><td>52.223007</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=10"</td><td>10.0</td><td>1.712031</td><td>0.051378</td><td>87.961121</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=50"</td><td>50.0</td><td>1.9833</td><td>0.051378</td><td>101.89846</td><td>3.467593</td><td>5.104144</td></tr><tr><td>"Z_B=200"</td><td>200.0</td><td>2.04401</td><td>0.051378</td><td>105.017624</td><td>3.467593</td><td>5.104144</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4656,14 +4898,13 @@ print(f"largest relative deviation of U_E from the nodal solve by hand: {worst:.
 <p>Three kinds of quantity, three behaviours:</p>
 <ul>
 <li><code>Z_side</code> does not move. It belongs to the network, not to the electrode.</li>
-<li>$Z_E$ (<code>grounding_impedance_Ohm</code>), $U_E$ and the reduction factor on a
-current basis, <code>reduction_factor_current</code>, follow the electrode.</li>
-<li>The EPR ratio, <code>reduction_factor</code>, stays at $0.5 = \lvert 1 - k\rvert$ over
-two and a half decades of $Z_B$. It is computed from two solves that share
-the same nodal matrix, so a change at the fault bus cancels in the
-quotient — which is why the EN 50522 reduction factor of
-<a href="../../explanation/reduction-factors/">Reduction factors and earthing impedance</a>
-is the current-based one.</li>
+<li>$Z_E$ (<code>grounding_impedance_Ohm</code>) and $U_E$ follow the electrode.</li>
+<li>The reduction factor, <code>reduction_factor</code>, stays the same over two and a half
+decades of $Z_B$. It is the current an ideal electrode at the fault bus would
+take, over $I_F$ (Norton's theorem), so the electrode of the faulted station
+does not enter it; $U_E = r \cdot I_F \cdot Z_E$ carries the electrode
+through $Z_E$ alone — see
+<a href="../../explanation/reduction-factors/">Reduction factors and earthing impedance</a>.</li>
 </ul>
 </div>
 </div>
@@ -5173,14 +5414,9 @@ identity residual 1.2e-15
 <td>yes</td>
 </tr>
 <tr>
-<td><code>reduction_factor</code> (EPR ratio)</td>
-<td>EPR with coupling over EPR without</td>
-<td><strong>no</strong></td>
-</tr>
-<tr>
-<td><code>reduction_factor_current</code></td>
-<td>share of the fault current returning through the soil</td>
-<td>yes</td>
+<td><code>reduction_factor</code> ($r$)</td>
+<td>the earth current $U_E/Z_E$ over the fault current</td>
+<td><strong>no</strong> — the current into an ideal fault electrode</td>
 </tr>
 <tr>
 <td><code>current_share</code> per cut</td>
@@ -5291,7 +5527,7 @@ identity residual 1.2e-15
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>

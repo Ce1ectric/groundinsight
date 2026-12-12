@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -623,6 +653,8 @@
   
     
     
+      
+        
       
         
       
@@ -769,6 +801,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1202,6 +1262,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1355,6 +1419,62 @@
     
   
     Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
   
 
     
@@ -1730,7 +1850,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1758,7 +1878,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -1940,6 +2060,8 @@
       
         
       
+        
+      
     
     
     
@@ -2076,6 +2198,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/warnings/" class="md-nav__link">
         
   
@@ -2172,6 +2322,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2185,7 +2339,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2207,14 +2361,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2625,6 +2779,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2633,6 +2815,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3041,8 +3251,8 @@ is <a href="../../snippets/performance.py"><code>performance.py</code></a>; its 
 <p><code>run_fault</code> assembles the nodal admittance matrix of the earthing network and
 the reduced matrix of the phase-conductor network straight into sparse form
 and factorises each once per frequency; the factorisation is reused for
-every source and for the second solve without coupling that the EPR-based
-reduction factor needs.
+every source and for the driving-point impedance <span class="arithmatex">\(Z_E\)</span> that the reduction
+factor needs.
 The cost grows almost linearly with the number of buses (exponent 1.12 from
 1000 to 8000 buses), and so does the memory. Measured on the development
 container (CPU time, median of three interleaved runs, seven frequencies;
@@ -3227,7 +3437,7 @@ running for hours; set the limit per network with <code>PathfinderSettings</code
 </code></pre></div>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Output of performance.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ring: 500 buses, EPR at S250 = 159.44 V, paths enumerated: 0
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ring diagnostics: ['EARTH_GROUP_SPREAD']
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ring diagnostics: []
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>2x2 grid: 2 simple paths from corner to corner
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>3x3 grid: 12 simple paths from corner to corner
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>4x4 grid: 184 simple paths from corner to corner
@@ -3235,11 +3445,8 @@ running for hours; set the limit per network with <code>PathfinderSettings</code
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>capped at 1000 paths: Enumerating the simple paths from bus 'B0_0' to bus 'B4_4' exceeded the limit of 1000 paths
 </code></pre></div>
 <p>The path counts are the known numbers of self-avoiding corner-to-corner
-paths in a square grid (OEIS A007764); the test suite compares them. Along a
-ring of 250 km the electrode currents turn in phase, so the split into the
-stations that feed the soil and those that return the current is less sharp
-than usual — the solve says so with <code>EARTH_GROUP_SPREAD</code>, and <code>I_E</code> and the
-current-based reduction factor describe the dominant direction
+paths in a square grid (OEIS A007764); the test suite compares them. The
+500-bus ring solves without any diagnostic
 (<a href="../../reference/warnings/#codes-raised-during-a-solve">Warnings and diagnostics</a>).</p>
 
 
@@ -3324,7 +3531,7 @@ current-based reduction factor describe the dominant direction
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>

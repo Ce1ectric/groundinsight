@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -623,6 +653,8 @@
   
     
     
+      
+        
       
         
       
@@ -769,6 +801,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1224,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1377,6 +1441,62 @@
     
   
     Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
   
 
     
@@ -1752,7 +1872,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1780,7 +1900,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -1962,6 +2082,8 @@
       
         
       
+        
+      
     
     
     
@@ -2098,6 +2220,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/warnings/" class="md-nav__link">
         
   
@@ -2194,6 +2344,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2207,7 +2361,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2229,14 +2383,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2647,6 +2801,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2655,6 +2837,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3107,9 +3317,12 @@ it is stale).</p>
 </code></pre></div>
 <h2 id="every-edit-is-a-command">Every edit is a command<a class="headerlink" href="#every-edit-is-a-command" title="Permanent link">&para;</a></h2>
 <p>A front end changes the project only through <code>session.apply(command)</code>. The
-commands — <code>AddBus</code>, <code>UpdateBus</code>, <code>RemoveBus</code> and their counterparts for
-branches, sources, faults and the two type catalogues, plus <code>SetFrequencies</code> —
-call the library's editing API, so the library validates the input and
+commands — <code>AddBus</code>, <code>UpdateBus</code>, <code>RenameBus</code>, <code>RemoveBus</code> and their
+counterparts for branches, sources, faults and the two type catalogues,
+<code>SetFrequencies</code>, the diagram commands (<code>PlaceBus</code>, <code>MoveNodes</code>,
+<code>RouteBranch</code>, <code>UpdateDiagramNode</code>, <code>AutoLayout</code>) and the characteristic
+commands (<code>SetCharacteristic</code>, <code>ImportCharacteristic</code>,
+<code>ClearCharacteristic</code>) — call the library's editing API, so the library validates the input and
 derives the impedances. A command is atomic: a rejected one raises
 <code>CommandError</code> and changes nothing, not even the revision. <code>session.undo()</code>
 and <code>session.redo()</code> restore the network exactly; <code>revision</code> identifies an
@@ -3144,8 +3357,9 @@ is its wire format and never contains <code>NaN</code> or <code>Infinity</code> 
 is <code>null</code>). <code>json_schemas()</code> returns the JSON schema of every DTO, of all
 commands and of all job requests — the request and response schemas of a REST
 API. <code>session.save(path)</code> writes the library's project file (UTF-8, atomic,
-with <code>schema_version</code>) without stored results, so a file saved by a front end
-opens in a notebook and the other way round.</p>
+with <code>schema_version</code>) with the diagram and without stored results, so a file
+saved by a front end opens in a notebook and the other way round; <code>~</code> and
+environment variables in the path are expanded.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">wire</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">model_dump_json</span><span class="p">()</span>                       <span class="c1"># never NaN or Infinity</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">schemas</span> <span class="o">=</span> <span class="n">json_schemas</span><span class="p">()</span>                              <span class="c1"># JSON schema of every DTO</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"projekt.json"</span><span class="p">)</span>                          <span class="c1"># library project file, without results</span>
@@ -3170,20 +3384,20 @@ usage error (an unknown fault, a file that is not a project, <code>run</code> wi
 <code>--fault</code> on a project with several faults).</p>
 <p>For the project saved by the script, <code>groundinsight run projekt.json</code> prints
 after a two-line header (version, network, fault and input digest):</p>
-<div class="highlight"><span class="filename">Output of groundinsight run projekt.json</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>f [Hz]  I_F [A]  EPR fault [V]  EPR max [V]     at bus    r_epr  r_current  I_E [A]  U_E [V]  Z_E [Ohm]
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>------  -------  -------------  -----------  ---------  -------  ---------  -------  -------  ---------
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    50     1000          275.4        275.4  bus_fault   0.3846     0.2741    274.1    275.4      0.844
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>   250      200          17.12        17.12  bus_fault  0.08305    0.07656    15.31    17.12      1.073
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>   350      100          6.741        6.741  bus_fault  0.05942    0.05523    5.523    6.741      1.177
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>   450       50          2.901        2.901  bus_fault  0.04625    0.04313    2.156    2.901      1.299
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>   550       25          1.314        1.314  bus_fault  0.03785    0.03536    0.884    1.314      1.437
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>   RMS     1026          276.1        276.1  bus_fault        -          -    274.6    276.1          -
+<div class="highlight"><span class="filename">Output of groundinsight run projekt.json</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>f [Hz]  I_F [A]  EPR fault [V]  EPR max [V]     at bus        r  I_E [A]  U_E [V]  Z_E [Ohm]
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>------  -------  -------------  -----------  ---------  -------  -------  -------  ---------
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    50     1000          275.4        275.4  bus_fault   0.3263    326.3    275.4      0.844
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>   250      200          17.12        17.12  bus_fault  0.07981    15.96    17.12      1.073
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>   350      100          6.741        6.741  bus_fault   0.0573     5.73    6.741      1.177
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>   450       50          2.901        2.901  bus_fault  0.04466    2.233    2.901      1.299
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>   550       25          1.314        1.314  bus_fault  0.03658   0.9144    1.314      1.437
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>   RMS     1026          276.1        276.1  bus_fault        -    326.8    276.1          -
 </code></pre></div>
 <p>followed by the diagnostic <code>SCALINGS_INCOMPLETE</code>: the quickstart example gives
 its fault a scaling at 50 Hz only, so the harmonics are scaled with 1.0
 (<a href="../harmonics/#fault-scalings">Harmonics, fault scalings and DC</a>).
-<code>r_epr</code> is the EPR-based reduction factor, <code>r_current</code> the reduction factor of
-EN 50522 (<a href="../../reference/results/#networkres_faultfault">Result tables</a>).</p>
+<code>r</code> is the reduction factor of EN 50522 and <code>I_E = U_E/Z_E</code> the earth current
+(<a href="../../reference/results/#networkres_faultfault">Result tables</a>).</p>
 <h2 id="the-gui">The GUI<a class="headerlink" href="#the-gui" title="Permanent link">&para;</a></h2>
 <p>The separate distribution <code>groundinsight-gui</code> is a desktop and browser front
 end built with NiceGUI on this service layer; it is released together with the
@@ -3194,11 +3408,11 @@ the <a href="https://github.com/Ce1ectric/groundinsight">repository</a>.</p>
 </code></pre></div>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Output of service_layer.py</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>project 'QuickstartNet': 2 buses, 1 branch, faults ['fault_at_remote_bus'], frequencies [50.0, 250.0, 350.0, 450.0, 550.0]
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>RMS: I_F = 1026.2 A, EPR at the fault = 276.1 V, I_E = 274.6 A, U_E = 276.1 V
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>RMS: I_F = 1026.2 A, EPR at the fault = 276.1 V, I_E = 326.8 A, U_E = 276.1 V
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>diagnostics: ['SCALINGS_INCOMPLETE']
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>after the edit: revision 1, stale True; after undo: revision 0, stale False
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>job: done, same figures: True
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>wire format: FaultResultDTO as JSON, 27 schemas
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>wire format: FaultResultDTO as JSON, 45 schemas
 </code></pre></div>
 <p>The test suite compares the key figures of the session with <code>res_fault</code> of a
 plain <code>run_fault</code> on the same example network, and runs the command line on
@@ -3286,7 +3500,7 @@ the saved file.</p>
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>

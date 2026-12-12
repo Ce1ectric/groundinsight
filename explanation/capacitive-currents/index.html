@@ -1,0 +1,4351 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Simulation of grounding systems in electrical power grids.">
+      
+      
+      
+        <link rel="canonical" href="https://ce1ectric.github.io/groundinsight/explanation/capacitive-currents/">
+      
+      
+        <link rel="prev" href="../reduction-factors/">
+      
+      
+        <link rel="next" href="../touch-and-transfer/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+    
+    
+      
+        <title>Capacitive currents and the reduction factor - groundinsight</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#capacitive-currents-and-the-reduction-factor" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="groundinsight" class="md-header__button md-logo" aria-label="groundinsight" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            groundinsight
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Capacitive currents and the reduction factor
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Ce1ectric/groundinsight" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ce1ectric/groundinsight
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../howto/types-from-datasheets/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Understanding the model
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/results/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/changelog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="groundinsight" class="md-nav__button md-logo" aria-label="groundinsight" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    groundinsight
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Ce1ectric/groundinsight" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ce1ectric/groundinsight
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../getting-started/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-calculation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your first fault calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From a line to a ring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/types-from-datasheets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bus and branch types from data sheets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/harmonics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Harmonics, fault scalings and DC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/en50522-check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sweeps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter sweeps and statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/outage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outage and what-if studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/inverse-rho/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admissible soil resistivity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/pandapower/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Import from pandapower
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/thermal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal limits of earthing conductors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transient studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/persistence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save, load and migrate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Large and meshed networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnostics, logging and warnings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/service-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service layer and command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Understanding the model
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Understanding the model
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model and assumptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formulas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impedance formulas and where they come from
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phase-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reduction-factors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1 The earthing impedance and the reduction factor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#two-stations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2 One feeding bus: two stations and one cable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#superposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 Many feeding buses: superposition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charging-current" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4 The charging current of a cable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#above-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5 When the reduction factor exceeds 1
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5 When the reduction factor exceeds 1">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-currents-of-one-phase-the-factor-stays-below-the-largest-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Currents of one phase: the factor stays below the largest one
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tuned-coil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 The tuned coil, from the distributed model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#detuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 Any detuning and damping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feeder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.4 A feeder in numbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5 What follows, and what does not
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overhead-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6 Overhead lines
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#harmonics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7 Harmonics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8 Voltage levels and supply areas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9 Assumptions and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10 How the statements are checked
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Splitting the network, location response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Direct current (f = 0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transient simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../standards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards and scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/minimal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minimal example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mv_ring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20 kV MV ring — stationary fault analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mv_ring_transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20 kV MV ring — transient analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/pandapower_import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    — pandapower import walkthrough
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault sweep — earthing impedance and reduction factor per bus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fault_decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cuts_and_rho_f_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Which electrode does the faulted station need?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/bus_response_extremes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Characterising a location without knowing its electrode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mesh_phase_currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase currents in rings, meshes and parallel cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/dc_studies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Direct-current studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/thermal_limits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal limits of earthing conductors (IEC 60949 / IEC 60909-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Result tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions and units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/formula-syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formula syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/warnings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary and symbols
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/toplevel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Top-level package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/network_operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/core_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/electrical_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrical network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/pathfinder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pathfinder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I/O — network importers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/outage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outage studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault-location decomposition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/response/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Location response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics and classification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transient simulations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../audit-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1 The earthing impedance and the reduction factor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#two-stations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2 One feeding bus: two stations and one cable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#superposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 Many feeding buses: superposition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charging-current" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4 The charging current of a cable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#above-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5 When the reduction factor exceeds 1
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5 When the reduction factor exceeds 1">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-currents-of-one-phase-the-factor-stays-below-the-largest-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Currents of one phase: the factor stays below the largest one
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tuned-coil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 The tuned coil, from the distributed model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#detuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 Any detuning and damping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feeder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.4 A feeder in numbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5 What follows, and what does not
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overhead-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6 Overhead lines
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#harmonics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7 Harmonics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8 Voltage levels and supply areas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9 Assumptions and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10 How the statements are checked
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+  
+                  
+
+
+  
+  
+
+
+<h1 id="capacitive-currents-and-the-reduction-factor">Capacitive currents and the reduction factor<a class="headerlink" href="#capacitive-currents-and-the-reduction-factor" title="Permanent link">&para;</a></h1>
+<p>In an earth fault of a system with an isolated or resonant-earthed neutral the
+fault is not fed from one place. The phase-to-earth capacitances of every cable
+and line of the system are charged, a coil adds its current at the substation,
+and all of these currents close through the fault. This page derives how
+<code>groundinsight</code> models that, and what it means for the reduction factor.</p>
+<p>The main results:</p>
+<ol>
+<li>The charging current of a branch is exactly equivalent to <strong>half of it taken
+   at each end of the branch</strong> — as a current that the phase conductors carry
+   to the fault, not as an injection into the earthing nodes alone
+   (<a href="#charging-current">section 4</a>).</li>
+<li>Every bus at which current is taken has <strong>its own reduction factor</strong>
+   <span class="arithmatex">\(r_S\)</span>, and the earth current of the fault is <span class="arithmatex">\(I_E = \sum_S r_S\,I_S\)</span>
+   (<a href="#superposition">section 3</a>).</li>
+<li>The factor of the fault, <span class="arithmatex">\(r = \lvert I_E\rvert / \lvert I_F\rvert\)</span>, stays
+   below the largest <span class="arithmatex">\(\lvert r_S\rvert\)</span> as long as all currents have the same
+   phase. <strong>In a resonant-earthed system it exceeds 1</strong>, without bound as the
+   coil is tuned, because coil current and charging currents cancel in the
+   fault current but return to different buses
+   (<a href="#above-one">section 5</a>).</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">Status of the third result</p>
+<p>That <span class="arithmatex">\(r &gt; 1\)</span> follows from the model on this page. We have not found it
+described in the earthing literature. The derivation is therefore given
+step by step, once with the lumped model and once from the distributed
+one, and <a href="#checks">section 10</a> lists the independent checks behind every
+formula. Treat it as a result to be examined, not as established practice.</p>
+</div>
+<p>Throughout, phasors refer to the voltage that drives the fault: a capacitive
+current is <span class="arithmatex">\(+j\)</span> times its magnitude, a coil current <span class="arithmatex">\(-j\)</span> times, a current in
+phase with the voltage is real.</p>
+<h2 id="definitions">1 The earthing impedance and the reduction factor<a class="headerlink" href="#definitions" title="Permanent link">&para;</a></h2>
+<p><span class="arithmatex">\(Z_E\)</span> is what a measurement at a station sees. A test current <span class="arithmatex">\(I\)</span> is fed into
+the earthing of the station and returns through a <strong>remote auxiliary
+electrode</strong>; the lead to it is laid at 90° to cables and lines, so that it
+induces nothing in them. Then</p>
+<div class="arithmatex">\[
+Z_E = \frac{U_E}{I} \qquad\text{(measurement)} .
+\]</div>
+<p>Every electrode and every screen or earth wire bonded to the station is part of
+<span class="arithmatex">\(Z_E\)</span>. It is the driving-point impedance of the earthing network at that bus,
+and it is what <code>groundinsight</code> reports as <code>Z_E_Ohm</code>
+(<a href="../reduction-factors/">Reduction factors and earthing impedance</a>).</p>
+<p>A fault sends a current into the same station. The reduction factor says what
+is different from the measurement:</p>
+<div class="arithmatex">\[
+r = \frac{U_E}{Z_E\,I} .
+\]</div>
+<p>For the measuring arrangement <span class="arithmatex">\(r = 1\)</span> by definition. There is no reference to a
+current of a standard in this definition; <span class="arithmatex">\(I\)</span> is the current that flows.</p>
+<h2 id="two-stations">2 One feeding bus: two stations and one cable<a class="headerlink" href="#two-stations" title="Permanent link">&para;</a></h2>
+<p>Station A feeds, station B has the fault. A has the earth electrode <span class="arithmatex">\(Z_A\)</span>, B has
+<span class="arithmatex">\(Z_B\)</span>. One cable joins them; its screen is bonded to both stations and
+insulated from the soil in between. <span class="arithmatex">\(Z_s\)</span> is the impedance of the loop
+screen–earth, <span class="arithmatex">\(Z_m\)</span> the mutual impedance between the phase conductor and that
+loop, both for the whole length.</p>
+<p>A current <span class="arithmatex">\(I\)</span> is taken from the earthing of A, flows through the phase conductor
+to B and enters the earthing of B through the fault.</p>
+<p><strong>Step 1 — unknowns.</strong> <span class="arithmatex">\(u_A\)</span>, <span class="arithmatex">\(u_B\)</span>: potentials of the two stations against
+remote earth. <span class="arithmatex">\(I_s\)</span>: screen current, counted from B to A.</p>
+<p><strong>Step 2 — node B.</strong> The fault brings <span class="arithmatex">\(I\)</span>; it leaves through the electrode and
+the screen:</p>
+<div class="arithmatex">\[
+I = \frac{u_B}{Z_B} + I_s . \tag{1}
+\]</div>
+<p><strong>Step 3 — node A.</strong> The screen brings <span class="arithmatex">\(I_s\)</span>; the source takes <span class="arithmatex">\(I\)</span>; the rest
+leaves through the electrode:</p>
+<div class="arithmatex">\[
+I_s = I + \frac{u_A}{Z_A} . \tag{2}
+\]</div>
+<p><strong>Step 4 — the screen loop.</strong> Along the screen from B to A and back through the
+earth the voltage is <span class="arithmatex">\(Z_s I_s\)</span>, reduced by what the phase conductor induces.
+The phase current flows from A to B, opposite to the counting direction of
+<span class="arithmatex">\(I_s\)</span>, so its induced voltage drives the screen current:</p>
+<div class="arithmatex">\[
+u_B - u_A = Z_s\,I_s - Z_m\,I . \tag{3}
+\]</div>
+<p><strong>Step 5 — solve.</strong> From (1) and (2), <span class="arithmatex">\(u_B = Z_B (I - I_s)\)</span> and
+<span class="arithmatex">\(u_A = -Z_A (I - I_s)\)</span>. In (3):</p>
+<div class="arithmatex">\[
+(Z_A + Z_B)(I - I_s) = Z_s I_s - Z_m I
+\quad\Longrightarrow\quad
+I_s = I\,\frac{Z_A + Z_B + Z_m}{Z_s + Z_A + Z_B} .
+\]</div>
+<p>The current through the electrode of B and its potential are</p>
+<div class="arithmatex">\[
+I - I_s = I\,\frac{Z_s - Z_m}{Z_s + Z_A + Z_B}, \qquad
+U_E = u_B = I\,\frac{Z_B\,(Z_s - Z_m)}{Z_s + Z_A + Z_B} . \tag{4}
+\]</div>
+<p><strong>Step 6 — the measurement at B.</strong> The test current sees <span class="arithmatex">\(Z_B\)</span> in parallel with
+the screen in series with <span class="arithmatex">\(Z_A\)</span>:</p>
+<div class="arithmatex">\[
+Z_E = \frac{Z_B\,(Z_s + Z_A)}{Z_s + Z_A + Z_B} . \tag{5}
+\]</div>
+<p><strong>Step 7 — the reduction factor.</strong> Dividing (4) by (5) and by <span class="arithmatex">\(I\)</span>:</p>
+<div class="arithmatex">\[
+\boxed{\,r_{A \to B} = \frac{Z_s - Z_m}{Z_s + Z_A}
+= 1 \;-\; \underbrace{\frac{Z_A}{Z_s + Z_A}}_{\text{galvanic}}
+\;-\; \underbrace{\frac{Z_m}{Z_s + Z_A}}_{\text{inductive}}\,} \tag{6}
+\]</div>
+<p>Two things differ from the measurement, and they add:</p>
+<ul>
+<li><strong>Galvanic — the way back.</strong> In the measurement the current leaves the
+  earthing network through the remote electrode. In the fault it is taken out
+  at A, and A hangs on the same earthing network through the screen. Taking it
+  out there lowers the potential at B.</li>
+<li><strong>Inductive — the way there.</strong> The conductor runs along the screen. Its
+  current induces a voltage in the loop screen–earth that drives a current
+  back through the screen; that part never reaches the electrodes.</li>
+</ul>
+<p><span class="arithmatex">\(r\)</span> does not depend on <span class="arithmatex">\(Z_B\)</span>: the fault short-circuits the electrode of its own
+station against the measurement at the same place. For a long cable
+(<span class="arithmatex">\(\lvert Z_s\rvert \gg Z_A\)</span>) it tends to the classical <span class="arithmatex">\(\lvert 1 - Z_m/Z_s\rvert\)</span>.</p>
+<p>The three arrangements that send one ampere into station B, with the library
+(5 km of the 150 mm² cable, <span class="arithmatex">\(Z_A = 0.5\,\Omega\)</span>, <span class="arithmatex">\(Z_B = 2\,\Omega\)</span>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">cmath</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">groundinsight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gi</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">F</span> <span class="o">=</span> <span class="mf">50.0</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">uw</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">BusType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"UW"</span><span class="p">,</span> <span class="n">system_type</span><span class="o">=</span><span class="s2">"Substation"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">impedance_formula</span><span class="o">=</span><span class="s2">"0.5"</span><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">ons</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">BusType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"ONS"</span><span class="p">,</span> <span class="n">system_type</span><span class="o">=</span><span class="s2">"Substation"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">impedance_formula</span><span class="o">=</span><span class="s2">"2"</span><span class="p">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">cable</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">standard_branch_types</span><span class="p">()[</span><span class="s2">"NA2XS(F)2Y 1x150RM/25 12/20 kV"</span><span class="p">]</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">two_stations</span><span class="p">(</span><span class="n">branch_type</span><span class="p">,</span> <span class="n">km</span><span class="o">=</span><span class="mf">5.0</span><span class="p">):</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">net</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">create_network</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"two stations"</span><span class="p">,</span> <span class="n">frequencies</span><span class="o">=</span><span class="p">[</span><span class="n">F</span><span class="p">])</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"A"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">uw</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"B"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">ons</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_branch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"K"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">branch_type</span><span class="p">,</span> <span class="n">from_bus</span><span class="o">=</span><span class="s2">"A"</span><span class="p">,</span> <span class="n">to_bus</span><span class="o">=</span><span class="s2">"B"</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">km</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_fault</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"F"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"B"</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">return</span> <span class="n">net</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="k">def</span><span class="w"> </span><span class="nf">key_figures</span><span class="p">(</span><span class="n">net</span><span class="p">):</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="s2">"F"</span><span class="p">)</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="k">return</span> <span class="n">net</span><span class="o">.</span><span class="n">res_fault</span><span class="p">(</span><span class="s2">"F"</span><span class="p">)</span><span class="o">.</span><span class="n">to_dicts</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># 1 the measurement: a remote auxiliary electrode and a lead that couples to nothing</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="n">measurement</span> <span class="o">=</span> <span class="n">two_stations</span><span class="p">(</span><span class="n">cable</span><span class="p">)</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"aux"</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">measurement</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">gi</span><span class="o">.</span><span class="n">BusType</span><span class="p">(</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"auxiliary electrode"</span><span class="p">,</span> <span class="n">system_type</span><span class="o">=</span><span class="s2">"auxiliary"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">impedance_formula</span><span class="o">=</span><span class="s2">"20"</span><span class="p">))</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_branch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"lead"</span><span class="p">,</span> <span class="n">from_bus</span><span class="o">=</span><span class="s2">"aux"</span><span class="p">,</span> <span class="n">to_bus</span><span class="o">=</span><span class="s2">"B"</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">measurement</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">gi</span><span class="o">.</span><span class="n">BranchType</span><span class="p">(</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"measuring lead"</span><span class="p">,</span> <span class="n">grounding_conductor</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">self_impedance_formula</span><span class="o">=</span><span class="s2">"1e-9*l"</span><span class="p">,</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>    <span class="n">mutual_impedance_formula</span><span class="o">=</span><span class="s2">"0*l"</span><span class="p">,</span> <span class="n">phase_impedance_formula</span><span class="o">=</span><span class="s2">"0.5*l"</span><span class="p">))</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"test current"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"aux"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="n">F</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span> <span class="n">network</span><span class="o">=</span><span class="n">measurement</span><span class="p">)</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="c1"># 2 an uncoupled lead that ends at the earthing of A: the galvanic part alone</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="n">galvanic</span> <span class="o">=</span> <span class="n">two_stations</span><span class="p">(</span><span class="n">cable</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"uncoupled"</span><span class="p">,</span> <span class="s2">"mutual_impedance_formula"</span><span class="p">:</span> <span class="s2">"0*l"</span><span class="p">}))</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"test current"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"A"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="n">F</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span> <span class="n">network</span><span class="o">=</span><span class="n">galvanic</span><span class="p">)</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="c1"># 3 through the phase conductor of the cable from A: the fault</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="n">fault</span> <span class="o">=</span> <span class="n">two_stations</span><span class="p">(</span><span class="n">cable</span><span class="p">)</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"fault current"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"A"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="n">F</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span> <span class="n">network</span><span class="o">=</span><span class="n">fault</span><span class="p">)</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="n">branch</span> <span class="o">=</span> <span class="n">fault</span><span class="o">.</span><span class="n">branches</span><span class="p">[</span><span class="s2">"K"</span><span class="p">]</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="n">z_s</span><span class="p">,</span> <span class="n">z_m</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">self_impedance</span><span class="p">[</span><span class="n">F</span><span class="p">]),</span> <span class="nb">complex</span><span class="p">(</span><span class="n">branch</span><span class="o">.</span><span class="n">mutual_impedance</span><span class="p">[</span><span class="n">F</span><span class="p">])</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="n">z_a</span><span class="p">,</span> <span class="n">z_b</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="n">closed</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"measurement"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"galvanic"</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_s</span> <span class="o">/</span> <span class="p">(</span><span class="n">z_s</span> <span class="o">+</span> <span class="n">z_a</span><span class="p">)),</span> <span class="s2">"fault"</span><span class="p">:</span> <span class="nb">abs</span><span class="p">((</span><span class="n">z_s</span> <span class="o">-</span> <span class="n">z_m</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">z_s</span> <span class="o">+</span> <span class="n">z_a</span><span class="p">))}</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="n">solved</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"measurement"</span><span class="p">:</span> <span class="n">key_figures</span><span class="p">(</span><span class="n">measurement</span><span class="p">)[</span><span class="s2">"r"</span><span class="p">],</span> <span class="s2">"galvanic"</span><span class="p">:</span> <span class="n">key_figures</span><span class="p">(</span><span class="n">galvanic</span><span class="p">)[</span><span class="s2">"r"</span><span class="p">],</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>          <span class="s2">"fault"</span><span class="p">:</span> <span class="n">key_figures</span><span class="p">(</span><span class="n">fault</span><span class="p">)[</span><span class="s2">"r"</span><span class="p">]}</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">closed</span><span class="p">:</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">12s</span><span class="si">}</span><span class="s2"> closed form </span><span class="si">{</span><span class="n">closed</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">   library </span><span class="si">{</span><span class="n">solved</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Z_E closed form </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">z_b</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">z_s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">z_a</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">z_s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">z_a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">z_b</span><span class="p">))</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">   "</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>      <span class="sa">f</span><span class="s2">"library </span><span class="si">{</span><span class="n">key_figures</span><span class="p">(</span><span class="n">fault</span><span class="p">)[</span><span class="s1">'Z_E_Ohm'</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">   long-cable limit </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">z_m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">z_s</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Arrangement</th>
+<th>Closed form</th>
+<th><span class="arithmatex">\(r\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 lead at 90° to a remote auxiliary electrode</td>
+<td>1</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>2 uncoupled lead that ends at the earthing of A</td>
+<td><span class="arithmatex">\(Z_s/(Z_s + Z_A)\)</span></td>
+<td>0.940</td>
+</tr>
+<tr>
+<td>3 through the conductor of the cable from A</td>
+<td><span class="arithmatex">\((Z_s - Z_m)/(Z_s + Z_A)\)</span></td>
+<td>0.316</td>
+</tr>
+</tbody>
+</table>
+<p>Arrangement 2 separates the two parts by measurement as well: a test current
+returned to the substation earth without coupling shows the galvanic part
+alone. A test current fed through a disconnected cable measures <span class="arithmatex">\(r\,Z_E\)</span>, not
+<span class="arithmatex">\(Z_E\)</span>.</p>
+<h2 id="superposition">3 Many feeding buses: superposition<a class="headerlink" href="#superposition" title="Permanent link">&para;</a></h2>
+<p>The network is linear. Let <span class="arithmatex">\(S\)</span> run over the buses at which a current <span class="arithmatex">\(I_S\)</span> is
+taken from the earthing network and driven through the phase conductors to the
+fault bus <span class="arithmatex">\(F\)</span>. Each <span class="arithmatex">\(I_S\)</span> alone raises the potential <span class="arithmatex">\(U_E(S)\)</span> at <span class="arithmatex">\(F\)</span>. Define</p>
+<div class="arithmatex">\[
+r_S = \frac{U_E(S)}{Z_E\,I_S} . \tag{7}
+\]</div>
+<p><span class="arithmatex">\(r_S\)</span> is the factor of section 2 for the pair of buses <span class="arithmatex">\((S, F)\)</span>. It depends on
+the electrodes and lines between them and on nothing else — in particular not
+on what drives the current. Adding the contributions:</p>
+<div class="arithmatex">\[
+\boxed{\,U_E = Z_E \sum_S r_S\,I_S, \qquad I_E = \sum_S r_S\,I_S, \qquad I_F = \sum_S I_S\,} \tag{8}
+\]</div>
+<p>and the factor of the fault is the current-weighted mean</p>
+<div class="arithmatex">\[
+r = \frac{\lvert I_E\rvert}{\lvert I_F\rvert}
+  = \frac{\bigl\lvert \sum_S r_S\,I_S \bigr\rvert}{\bigl\lvert \sum_S I_S \bigr\rvert} . \tag{9}
+\]</div>
+<p>Two special values:</p>
+<ul>
+<li><strong><span class="arithmatex">\(r_F = 0\)</span>.</strong> A current taken at the fault bus itself is put back where it
+  is taken. It appears in <span class="arithmatex">\(I_F\)</span> and does nothing in the earthing network.</li>
+<li><strong>Remote earth.</strong> A current that comes out of the soil far from every
+  electrode (the charging current of an overhead line, <a href="#overhead-lines">section 6</a>)
+  is not taken at any bus. For it the galvanic part of (6) is missing.</li>
+</ul>
+<p><code>gi.earth_current_contributions(network, fault)</code> returns <span class="arithmatex">\(I_S\)</span>, <span class="arithmatex">\(r_S\)</span> and
+<span class="arithmatex">\(r_S I_S\)</span> for every bus. It does not solve once per bus: the coupled system of
+earth and phase nodes is reciprocal, so one solve with one ampere at the earth
+node <span class="arithmatex">\(e_F\)</span> of the fault bus gives all factors,</p>
+<div class="arithmatex">\[
+r_S = \frac{x(p_S) - x(e_S)}{x(e_F)}, \qquad Z_E = x(e_F),
+\]</div>
+<p>where <span class="arithmatex">\(x\)</span> are the node potentials of that solve and <span class="arithmatex">\(p_S\)</span>, <span class="arithmatex">\(e_S\)</span> the phase and
+earth node of bus <span class="arithmatex">\(S\)</span>: the potential at <span class="arithmatex">\(F\)</span> caused by a current driven from
+<span class="arithmatex">\(e_S\)</span> into <span class="arithmatex">\(p_S\)</span> equals the voltage between <span class="arithmatex">\(p_S\)</span> and <span class="arithmatex">\(e_S\)</span> caused by the same
+current at <span class="arithmatex">\(F\)</span>. A test compares this with a direct solve per bus.</p>
+<h2 id="charging-current">4 The charging current of a cable<a class="headerlink" href="#charging-current" title="Permanent link">&para;</a></h2>
+<p>During an earth fault the healthy phases lie at the line-to-line voltage
+against earth. One phase of a branch of length <span class="arithmatex">\(l\)</span> has the capacitance <span class="arithmatex">\(C'l\)</span>
+against the screen; the three phases together carry the charging current</p>
+<div class="arithmatex">\[
+I_C = j\,\sqrt{3}\,\omega\,C'\,l\,U_n , \qquad
+I_{CE} = \sum_{\text{branches}} I_C = j\,\sqrt{3}\,\omega\,C_E\,U_n . \tag{10}
+\]</div>
+<p>It crosses from the phase conductors to the screen <strong>along</strong> the cable. The
+model works with the sum of the three phase currents, <span class="arithmatex">\(3I_0\)</span>, as "the phase
+current" of a branch; the question is where this distributed current may be
+put.</p>
+<p><strong>Step 1 — currents along the cable.</strong> Let <span class="arithmatex">\(x\)</span> run from end A to end B and
+<span class="arithmatex">\(j' = I_C / l\)</span> be the current per length that the screen hands to the phase
+conductors (they carry it on to the fault). With <span class="arithmatex">\(i_c(x)\)</span> the phase current and
+<span class="arithmatex">\(i_s(x)\)</span> the screen current, both counted from A to B:</p>
+<div class="arithmatex">\[
+\frac{\mathrm{d} i_c}{\mathrm{d} x} = +j', \qquad \frac{\mathrm{d} i_s}{\mathrm{d} x} = -j'
+\quad\Longrightarrow\quad
+i_c(x) = i_c(0) + j'x, \qquad i_s(x) = i_s(0) - j'x . \tag{11}
+\]</div>
+<p><strong>Step 2 — the screen loop.</strong> With the impedances per length <span class="arithmatex">\(Z_s'\)</span>, <span class="arithmatex">\(Z_m'\)</span>:</p>
+<div class="arithmatex">\[
+u_A - u_B = \int_0^l \bigl(Z_s'\,i_s + Z_m'\,i_c\bigr)\,\mathrm{d}x
+= Z_s\,\Bigl(i_s(0) - \tfrac{I_C}{2}\Bigr) + Z_m\,\Bigl(i_c(0) + \tfrac{I_C}{2}\Bigr) . \tag{12}
+\]</div>
+<p>Only the <strong>mean</strong> currents of the section enter, because <span class="arithmatex">\(i_s\)</span> and <span class="arithmatex">\(i_c\)</span> are
+linear in <span class="arithmatex">\(x\)</span>.</p>
+<p><strong>Step 3 — the phase loop.</strong> The same holds for the voltage along the phase
+conductors, <span class="arithmatex">\(\int (Z_{pp}'\,i_c + Z_m'\,i_s)\,\mathrm{d}x\)</span>: it depends on the
+same two means.</p>
+<p><strong>Step 4 — the equivalent.</strong> Take <span class="arithmatex">\(I_C/2\)</span> from the screen to the phase
+conductors at end A and <span class="arithmatex">\(I_C/2\)</span> at end B, and nothing in between. Then the
+currents are constant along the section, <span class="arithmatex">\(i_s(0) - I_C/2\)</span> and
+<span class="arithmatex">\(i_c(0) + I_C/2\)</span> — the means of (12). Screen loop and phase loop see the same
+voltages, the nodes at both ends the same currents. Every potential and every
+current outside the section is unchanged.</p>
+<p>So for a charging current that is uniform along the branch, <strong>half of it at
+each end is exact, not an approximation.</strong> A test cuts every cable of a
+feeder into ten pieces with unearthed joints — each piece with its own half
+currents — and finds the potentials of the uncut feeder to rounding, for an
+isolated, a resonant and a low-impedance neutral.</p>
+<p><strong>What "taken at the end" means.</strong> The half current goes from the earthing node
+of the end bus (the screen is bonded there) into the phase conductors and flows
+through them to the fault. That is a current source in the sense of
+<code>gi.Source</code>. Feeding the half currents into the earthing nodes <em>without</em> the
+conductor current would be a different circuit: the screens would lose their
+reducing effect. In the feeder of <a href="#feeder">section 5.4</a> that gives 27.2 V
+instead of 9.1 V at the fault station, a factor of 2.97
+<span class="arithmatex">\(\approx 1/\lvert 1 - Z_m/Z_s\rvert\)</span>.</p>
+<p><strong>What is left out.</strong> The voltage along a line is not constant; the charging
+current of an open-ended line is <span class="arithmatex">\(\tan(\beta l)/(\beta l)\)</span> times the lumped
+value, <span class="arithmatex">\(\beta = \omega\sqrt{L'C'}\)</span>. For the coaxial mode of a cable
+(<span class="arithmatex">\(v \approx 1.9\cdot10^{5}\)</span> km/s, lossless estimate):</p>
+<table>
+<thead>
+<tr>
+<th><span class="arithmatex">\(f\)</span></th>
+<th>1 km</th>
+<th>5 km</th>
+<th>10 km</th>
+<th>30 km</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50 Hz</td>
+<td>0.0001 %</td>
+<td>0.002 %</td>
+<td>0.009 %</td>
+<td>0.08 %</td>
+</tr>
+<tr>
+<td>250 Hz</td>
+<td>0.002 %</td>
+<td>0.05 %</td>
+<td>0.22 %</td>
+<td>2.0 %</td>
+</tr>
+<tr>
+<td>550 Hz</td>
+<td>0.01 %</td>
+<td>0.27 %</td>
+<td>1.1 %</td>
+<td>11 %</td>
+</tr>
+<tr>
+<td>1000 Hz</td>
+<td>0.04 %</td>
+<td>0.89 %</td>
+<td>3.7 %</td>
+<td>51 %</td>
+</tr>
+</tbody>
+</table>
+<p>At 50 Hz the error is irrelevant for any real cable. Long cables at high
+harmonic orders are outside the model.</p>
+<h2 id="above-one">5 When the reduction factor exceeds 1<a class="headerlink" href="#above-one" title="Permanent link">&para;</a></h2>
+<h3 id="51-currents-of-one-phase-the-factor-stays-below-the-largest-one">5.1 Currents of one phase: the factor stays below the largest one<a class="headerlink" href="#51-currents-of-one-phase-the-factor-stays-below-the-largest-one" title="Permanent link">&para;</a></h3>
+<p>If all <span class="arithmatex">\(I_S\)</span> have the same phase angle, <span class="arithmatex">\(\lvert\sum_S I_S\rvert = \sum_S \lvert I_S\rvert\)</span> and</p>
+<div class="arithmatex">\[
+\Bigl\lvert \sum_S r_S\,I_S \Bigr\rvert \le \sum_S \lvert r_S\rvert\,\lvert I_S\rvert
+\le \max_S \lvert r_S\rvert \cdot \Bigl\lvert \sum_S I_S \Bigr\rvert
+\quad\Longrightarrow\quad r \le \max_S \lvert r_S\rvert . \tag{13}
+\]</div>
+<p>That is the case of the <strong>isolated neutral</strong>: every current is a charging
+current, all are <span class="arithmatex">\(+j\)</span>. The factor of the fault is then <em>smaller</em> than that of
+the substation alone, because the charging current that arises near the fault
+has little way through the earthing network, and the half of the cable that
+ends at the fault bus none at all.</p>
+<p>For two stations and one cable: half of <span class="arithmatex">\(I_C\)</span> is taken at A with <span class="arithmatex">\(r_{A\to B}\)</span>,
+half at B with 0, so</p>
+<div class="arithmatex">\[
+U_E = Z_E\,r_{A\to B}\,\frac{I_C}{2}, \qquad r = \frac{\lvert r_{A\to B}\rvert}{2} . \tag{14}
+\]</div>
+<h3 id="tuned-coil">5.2 The tuned coil, from the distributed model<a class="headerlink" href="#tuned-coil" title="Permanent link">&para;</a></h3>
+<p>Now add a coil at A that is tuned exactly, <span class="arithmatex">\(I_L = I_C\)</span>, and has no losses. The
+fault current is zero. This case is derived here <strong>without</strong> the half-current
+equivalent, directly from the distributed currents, so that it does not rest
+on section 4.</p>
+<p><strong>Step 1 — the phase current.</strong> The coil sits between the neutral and the
+earthing of A. Its current enters the phase conductors at A and leaves them
+through the capacitance along the cable. With the magnitude <span class="arithmatex">\(I_C\)</span> and counted
+from A to B (the common phase factor is left out):</p>
+<div class="arithmatex">\[
+i_c(x) = I_C\,\Bigl(1 - \frac{x}{l}\Bigr), \qquad i_c(l) = 0 = I_F . \tag{15}
+\]</div>
+<p><strong>Step 2 — the screen current.</strong> The screen collects what the conductors lose:</p>
+<div class="arithmatex">\[
+i_s(x) = i_s(0) + I_C\,\frac{x}{l} . \tag{16}
+\]</div>
+<p><strong>Step 3 — node A.</strong> The coil takes <span class="arithmatex">\(I_C\)</span> out of the earthing of A, the screen
+<span class="arithmatex">\(i_s(0)\)</span>; the electrode supplies them:</p>
+<div class="arithmatex">\[
+\frac{u_A}{Z_A} + I_C + i_s(0) = 0 . \tag{17}
+\]</div>
+<p><strong>Step 4 — node B.</strong> The screen brings <span class="arithmatex">\(i_s(l)\)</span>, the fault nothing:</p>
+<div class="arithmatex">\[
+i_s(l) = \frac{u_B}{Z_B} . \tag{18}
+\]</div>
+<p><strong>Step 5 — the screen loop</strong>, with (15) and (16) integrated:</p>
+<div class="arithmatex">\[
+u_A - u_B = Z_s\,\Bigl(i_s(0) + \frac{I_C}{2}\Bigr) + Z_m\,\frac{I_C}{2} . \tag{19}
+\]</div>
+<p><strong>Step 6 — solve.</strong> Write <span class="arithmatex">\(s = i_s(0) + I_C/2\)</span> for the mean screen current.
+Then <span class="arithmatex">\(i_s(l) = s + I_C/2\)</span> and <span class="arithmatex">\(i_s(0) + I_C = s + I_C/2\)</span>, so (17) and (18) give
+<span class="arithmatex">\(u_B = Z_B\,(s + I_C/2)\)</span> and <span class="arithmatex">\(u_A = -Z_A\,(s + I_C/2)\)</span>. In (19):</p>
+<div class="arithmatex">\[
+-(Z_A + Z_B)\Bigl(s + \frac{I_C}{2}\Bigr) = Z_s\,s + Z_m\,\frac{I_C}{2}
+\quad\Longrightarrow\quad
+s + \frac{I_C}{2} = \frac{I_C}{2}\cdot\frac{Z_s - Z_m}{Z_s + Z_A + Z_B} .
+\]</div>
+<p><strong>Step 7 — the result.</strong></p>
+<div class="arithmatex">\[
+\boxed{\,U_E = u_B = \frac{I_C}{2}\cdot\frac{Z_B\,(Z_s - Z_m)}{Z_s + Z_A + Z_B}
+= Z_E\; r_{A\to B}\;\frac{I_C}{2}\,} \qquad\text{with } I_F = 0 . \tag{20}
+\]</div>
+<p>The fault carries no current, and the fault station still has the potential
+that half the charging current of the cable, fed from A, would give. <span class="arithmatex">\(r\)</span> of
+(9) is infinite.</p>
+<p><strong>What flows.</strong> The coil current enters the phase conductors at A and has
+left them at B. On the way, the conductors carry <span class="arithmatex">\(I_C/2\)</span> on average, and the
+screen carries the same current back — except for the share
+<span class="arithmatex">\(r_{A\to B}\)</span>, which closes through the electrode of B, the soil and the
+electrode of A. Nothing of this passes through the fault.</p>
+<p><strong>The same with the half currents.</strong> Coil at A: <span class="arithmatex">\(-jI_C\)</span> with <span class="arithmatex">\(r_{A\to B}\)</span>.
+Charging current: <span class="arithmatex">\(+jI_C/2\)</span> at A with <span class="arithmatex">\(r_{A\to B}\)</span>, <span class="arithmatex">\(+jI_C/2\)</span> at B with 0. Sum:
+<span class="arithmatex">\(I_E = r_{A\to B}\,(-jI_C + jI_C/2) = -j\,r_{A\to B}\,I_C/2\)</span>, the magnitude of
+(20). The two derivations agree.</p>
+<h3 id="detuning">5.3 Any detuning and damping<a class="headerlink" href="#detuning" title="Permanent link">&para;</a></h3>
+<p>With the detuning <span class="arithmatex">\(v = (I_C - I_L)/I_C\)</span> (negative when over-compensated) and
+the damping <span class="arithmatex">\(d = I_W/I_C\)</span> (<span class="arithmatex">\(I_W\)</span>: watt residual current), the fault current is</p>
+<div class="arithmatex">\[
+I_F = jI_C - jI_L + I_W = I_C\,(d + jv) .
+\]</div>
+<p>Everything except the half of the cable at B is taken at A:
+<span class="arithmatex">\(I_A = I_F - jI_C/2 = I_C\,\bigl(d + j(v - \tfrac12)\bigr)\)</span>. With (8) and (9):</p>
+<div class="arithmatex">\[
+\boxed{\,r = \lvert r_{A\to B}\rvert\;\sqrt{\frac{d^2 + (v - \tfrac12)^2}{d^2 + v^2}}\,} \tag{21}
+\]</div>
+<table>
+<thead>
+<tr>
+<th><span class="arithmatex">\(v\)</span></th>
+<th>Meaning</th>
+<th><span class="arithmatex">\(r / \lvert r_{A\to B}\rvert\)</span> for <span class="arithmatex">\(d = 3\,\%\)</span></th>
+<th><span class="arithmatex">\(r\)</span> for <span class="arithmatex">\(\lvert r_{A\to B}\rvert = 0.316\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>no coil (isolated)</td>
+<td>0.50</td>
+<td>0.16</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>coil compensates half</td>
+<td>0.06</td>
+<td>0.02</td>
+</tr>
+<tr>
+<td>0.1</td>
+<td>10 % under-compensated</td>
+<td>3.84</td>
+<td>1.21</td>
+</tr>
+<tr>
+<td>0</td>
+<td>tuned</td>
+<td>16.7</td>
+<td>5.28</td>
+</tr>
+<tr>
+<td>−0.05</td>
+<td>5 % over-compensated</td>
+<td>9.45</td>
+<td>2.99</td>
+</tr>
+<tr>
+<td>−0.1</td>
+<td>10 % over-compensated</td>
+<td>5.75</td>
+<td>1.82</td>
+</tr>
+</tbody>
+</table>
+<p><span class="arithmatex">\(r &gt; 1\)</span> as soon as the square root exceeds <span class="arithmatex">\(1/\lvert r_{A\to B}\rvert\)</span>. The
+numerator hardly changes near <span class="arithmatex">\(v = 0\)</span> — the earthing network carries about
+<span class="arithmatex">\(I_C/2\)</span> whatever the tuning — while the denominator, the residual current,
+becomes small. At <span class="arithmatex">\(v = \tfrac12\)</span> the coil takes out at A exactly what the
+cable hands over on average, and the fault station is nearly at rest.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">I_C</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">F</span> <span class="o">*</span> <span class="n">cable</span><span class="o">.</span><span class="n">c_shield_nf_per_km</span> <span class="o">*</span> <span class="mf">1e-9</span> <span class="o">*</span> <span class="mf">5.0</span> <span class="o">*</span> <span class="mf">20e3</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">r_ab</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">((</span><span class="n">z_s</span> <span class="o">-</span> <span class="n">z_m</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">z_s</span> <span class="o">+</span> <span class="n">z_a</span><span class="p">))</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">resonant</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">d</span><span class="p">):</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">net</span> <span class="o">=</span> <span class="n">two_stations</span><span class="p">(</span><span class="n">cable</span><span class="p">)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_resonant_neutral</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"coil"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"A"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">coil_current</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="n">I_C</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>                               <span class="n">active_residual_current</span><span class="o">=</span><span class="n">d</span> <span class="o">*</span> <span class="n">I_C</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="k">return</span> <span class="n">key_figures</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.05</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.1</span><span class="p">):</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">formula</span> <span class="o">=</span> <span class="n">r_ab</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="mf">0.03</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">v</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">0.03</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">v</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"v = </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">   r formula </span><span class="si">{</span><span class="n">formula</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   library </span><span class="si">{</span><span class="n">resonant</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mf">0.03</span><span class="p">)[</span><span class="s1">'r'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">isolated</span> <span class="o">=</span> <span class="n">two_stations</span><span class="p">(</span><span class="n">cable</span><span class="p">)</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_isolated_neutral</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"neutral"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"A"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">isolated</span><span class="p">)</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"isolated   r formula </span><span class="si">{</span><span class="n">r_ab</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   library </span><span class="si">{</span><span class="n">key_figures</span><span class="p">(</span><span class="n">isolated</span><span class="p">)[</span><span class="s1">'r'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="feeder">5.4 A feeder in numbers<a class="headerlink" href="#feeder" title="Permanent link">&para;</a></h3>
+<p>A substation (0.5 Ω) and three stations (2 Ω each) on 3 + 3 + 4 km of the
+150 mm² cable; <span class="arithmatex">\(I_{CE} = 27.2\)</span> A; fault at the last station S3. The coil is 5 %
+over-compensated with 3 % watt residual; the resistor carries 1000 A.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">sections</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"UW"</span><span class="p">,</span> <span class="s2">"S1"</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S1"</span><span class="p">,</span> <span class="s2">"S2"</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S2"</span><span class="p">,</span> <span class="s2">"S3"</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">))</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">feeder</span><span class="p">():</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">net</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">create_network</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"feeder"</span><span class="p">,</span> <span class="n">frequencies</span><span class="o">=</span><span class="p">[</span><span class="n">F</span><span class="p">])</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"UW"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">uw</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">km</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sections</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="n">gi</span><span class="o">.</span><span class="n">create_bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">b</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">ons</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="n">gi</span><span class="o">.</span><span class="n">create_branch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"K</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">cable</span><span class="p">,</span> <span class="n">from_bus</span><span class="o">=</span><span class="n">a</span><span class="p">,</span> <span class="n">to_bus</span><span class="o">=</span><span class="n">b</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">km</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">gi</span><span class="o">.</span><span class="n">create_fault</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"F"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"S3"</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="k">return</span> <span class="n">net</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="n">i_ce</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">I_C</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="n">cases</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"isolated"</span><span class="p">:</span> <span class="n">feeder</span><span class="p">(),</span> <span class="s2">"resonant"</span><span class="p">:</span> <span class="n">feeder</span><span class="p">(),</span> <span class="s2">"low-impedance"</span><span class="p">:</span> <span class="n">feeder</span><span class="p">()}</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_isolated_neutral</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"neutral"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"UW"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">cases</span><span class="p">[</span><span class="s2">"isolated"</span><span class="p">])</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_resonant_neutral</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"neutral"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"UW"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">coil_current</span><span class="o">=</span><span class="mf">1.05</span> <span class="o">*</span> <span class="n">i_ce</span><span class="p">,</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>                           <span class="n">active_residual_current</span><span class="o">=</span><span class="mf">0.03</span> <span class="o">*</span> <span class="n">i_ce</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">cases</span><span class="p">[</span><span class="s2">"resonant"</span><span class="p">])</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="n">gi</span><span class="o">.</span><span class="n">create_low_impedance_neutral</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"neutral"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"UW"</span><span class="p">,</span> <span class="n">voltage_level</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">current</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>                                <span class="n">network</span><span class="o">=</span><span class="n">cases</span><span class="p">[</span><span class="s2">"low-impedance"</span><span class="p">])</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">cases</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>    <span class="n">table</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">earth_current_contributions</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="s2">"F"</span><span class="p">)</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    <span class="n">row</span> <span class="o">=</span> <span class="n">key_figures</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: I_F </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'I_F_A'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> A   I_E </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'I_E_A'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> A   U_E </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'U_E_V'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> V   r </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'r'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"bus_name"</span><span class="p">,</span> <span class="s2">"I_S_A"</span><span class="p">,</span> <span class="s2">"r_S"</span><span class="p">,</span> <span class="s2">"I_E_A"</span><span class="p">))</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Bus <span class="arithmatex">\(S\)</span></th>
+<th><span class="arithmatex">\(\lvert r_S\rvert\)</span></th>
+<th><span class="arithmatex">\(I_S\)</span> isolated</th>
+<th>resonant</th>
+<th>low-impedance</th>
+<th><span class="arithmatex">\(r_S I_S\)</span> isolated</th>
+<th>resonant</th>
+<th>low-impedance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UW</td>
+<td>0.340</td>
+<td>4.08 A</td>
+<td>24.50 A</td>
+<td>1000.0 A</td>
+<td>1.39 A</td>
+<td>8.33 A</td>
+<td>340.1 A</td>
+</tr>
+<tr>
+<td>S1</td>
+<td>0.315</td>
+<td>8.16 A</td>
+<td>8.16 A</td>
+<td>8.16 A</td>
+<td>2.57 A</td>
+<td>2.57 A</td>
+<td>2.57 A</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>0.246</td>
+<td>9.52 A</td>
+<td>9.52 A</td>
+<td>9.52 A</td>
+<td>2.34 A</td>
+<td>2.34 A</td>
+<td>2.34 A</td>
+</tr>
+<tr>
+<td>S3 (fault)</td>
+<td>0</td>
+<td>5.44 A</td>
+<td>5.44 A</td>
+<td>5.44 A</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>phasor sum</strong></td>
+<td></td>
+<td><span class="arithmatex">\(I_F\)</span> 27.21 A</td>
+<td>1.59 A</td>
+<td>1000.4 A</td>
+<td><span class="arithmatex">\(I_E\)</span> 6.28 A</td>
+<td>3.52 A</td>
+<td>339.4 A</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(U_E\)</span></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>9.14 V</td>
+<td>5.12 V</td>
+<td>493.9 V</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(r\)</span></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>0.231</td>
+<td><strong>2.218</strong></td>
+<td>0.339</td>
+</tr>
+</tbody>
+</table>
+<p>Read it row by row:</p>
+<ul>
+<li>The rows S1 to S3 are the same in all three columns. The capacitive currents
+  do not depend on the neutral treatment; only the current at the bus of the
+  neutral changes.</li>
+<li><strong>Isolated:</strong> all currents are in phase, <span class="arithmatex">\(r = 0.231\)</span> is below every factor
+  of a feeding bus but that of the fault bus itself, as (13) says.</li>
+<li><strong>Resonant:</strong> the fault carries 1.59 A. The earthing network carries 24.5 A
+  at the substation and 23.1 A at the cable ends. <span class="arithmatex">\(I_E = 3.52\)</span> A is more than
+  twice the fault current.</li>
+<li><strong>Low-impedance:</strong> one current dominates, <span class="arithmatex">\(r \approx r_\mathrm{UW}\)</span>.</li>
+</ul>
+<p>A fault at the bus of the coil shows the same thing from the other side: what
+flows through the neutral is taken at the fault bus (<span class="arithmatex">\(r_F = 0\)</span>), so the fault
+station has the same 3.0 V with an isolated neutral, a coil or a resistor.</p>
+<h3 id="consequences">5.5 What follows, and what does not<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><span class="arithmatex">\(r &gt; 1\)</span> is not an error and not a gain of energy.</strong> <span class="arithmatex">\(r\)</span> compares the earth
+  current with the current through the fault. In a resonant-earthed system the
+  current through the fault is not the current that loads the earthing network.
+  Use the table by bus, not <span class="arithmatex">\(r\)</span>, to see what loads it.</li>
+<li><strong>The voltages remain small.</strong> They are of the order <span class="arithmatex">\(Z_E \cdot r_S \cdot
+  I_C/2\)</span>: a few volts for the feeder above. The statement is about <em>which
+  current</em> to multiply with <span class="arithmatex">\(Z_E\)</span>, not about a hazard that was overlooked.</li>
+<li><strong>A single source with the residual current underestimates.</strong> Entering
+  <span class="arithmatex">\(I_\mathrm{rest}\)</span> as one source at the substation gives 0.79 V for the feeder
+  above; the model gives 5.12 V. The largest potential in the network hardly
+  depends on where the fault is: 5.15 V for the fault at S3, 5.09 V for a fault
+  at S1, both at station S2.</li>
+<li><strong>A single source with <span class="arithmatex">\(I_{CE}\)</span> overestimates for an isolated neutral:</strong>
+  13.5 V instead of 9.1 V.</li>
+<li><strong>Not shown:</strong> that these numbers hold for a real system. The model assumes a
+  rigid voltage, a uniform charging current and screens bonded at both ends
+  (<a href="#limits">section 9</a>); a measurement would have to confirm it.</li>
+</ul>
+<h2 id="overhead-lines">6 Overhead lines<a class="headerlink" href="#overhead-lines" title="Permanent link">&para;</a></h2>
+<p>Between the conductors of an overhead line and the soil there is no screen. The
+charging current of <code>c_earth_nf_per_km</code> enters the conductors out of the soil
+along the route, far from any electrode: in the node model from remote earth.
+The half currents of such a branch are therefore not taken at the earthing
+nodes of its ends. All of that current flows through the electrodes that the
+fault station offers, and <span class="arithmatex">\(r_S = 1\)</span> where no earthing conductor joins the
+stations. Put on the station nodes instead, a 10 km line gives 0.90 V where
+<span class="arithmatex">\(I_C \cdot Z_E = 1.20\)</span> V is right.</p>
+<p>A line with an earth wire has both: <code>c_shield_nf_per_km</code> for the capacitance
+conductor–earth wire, which behaves like a cable screen, and
+<code>c_earth_nf_per_km</code> for conductor–earth. How the earth-wire current divides
+over the tower footings is only seen where the towers are buses.</p>
+<h2 id="harmonics">7 Harmonics<a class="headerlink" href="#harmonics" title="Permanent link">&para;</a></h2>
+<p>Every neutral-point element takes a current spectrum in A
+(<code>harmonic_currents</code>, empty by default). Where it flows depends on the
+element:</p>
+<ul>
+<li><strong>Isolated:</strong> a current can only close through the capacitances. The entered
+  value is the fault current at that frequency and is distributed over the
+  branches like the charging current at the nominal frequency.</li>
+<li><strong>Resonant:</strong> as above, and the coil compensates a share. At the harmonic
+  order <span class="arithmatex">\(h\)</span> the capacitive current is <span class="arithmatex">\(h\)</span> times and the coil current <span class="arithmatex">\(1/h\)</span>
+  times the value at the nominal frequency for the same voltage, so the coil
+  takes <span class="arithmatex">\(k/h^2\)</span> of the capacitive current, <span class="arithmatex">\(k = I_L/I_{CE}\)</span>. For an entered
+  residual <span class="arithmatex">\(I_\mathrm{res}(h)\)</span> the capacitive current is
+  <span class="arithmatex">\(I_\mathrm{res}(h) / (1 - k/h^2)\)</span>, distributed over the branches, and the
+  coil's part is taken at its bus. At <span class="arithmatex">\(h = 5\)</span> and <span class="arithmatex">\(k = 1.05\)</span> that is 4.4 %
+  more than the residual.</li>
+<li><strong>Low-impedance:</strong> the current flows through the neutral and is scaled with
+  the fault like the current at the nominal frequency.</li>
+</ul>
+<p>Without any capacitance in the supply area the current stays at the bus of the
+element. A harmonic exactly on the resonance <span class="arithmatex">\(h^2 = k\)</span> is refused.</p>
+<h2 id="levels">8 Voltage levels and supply areas<a class="headerlink" href="#levels" title="Permanent link">&para;</a></h2>
+<p>The earth wire of a 110 kV line, the screens of 20 kV cables and the PEN of LV
+cables are one earthing network. A fault belongs to <strong>one</strong> voltage level:
+only the branches of that level (<code>BranchType.voltage_level</code>) carry its phase
+current and only their capacitances are charged. The branches of the other
+levels are earthing conductors in that solve, and carry the potentials on.</p>
+<p>The voltage is given at the feeding element: a neutral-point element always
+has a <code>voltage_level</code>, a <code>Source</code> when it is set. The <strong>supply area</strong> of an
+element is the set of branches of its level that its phase conductors reach;
+open switches divide areas. <code>gi.supply_areas(network)</code> lists them with the
+capacitive earth-fault current, the sum of the coil currents and the detuning
+— several coils in one area add up.</p>
+<ul>
+<li>The level of a fault follows from its bus if only one supply area reaches
+  it. At a bus where two fed levels meet (a substation, a distribution
+  substation) <code>Fault.voltage_level</code> says which one; <code>run_fault</code> asks for it
+  instead of guessing.</li>
+<li>A <code>Source</code> carries a prescribed current. Its supply area is not charged:
+  in a solidly earthed system the displacement voltage is small and depends on
+  the location.</li>
+<li>Levels come into play only when a feeding element carries one. A network
+  without any is one system, and solves exactly as before.</li>
+</ul>
+<p>The scaling of a fault (<code>Fault.scalings</code>) stands for the line impedance that
+limits a short-circuit current. It applies to sources and to the current of a
+low-impedance neutral, <strong>not</strong> to charging currents and coil currents, which
+depend on voltage and capacitance.</p>
+<h2 id="limits">9 Assumptions and limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Rigid voltage.</strong> The capacitances are charged with
+  <span class="arithmatex">\(U_n/\sqrt3\)</span> everywhere. The effect of the earth potential rise on that
+  voltage (volts against kilovolts) and the voltage profile along the line
+  are neglected. For a low-impedance neutral the full displacement voltage is
+  an upper bound.</li>
+<li><strong>Uniform charging current</strong> along each branch (section 4).</li>
+<li><strong>Sum current.</strong> The three phase conductors are represented by their sum,
+  with one mutual impedance to the earthing conductor. That is exact where
+  every phase couples equally to it (single-core cables in trefoil, the mean
+  used for four-core cables) and an average otherwise.</li>
+<li><strong>Screens bonded at both ends</strong>, insulated from the soil in between.</li>
+<li><strong>Losses.</strong> The watt residual current is taken at the bus of the coil; the
+  losses of the cable insulation are in fact distributed.</li>
+<li><strong>No resonance of harmonics.</strong> The spectrum is an input. What the inductance
+  of the system and its capacitance do to a harmonic voltage needs the
+  capacitances as shunt admittances and a voltage-driven fault; that is on the
+  roadmap.</li>
+<li><strong>Transient studies</strong> do not include neutral-point elements.</li>
+</ul>
+<h2 id="checks">10 How the statements are checked<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
+<p>Every formula on this page is a test, and each is checked a second way.</p>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Check</th>
+<th>Second way</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(6), three arrangements</td>
+<td>closed forms against the solve</td>
+<td>the measuring arrangement built with an auxiliary electrode</td>
+</tr>
+<tr>
+<td>(8) <span class="arithmatex">\(I_E = \sum r_S I_S\)</span></td>
+<td>sum of the table against <code>res_fault</code></td>
+<td>three neutral treatments, three fault locations</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(r_S\)</span> by reciprocity</td>
+<td>against a solve with one ampere from each bus</td>
+<td>closed form for two stations</td>
+</tr>
+<tr>
+<td>(10) fault current</td>
+<td><span class="arithmatex">\(\sqrt3\,\omega\,C_E\,U_n\)</span> against the solve</td>
+<td>phase currents of a feeder by Kirchhoff's law</td>
+</tr>
+<tr>
+<td>section 4, half currents</td>
+<td>the same network with the currents written out as sources</td>
+<td>every cable cut into ten pieces, three neutral treatments</td>
+</tr>
+<tr>
+<td>the written-out network</td>
+<td>the independent solver <code>tests/_reference_mna.py</code> (branch currents as unknowns)</td>
+<td>a nodal system set up by hand (study notebook)</td>
+</tr>
+<tr>
+<td>(14), (20), (21)</td>
+<td>closed forms against the solve</td>
+<td>(20) derived twice on this page</td>
+</tr>
+<tr>
+<td>section 6</td>
+<td><span class="arithmatex">\(U_E = I_C\,Z_E\)</span>, nothing taken at the stations</td>
+<td>—</td>
+</tr>
+<tr>
+<td>section 8</td>
+<td>each level against the network built by hand for that level</td>
+<td>three levels, ambiguous buses refused</td>
+</tr>
+<tr>
+<td>unchanged networks</td>
+<td>results and digest of a network without the new data pinned to the released values</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The tests are <code>tests/test_capacitive_currents.py</code>,
+<code>tests/test_earth_current_contributions.py</code>, <code>tests/test_supply_areas.py</code> and
+<code>tests/test_docs_capacitive_currents.py</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024&ndash;2026 Christian Ehlert
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Ce1ectric/groundinsight" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "content.code.copy", "content.code.annotate", "toc.follow", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

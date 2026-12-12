@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -621,6 +651,8 @@
   
     
     
+      
+        
       
         
       
@@ -764,6 +796,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1095,6 +1155,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1248,6 +1312,62 @@
     
   
     Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
   
 
     
@@ -1719,7 +1839,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1747,7 +1867,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -1929,6 +2049,8 @@
       
         
       
+        
+      
     
     
     
@@ -2065,6 +2187,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/warnings/" class="md-nav__link">
         
   
@@ -2161,6 +2311,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2174,7 +2328,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2196,14 +2350,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2614,6 +2768,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2622,6 +2804,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3938,7 +4148,7 @@ key figures of the fault.</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">res_branches</span><span class="p">(</span><span class="n">fault</span><span class="o">=</span><span class="s2">"fault"</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">per_frequency</span><span class="p">)</span>
       <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"branch_name"</span><span class="p">,</span> <span class="s2">"I_branch_A"</span><span class="p">,</span> <span class="s2">"I_branch_degree"</span><span class="p">))</span>
 <span class="n">net</span><span class="o">.</span><span class="n">res_fault</span><span class="p">(</span><span class="s2">"fault"</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">per_frequency</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span>
-    <span class="s2">"U_E_V"</span><span class="p">,</span> <span class="s2">"Z_E_Ohm"</span><span class="p">,</span> <span class="s2">"Z_E_degree"</span><span class="p">,</span> <span class="s2">"I_E_A"</span><span class="p">,</span> <span class="s2">"r_current"</span><span class="p">,</span> <span class="s2">"r_epr"</span>
+    <span class="s2">"U_E_V"</span><span class="p">,</span> <span class="s2">"Z_E_Ohm"</span><span class="p">,</span> <span class="s2">"Z_E_degree"</span><span class="p">,</span> <span class="s2">"I_E_A"</span><span class="p">,</span> <span class="s2">"r"</span>
 <span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">result = gi.run_fault(net, fault="fault")
@@ -3949,7 +4159,7 @@ print(net.res_buses(fault="fault").filter(per_frequency)
 print(net.res_branches(fault="fault").filter(per_frequency)
       .select("branch_name", "I_branch_A", "I_branch_degree"))
 net.res_fault("fault").filter(per_frequency).select(
-    "U_E_V", "Z_E_Ohm", "Z_E_degree", "I_E_A", "r_current", "r_epr"
+    "U_E_V", "Z_E_Ohm", "Z_E_degree", "I_E_A", "r"
 )</div>
 </div>
 </div>
@@ -3994,7 +4204,7 @@ shape: (2, 3)
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (1, 6)</small><table border="1" class="dataframe"><thead><tr><th>U_E_V</th><th>Z_E_Ohm</th><th>Z_E_degree</th><th>I_E_A</th><th>r_current</th><th>r_epr</th></tr><tr><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>18.030461</td><td>0.557213</td><td>19.228767</td><td>18.030461</td><td>0.180305</td><td>0.384615</td></tr></tbody></table></div>
+<small>shape: (1, 5)</small><table border="1" class="dataframe"><thead><tr><th>U_E_V</th><th>Z_E_Ohm</th><th>Z_E_degree</th><th>I_E_A</th><th>r</th></tr><tr><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>18.030461</td><td>0.557213</td><td>19.228767</td><td>32.358275</td><td>0.323583</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4015,11 +4225,18 @@ coupling of the phase current adds up to a current $(1 - k)\,I$ that enters
 the earthing network at <code>bus1</code> and leaves it at <code>bus3</code>, so the potentials are
 antisymmetric: <code>bus2</code> stays at 0 V, and <code>bus1</code> and <code>bus3</code> rise to the same
 magnitude with opposite sign.</p>
-<p><strong>(c) The EPR ratio</strong> of a line with one cable type is
-$r = |1 - Z_m/Z_s|$, whatever the electrodes.</p>
-<p><strong>(d) The reduction factor of EN 50522</strong>, $|I_E|/|I|$: with <code>bus2</code> at 0 V the
-fault bus sees its own electrode in parallel with one section, and
-$|I_E|/|I| = |Z_s - Z_m| / |Z_B + Z_s|$ for one section.</p>
+<p><strong>(c) The reduction factor of EN 50522</strong>, $r = |I_E|/|I|$ with $I_E = U_E/Z_E$
+the current an ideal electrode at <code>bus3</code> would take. Hold <code>bus3</code> at remote
+earth: the current $(1-k)\,I$ is taken out at <code>bus1</code> and put in at <code>bus3</code>,
+<code>bus2</code> follows <code>bus1</code> as $u_2 = \alpha\,u_1$ with $\alpha = Z_B/(Z_s + 2Z_B)$,
+and</p>
+<p>$$
+u_1 = \frac{-(1-k)\,I}{1/Z_B + (1-\alpha)/Z_s},
+\qquad
+I_E = (1-k)\,I + \alpha\,u_1/Z_s .
+$$</p>
+<p><strong>(d) The ideal electrode, solved.</strong> The same with the model: <code>bus3</code> earthed
+with 1e-9 Ω instead of 1 Ω, and the current into that electrode read off.</p>
 </div>
 </div>
 </div>
@@ -4049,15 +4266,23 @@ $|I_E|/|I| = |Z_s - Z_m| / |Z_B + Z_s|$ for one section.</p>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(a) |sum of the electrode currents| = </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">electrode</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> A"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(b) EPR(bus2) = </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">epr</span><span class="p">[</span><span class="s1">'bus2'</span><span class="p">])</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> V,  EPR(bus1) + EPR(bus3) = "</span>
       <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">epr</span><span class="p">[</span><span class="s1">'bus1'</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">epr</span><span class="p">[</span><span class="s1">'bus3'</span><span class="p">])</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> V,  |EPR(bus3)| = </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">epr</span><span class="p">[</span><span class="s1">'bus3'</span><span class="p">])</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> V"</span><span class="p">)</span>
-<span class="n">r_closed</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">Z_MUTUAL</span> <span class="o">/</span> <span class="n">Z_SELF</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(c) EPR ratio: model </span><span class="si">{</span><span class="n">factor</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, closed form </span><span class="si">{</span><span class="n">r_closed</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="n">r_i_closed</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Z_SELF</span> <span class="o">-</span> <span class="n">Z_MUTUAL</span><span class="p">)</span> <span class="o">/</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Z_BUS</span> <span class="o">+</span> <span class="n">Z_SELF</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(d) r = |I_E|/|I|: model </span><span class="si">{</span><span class="n">factor</span><span class="o">.</span><span class="n">value_current</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, closed form </span><span class="si">{</span><span class="n">r_i_closed</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">k</span> <span class="o">=</span> <span class="n">Z_MUTUAL</span> <span class="o">/</span> <span class="n">Z_SELF</span>
+<span class="n">alpha</span> <span class="o">=</span> <span class="n">Z_BUS</span> <span class="o">/</span> <span class="p">(</span><span class="n">Z_SELF</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">Z_BUS</span><span class="p">)</span>
+<span class="n">u_1</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">*</span> <span class="n">I_SOURCE</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">Z_BUS</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">alpha</span><span class="p">)</span> <span class="o">/</span> <span class="n">Z_SELF</span><span class="p">)</span>
+<span class="n">r_closed</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">*</span> <span class="n">I_SOURCE</span> <span class="o">+</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">u_1</span> <span class="o">/</span> <span class="n">Z_SELF</span><span class="p">)</span> <span class="o">/</span> <span class="n">I_SOURCE</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(c) r: model </span><span class="si">{</span><span class="n">factor</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, closed form </span><span class="si">{</span><span class="n">r_closed</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">ideal</span> <span class="o">=</span> <span class="n">net</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">deep</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">ideal</span><span class="o">.</span><span class="n">buses</span><span class="p">[</span><span class="s2">"bus3"</span><span class="p">]</span><span class="o">.</span><span class="n">impedance</span> <span class="o">=</span> <span class="p">{</span><span class="mf">50.0</span><span class="p">:</span> <span class="n">gi</span><span class="o">.</span><span class="n">ComplexNumber</span><span class="p">(</span><span class="n">real</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span> <span class="n">imag</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)}</span>
+<span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">ideal</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"fault"</span><span class="p">)</span>
+<span class="n">u_ideal</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">complex</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">uepr_freq</span><span class="p">[</span><span class="mf">50.0</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">ideal</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="s2">"fault"</span><span class="p">]</span><span class="o">.</span><span class="n">buses</span> <span class="k">if</span> <span class="n">b</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"bus3"</span><span class="p">)</span>
+<span class="n">r_ideal</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">u_ideal</span> <span class="o">/</span> <span class="mf">1e-9</span><span class="p">)</span> <span class="o">/</span> <span class="n">I_SOURCE</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(d) r from the ideal electrode at bus3: </span><span class="si">{</span><span class="n">r_ideal</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">electrode</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">&lt;</span> <span class="mf">1e-9</span> <span class="o">*</span> <span class="n">I_SOURCE</span>
 <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">epr</span><span class="p">[</span><span class="s2">"bus2"</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">1e-9</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">epr</span><span class="p">[</span><span class="s2">"bus1"</span><span class="p">]</span> <span class="o">+</span> <span class="n">epr</span><span class="p">[</span><span class="s2">"bus3"</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">1e-9</span>
 <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">factor</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]</span> <span class="o">-</span> <span class="n">r_closed</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
-<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">factor</span><span class="o">.</span><span class="n">value_current</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]</span> <span class="o">-</span> <span class="n">r_i_closed</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">r_ideal</span> <span class="o">-</span> <span class="n">factor</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="mf">50.0</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">factor</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">electrode = {b.name: complex(b.ia_freq[50.0].real, b.ia_freq[50.0].imag) for b in result.buses}
 epr = {b.name: complex(b.uepr_freq[50.0].real, b.uepr_freq[50.0].imag) for b in result.buses}
@@ -4066,15 +4291,23 @@ factor = result.reduction_factor
 print(f"(a) |sum of the electrode currents| = {abs(sum(electrode.values())):.2e} A")
 print(f"(b) EPR(bus2) = {abs(epr['bus2']):.2e} V,  EPR(bus1) + EPR(bus3) = "
       f"{abs(epr['bus1'] + epr['bus3']):.2e} V,  |EPR(bus3)| = {abs(epr['bus3']):.4f} V")
-r_closed = abs(1 - Z_MUTUAL / Z_SELF)
-print(f"(c) EPR ratio: model {factor.value[50.0]:.6f}, closed form {r_closed:.6f}")
-r_i_closed = abs(Z_SELF - Z_MUTUAL) / abs(Z_BUS + Z_SELF)
-print(f"(d) r = |I_E|/|I|: model {factor.value_current[50.0]:.6f}, closed form {r_i_closed:.6f}")
+k = Z_MUTUAL / Z_SELF
+alpha = Z_BUS / (Z_SELF + 2 * Z_BUS)
+u_1 = -(1 - k) * I_SOURCE / (1 / Z_BUS + (1 - alpha) / Z_SELF)
+r_closed = abs((1 - k) * I_SOURCE + alpha * u_1 / Z_SELF) / I_SOURCE
+print(f"(c) r: model {factor.value[50.0]:.6f}, closed form {r_closed:.6f}")
+
+ideal = net.model_copy(deep=True)
+ideal.buses["bus3"].impedance = {50.0: gi.ComplexNumber(real=1e-9, imag=0.0)}
+gi.run_fault(ideal, fault="fault")
+u_ideal = next(complex(b.uepr_freq[50.0]) for b in ideal.results["fault"].buses if b.name == "bus3")
+r_ideal = abs(u_ideal / 1e-9) / I_SOURCE
+print(f"(d) r from the ideal electrode at bus3: {r_ideal:.6f}")
 
 assert abs(sum(electrode.values())) &lt; 1e-9 * I_SOURCE
 assert abs(epr["bus2"]) &lt; 1e-9 and abs(epr["bus1"] + epr["bus3"]) &lt; 1e-9
 assert abs(factor.value[50.0] - r_closed) &lt; 1e-12
-assert abs(factor.value_current[50.0] - r_i_closed) &lt; 1e-12</div>
+assert abs(r_ideal - factor.value[50.0]) &lt; 1e-6 * factor.value[50.0]</div>
 </div>
 </div>
 </div>
@@ -4088,8 +4321,8 @@ assert abs(factor.value_current[50.0] - r_i_closed) &lt; 1e-12</div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>(a) |sum of the electrode currents| = 3.95e-15 A
 (b) EPR(bus2) = 3.13e-16 V,  EPR(bus1) + EPR(bus3) = 3.66e-15 V,  |EPR(bus3)| = 18.0305 V
-(c) EPR ratio: model 0.384615, closed form 0.384615
-(d) r = |I_E|/|I|: model 0.180305, closed form 0.180305
+(c) r: model 0.323583, closed form 0.323583
+(d) r from the ideal electrode at bus3: 0.323583
 </pre>
 </div>
 </div>
@@ -4212,7 +4445,7 @@ angles in the tables above.</p>
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>

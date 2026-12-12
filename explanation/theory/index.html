@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -621,6 +651,8 @@
   
     
     
+      
+        
       
         
       
@@ -764,6 +796,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1077,6 +1137,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1458,6 +1522,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../decomposition/" class="md-nav__link">
         
   
@@ -1813,7 +1933,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1841,7 +1961,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -2023,6 +2143,8 @@
       
         
       
+        
+      
     
     
     
@@ -2159,6 +2281,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/warnings/" class="md-nav__link">
         
   
@@ -2255,6 +2405,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2268,7 +2422,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2290,14 +2444,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2708,6 +2862,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2716,6 +2898,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3415,12 +3625,15 @@ lists what has been checked against what.</p>
    remote earth; neighbouring electrodes do not couple resistively; the soil
    is one <code>rho</code> per bus and per branch. The model gives earth potential rises,
    not touch or step voltages and not the potential on the surface.</li>
-<li><strong>One-way coupling.</strong> The phase currents are determined first, on the
-   phase-conductor network, and then drive the shields; the shields do not act
-   back on the split. That is exact when the ratio <span class="arithmatex">\(k = Z_m/Z_s\)</span> is the same on
-   every branch of each mesh of the phase network, and an approximation
-   otherwise — see
-   <a href="../phase-currents/#one-way-coupling-when-the-split-is-exact">When the split is exact</a>.</li>
+<li><strong>Phase conductor and shield of a branch, coupled.</strong> Per branch the
+   faulted phase conductor and the shield are one 2x2 impedance matrix, both
+   loops with earth return, and phase conductors, shields and electrodes are
+   solved as one system — so the shields act back on the split of the phase
+   current in a mesh with different cables, and the loop current of a
+   Thevenin source is part of the solution — see
+   <a href="../phase-currents/#why-the-shields-belong-in-the-split">Why the shields belong in the split</a>.
+   Mutual coupling between different branches (parallel cables in one
+   trench) is not modelled.</li>
 <li><strong>One phase conductor.</strong> The phase network contains the faulted conductor
    only. In a ring the healthy phases form closed loops of their own, and the
    currents the fault induces in them are not modelled. The size of that
@@ -3432,14 +3645,14 @@ lists what has been checked against what.</p>
    code <code>THEVENIN_COUPLING</code>), and the EPR at the fault can come out too low.
    Model the infeed as a current source carrying the prospective fault current
    for stationary studies.</li>
-<li><strong>A source on the fault bus counts as fault current.</strong> The current-based
-   reduction factor divides by the sum of all sources that feed the fault,
+<li><strong>A source on the fault bus counts as fault current.</strong> The reduction
+   factor divides by the sum of all sources that feed the fault,
    including one that sits on the fault bus itself, whose current never
    reaches the earthing network. With 1000 A from a remote infeed and 500 A
-   from a source on the fault bus, <code>value_current</code> is two thirds of its value
+   from a source on the fault bus, <code>value</code> is two thirds of its value
    without the local source, while the earth current <span class="arithmatex">\(I_E\)</span> is the same. For
    the reduction factor of the line, divide <code>i_earth</code> by the remote infeed
-   yourself; see <a href="../reduction-factors/#reduction-factor-on-a-current-basis">Reduction factors</a>.</li>
+   yourself; see <a href="../reduction-factors/#reduction-factor">Reduction factors</a>.</li>
 <li><strong>Bus ρ only in the inverse analysis.</strong> <code>find_max_rho_scaling</code> and
    <code>find_max_rho_f_scaling</code> scale the soil resistivity of buses; branch
    formulas keep theirs (see <a href="#inverse-rho-analysis">Inverse rho analysis</a>).</li>
@@ -3486,7 +3699,7 @@ derives them for a real cable.</p>
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>                <span class="n">scalings</span><span class="o">=</span><span class="p">{</span><span class="mf">50.0</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">250.0</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
 <a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"F1"</span><span class="p">)</span>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="nb">print</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">res_all_impedances</span><span class="p">())</span>   <span class="c1"># Z_E and both reduction factors per frequency</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="nb">print</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">res_all_impedances</span><span class="p">())</span>   <span class="c1"># Z_E and the reduction factor per frequency</span>
 </code></pre></div>
 <p>The <code>Network</code> API hides every step listed in the next section behind
 <code>run_fault</code>; the results are exposed as Polars DataFrames via
@@ -3509,10 +3722,10 @@ derives them for a real cable.</p>
 <li><code>solve_network</code> — solve the linear system per frequency (sparse LU).</li>
 <li><code>compute_branch_currents</code> — derive branch currents from <span class="arithmatex">\(\Delta u\)</span> plus
    Norton contributions.</li>
-<li><code>compute_reduction_factors</code> — re-solve without mutual Norton sources and
-   take the EPR ratio at the fault bus (<code>value</code>); sum the electrode currents of
-   the earth group for the current-based factor (<code>value_current</code>); record
-   <span class="arithmatex">\(U_E\)</span>, <span class="arithmatex">\(Z_E\)</span> and <span class="arithmatex">\(I_E\)</span>.</li>
+<li><code>compute_reduction_factors</code> — the driving-point impedance <span class="arithmatex">\(Z_E\)</span> of the
+   earthing network at the fault bus (one more triangular solve), <span class="arithmatex">\(U_E\)</span> the
+   EPR there, the earth current <span class="arithmatex">\(I_E = U_E/Z_E\)</span> and the reduction factor
+   <span class="arithmatex">\(r = \lvert I_E\rvert/\lvert I_F\rvert\)</span> (<code>value</code>).</li>
 <li><code>compute_grounding_impedance</code> — the driving-point impedance of the earthing
    network at the fault bus, per frequency.</li>
 </ol>
@@ -3604,7 +3817,7 @@ collected in <code>Result.diagnostics</code>.</p>
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>

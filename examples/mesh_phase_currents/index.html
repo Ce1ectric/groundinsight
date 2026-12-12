@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -606,6 +608,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -621,6 +651,8 @@
   
     
     
+      
+        
       
         
       
@@ -764,6 +796,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
   
 
     
@@ -1095,6 +1155,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1248,6 +1312,62 @@
     
   
     Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
   
 
     
@@ -1628,7 +1748,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factors per bus
+    Fault sweep — earthing impedance and reduction factor per bus
   
 
     
@@ -1656,7 +1776,7 @@
   <span class="md-ellipsis">
     
   
-    Decomposing a fault: cuts, both reduction factors and a location without its electrode
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
   
 
     
@@ -1984,6 +2104,8 @@
       
         
       
+        
+      
     
     
     
@@ -2120,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/warnings/" class="md-nav__link">
         
   
@@ -2216,6 +2366,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2229,7 +2383,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2251,14 +2405,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2669,6 +2823,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -2677,6 +2859,34 @@
     
   
     Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
   
 
     
@@ -3854,19 +4064,18 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 fault current. As soon as the network has a second route — a ring, a mesh,
 or simply a second cable between the same two stations — the current
 divides, and how it divides decides how hard each cable shield is driven.</p>
-<p><code>groundinsight</code> finds the split by solving a reduced network of the phase
-conductors alone, with the fault bus as reference
-(<code>phase_current_mode="auto"</code>, the default). The legacy mode
-<code>phase_current_mode="paths"</code> gives every branch on any source-to-fault path
-the <em>full</em> source current, scaled by its <code>parallel_coefficient</code>; it is kept
-to reproduce older studies and for a split known from measurement. This
-notebook</p>
+<p><code>groundinsight</code> finds the split by solving phase conductors, shields and
+electrodes as one system (<code>phase_current_mode="auto"</code>, the default). The
+deprecated mode <code>phase_current_mode="paths"</code> gives every branch on any
+source-to-fault path the <em>full</em> source current, scaled by its
+<code>parallel_coefficient</code>; it is kept for the deprecation period to reproduce
+older studies. This notebook</p>
 <ol>
 <li>compares both modes on a line, a ring, two parallel cables and a mesh,</li>
 <li>shows that <code>BranchType.phase_impedance_formula</code> decides the split, and</li>
 <li>checks every result against a <strong>fully coupled multi-conductor solve</strong>
-written here in NumPy: phase conductors, shields and electrodes in one
-system, without the one-way coupling that <code>groundinsight</code> uses.</li>
+written here in NumPy, independently of the package: phase conductors,
+shields and electrodes in one system, with branch currents as unknowns.</li>
 </ol>
 <p>Background: <a href="../../explanation/phase-currents/">Phase currents in rings and meshes</a>.</p>
 </div>
@@ -4332,8 +4541,8 @@ and both modes must agree.</p>
     <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">net</span><span class="p">,</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">cases</span><span class="p">:</span>
         <span class="n">key</span><span class="p">,</span> <span class="n">codes</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
-        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"case"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span> <span class="s2">"U_E_V"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"U_E_V"</span><span class="p">],</span> <span class="s2">"r_current"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"r_current"</span><span class="p">],</span>
-                     <span class="s2">"r_epr"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"r_epr"</span><span class="p">],</span> <span class="s2">"Z_E_Ohm"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"Z_E_Ohm"</span><span class="p">],</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"case"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span> <span class="s2">"U_E_V"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"U_E_V"</span><span class="p">],</span> <span class="s2">"r"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"r"</span><span class="p">],</span>
+                     <span class="s2">"Z_E_Ohm"</span><span class="p">:</span> <span class="n">key</span><span class="p">[</span><span class="s2">"Z_E_Ohm"</span><span class="p">],</span>
                      <span class="s2">"diagnostics"</span><span class="p">:</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">codes</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"-"</span><span class="p">})</span>
     <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
 
@@ -4354,8 +4563,8 @@ def table(cases):
     rows = []
     for label, net, mode in cases:
         key, codes = solve(net, mode)
-        rows.append({"case": label, "U_E_V": key["U_E_V"], "r_current": key["r_current"],
-                     "r_epr": key["r_epr"], "Z_E_Ohm": key["Z_E_Ohm"],
+        rows.append({"case": label, "U_E_V": key["U_E_V"], "r": key["r"],
+                     "Z_E_Ohm": key["Z_E_Ohm"],
                      "diagnostics": ", ".join(codes) or "-"})
     return pl.DataFrame(rows)
 
@@ -4378,15 +4587,15 @@ print(f"largest deviation from the reference: auto {deviation(line_auto, referen
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>shape: (2, 6)
-┌───────┬────────────┬───────────┬───────┬──────────┬─────────────┐
-│ case  ┆ U_E_V      ┆ r_current ┆ r_epr ┆ Z_E_Ohm  ┆ diagnostics │
-│ ---   ┆ ---        ┆ ---       ┆ ---   ┆ ---      ┆ ---         │
-│ str   ┆ f64        ┆ f64       ┆ f64   ┆ f64      ┆ str         │
-╞═══════╪════════════╪═══════════╪═══════╪══════════╪═════════════╡
-│ auto  ┆ 110.674738 ┆ 0.011067  ┆ 0.5   ┆ 3.392142 ┆ -           │
-│ paths ┆ 110.674738 ┆ 0.011067  ┆ 0.5   ┆ 3.392142 ┆ -           │
-└───────┴────────────┴───────────┴───────┴──────────┴─────────────┘
+<pre>shape: (2, 5)
+┌───────┬────────────┬──────────┬──────────┬─────────────┐
+│ case  ┆ U_E_V      ┆ r        ┆ Z_E_Ohm  ┆ diagnostics │
+│ ---   ┆ ---        ┆ ---      ┆ ---      ┆ ---         │
+│ str   ┆ f64        ┆ f64      ┆ f64      ┆ str         │
+╞═══════╪════════════╪══════════╪══════════╪═════════════╡
+│ auto  ┆ 110.674738 ┆ 0.032627 ┆ 3.392142 ┆ -           │
+│ paths ┆ 110.674738 ┆ 0.032627 ┆ 3.392142 ┆ -           │
+└───────┴────────────┴──────────┴──────────┴─────────────┘
 
 coupled reference: U_E = 110.6747 V
 largest deviation from the reference: auto 1.2e-14, paths 1.2e-14
@@ -4403,8 +4612,8 @@ largest deviation from the reference: auto 1.2e-14, paths 1.2e-14
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Identical, and identical to the fully coupled solve: in a line the one-way
-coupling is exact, whatever the phase impedance.</p>
+<p>Identical, and identical to the fully coupled solve: in a line the split is
+fixed by the topology, whatever the phase impedance.</p>
 </div>
 </div>
 </div>
@@ -4486,23 +4695,23 @@ for label, net in ring.items():
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>shape: (4, 6)
-┌────────────────────────┬───────────┬───────────┬───────┬──────────┬──────────────────────────────┐
-│ case                   ┆ U_E_V     ┆ r_current ┆ r_epr ┆ Z_E_Ohm  ┆ diagnostics                  │
-│ ---                    ┆ ---       ┆ ---       ┆ ---   ┆ ---      ┆ ---                          │
-│ str                    ┆ f64       ┆ f64       ┆ f64   ┆ f64      ┆ str                          │
-╞════════════════════════╪═══════════╪═══════════╪═══════╪══════════╪══════════════════════════════╡
-│ auto                   ┆ 55.620828 ┆ 0.005562  ┆ 0.5   ┆ 2.532422 ┆ -                            │
-│ auto, coefficient 0.5  ┆ 55.620828 ┆ 0.005562  ┆ 0.5   ┆ 2.532422 ┆ -                            │
-│ paths, coefficient 1.0 ┆ 0.0       ┆ null      ┆ 0.0   ┆ 2.532422 ┆ FAULT_AT_FEEDING_BUS,        │
-│                        ┆           ┆           ┆       ┆          ┆ PARALLEL_COEFFICIENT_DEFAULT │
-│ paths, coefficient 0.5 ┆ 55.620828 ┆ 0.005562  ┆ 0.5   ┆ 2.532422 ┆ -                            │
-└────────────────────────┴───────────┴───────────┴───────┴──────────┴──────────────────────────────┘
+<pre>shape: (4, 5)
+┌────────────────────────┬───────────┬──────────┬──────────┬──────────────────────────────┐
+│ case                   ┆ U_E_V     ┆ r        ┆ Z_E_Ohm  ┆ diagnostics                  │
+│ ---                    ┆ ---       ┆ ---      ┆ ---      ┆ ---                          │
+│ str                    ┆ f64       ┆ f64      ┆ f64      ┆ str                          │
+╞════════════════════════╪═══════════╪══════════╪══════════╪══════════════════════════════╡
+│ auto                   ┆ 55.620828 ┆ 0.021963 ┆ 2.532422 ┆ -                            │
+│ auto, coefficient 0.5  ┆ 55.620828 ┆ 0.021963 ┆ 2.532422 ┆ -                            │
+│ paths, coefficient 1.0 ┆ 0.0       ┆ 0.0      ┆ 2.532422 ┆ FAULT_AT_FEEDING_BUS,        │
+│                        ┆           ┆          ┆          ┆ PARALLEL_COEFFICIENT_DEFAULT │
+│ paths, coefficient 0.5 ┆ 55.620828 ┆ 0.021963 ┆ 2.532422 ┆ -                            │
+└────────────────────────┴───────────┴──────────┴──────────┴──────────────────────────────┘
 
 coupled reference: U_E = 55.6208 V
 phase currents of the reference / A: {'SA': 500.0, 'AF': 500.0, 'SB': 500.0, 'BF': 500.0}
-auto                     largest EPR in the network   55.6208 V, deviation from the reference 1.2e-14
-auto, coefficient 0.5    largest EPR in the network   55.6208 V, deviation from the reference 1.2e-14
+auto                     largest EPR in the network   55.6208 V, deviation from the reference 1.5e-14
+auto, coefficient 0.5    largest EPR in the network   55.6208 V, deviation from the reference 1.5e-14
 paths, coefficient 1.0   largest EPR in the network    0.0000 V, deviation from the reference 1.0e+00
 paths, coefficient 0.5   largest EPR in the network   55.6208 V, deviation from the reference 9.8e-15
 </pre>
@@ -4599,18 +4808,18 @@ for label, net, branches in (("two cables", two, PARALLEL), ("one cable", one, S
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>shape: (3, 6)
-┌───────────────────┬───────────┬───────────┬───────┬──────────┬──────────────────────────────┐
-│ case              ┆ U_E_V     ┆ r_current ┆ r_epr ┆ Z_E_Ohm  ┆ diagnostics                  │
-│ ---               ┆ ---       ┆ ---       ┆ ---   ┆ ---      ┆ ---                          │
-│ str               ┆ f64       ┆ f64       ┆ f64   ┆ f64      ┆ str                          │
-╞═══════════════════╪═══════════╪═══════════╪═══════╪══════════╪══════════════════════════════╡
-│ two cables, auto  ┆ 27.8808   ┆ 0.002788  ┆ 0.5   ┆ 5.012655 ┆ -                            │
-│ two cables, paths ┆ 0.0       ┆ null      ┆ 0.0   ┆ 5.012655 ┆ FAULT_AT_FEEDING_BUS,        │
-│                   ┆           ┆           ┆       ┆          ┆ PARALLEL_COEFFICIENT_DEFAULT │
-│ one cable, auto   ┆ 55.620828 ┆ 0.005562  ┆ 0.5   ┆ 5.025612 ┆ -                            │
-└───────────────────┴───────────┴───────────┴───────┴──────────┴──────────────────────────────┘
-two cables: coupled reference U_E = 27.8808 V, deviation 2.1e-15
+<pre>shape: (3, 5)
+┌───────────────────┬───────────┬──────────┬──────────┬──────────────────────────────┐
+│ case              ┆ U_E_V     ┆ r        ┆ Z_E_Ohm  ┆ diagnostics                  │
+│ ---               ┆ ---       ┆ ---      ┆ ---      ┆ ---                          │
+│ str               ┆ f64       ┆ f64      ┆ f64      ┆ str                          │
+╞═══════════════════╪═══════════╪══════════╪══════════╪══════════════════════════════╡
+│ two cables, auto  ┆ 27.8808   ┆ 0.005562 ┆ 5.012655 ┆ -                            │
+│ two cables, paths ┆ 0.0       ┆ 0.0      ┆ 5.012655 ┆ FAULT_AT_FEEDING_BUS,        │
+│                   ┆           ┆          ┆          ┆ PARALLEL_COEFFICIENT_DEFAULT │
+│ one cable, auto   ┆ 55.620828 ┆ 0.011067 ┆ 5.025612 ┆ -                            │
+└───────────────────┴───────────┴──────────┴──────────┴──────────────────────────────┘
+two cables: coupled reference U_E = 27.8808 V, deviation 1.5e-14
 one cable: coupled reference U_E = 55.6208 V, deviation 6.1e-14
 </pre>
 </div>
@@ -4729,7 +4938,7 @@ phase currents of the reference / A: {'SA': 500.0, 'AB': 0.0, 'BF': 500.0, 'SB':
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (4, 7)</small><table border="1" class="dataframe"><thead><tr><th>mode</th><th>order</th><th>U_E_V</th><th>EPR(A)</th><th>I_shield(S-A)</th><th>I_shield(S-B)</th><th>deviation</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>str</td><td>str</td><td>str</td><td>str</td></tr></thead><tbody><tr><td>"auto"</td><td>"forward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"2.1e-14"</td></tr><tr><td>"auto"</td><td>"backward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"2.1e-14"</td></tr><tr><td>"paths"</td><td>"forward"</td><td>0.0</td><td>" 27.88 V at -116.85"</td><td>" 624.7 A"</td><td>" 375.3 A"</td><td>"1.0e+00"</td></tr><tr><td>"paths"</td><td>"backward"</td><td>0.0</td><td>" 27.88 V at   63.15"</td><td>" 375.3 A"</td><td>" 624.7 A"</td><td>"1.0e+00"</td></tr></tbody></table></div>
+<small>shape: (4, 7)</small><table border="1" class="dataframe"><thead><tr><th>mode</th><th>order</th><th>U_E_V</th><th>EPR(A)</th><th>I_shield(S-A)</th><th>I_shield(S-B)</th><th>deviation</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>str</td><td>str</td><td>str</td><td>str</td></tr></thead><tbody><tr><td>"auto"</td><td>"forward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"7.8e-15"</td></tr><tr><td>"auto"</td><td>"backward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"7.8e-15"</td></tr><tr><td>"paths"</td><td>"forward"</td><td>0.0</td><td>" 27.88 V at -116.85"</td><td>" 624.7 A"</td><td>" 375.3 A"</td><td>"1.0e+00"</td></tr><tr><td>"paths"</td><td>"backward"</td><td>0.0</td><td>" 27.88 V at   63.15"</td><td>" 375.3 A"</td><td>" 624.7 A"</td><td>"1.0e+00"</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4837,7 +5046,7 @@ print(f"groundinsight U_E = {key['U_E_V']:.4f} V, reference {abs(reference[0]['F
 <pre>current divider:   route 1  909.091 A, route 2   90.909 A
 coupled reference: route 1  909.091 A, route 2   90.909 A
 
-groundinsight U_E = 55.6208 V, reference 55.6208 V, deviation 3.1e-14, diagnostics: -
+groundinsight U_E = 55.6208 V, reference 55.6208 V, deviation 3.0e-14, diagnostics: -
 </pre>
 </div>
 </div>
@@ -4852,9 +5061,9 @@ groundinsight U_E = 55.6208 V, reference 55.6208 V, deviation 3.1e-14, diagnosti
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>The fully coupled solve divides the phase current exactly as the current
-divider does — the one-way coupling is exact here because $k = Z_m/Z_s$ is
-the same on every branch of the ring — and <code>groundinsight</code> reproduces all
-potentials and shield currents of the reference.</p>
+divider of the phase impedances does — because $k = Z_m/Z_s$ is the same on
+every branch of the ring — and <code>groundinsight</code> reproduces all potentials and
+shield currents of the reference.</p>
 <p>The earth potential rise has not moved: 55.6208 V, as in section 2. That is
 no accident. A phase current $I_p$ drives the shield of its branch like a
 current source $k\,I_p$ between the two ends, and when $k$ is the same on
@@ -4967,7 +5176,7 @@ is not.</p>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>In a mixed ring — a cable route and an overhead-line route, with different
 $k$ — the split moves the earth potentials as well, and the proxy can be far
-off (<a href="../../explanation/phase-currents/#one-way-coupling-when-the-split-is-exact">One-way coupling: when the split is exact</a>).</p>
+off; the coupled solve of <code>groundinsight</code> follows it there as well (<a href="../../explanation/phase-currents/#why-the-shields-belong-in-the-split">Why the shields belong in the split</a>).</p>
 <h2 id="6-the-proxy-is-announced-only-where-it-matters">6  The proxy is announced only where it matters<a class="anchor-link" href="#6-the-proxy-is-announced-only-where-it-matters">¶</a></h2><p>In a line the proxy cannot change anything — there is one route. The warning
 <code>PHASE_PROXY</code> therefore stays silent there and appears once per run, naming
 the branches, as soon as the phase conductors form a loop around the fault.</p>
@@ -5178,7 +5387,7 @@ ring: 1 warning(s)
       
         <script src="../../javascripts/mathjax.js"></script>
       
-        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
       
     
   </body>
