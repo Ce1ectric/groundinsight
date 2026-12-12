@@ -17,7 +17,9 @@ from typing import Any, Dict, Optional
 
 from nicegui import ui
 
-__all__ = ["DARK_CSS", "NARROW_WINDOW_PX", "PAGE_JS", "SIDE_CSS", "THEMES", "chart", "side_toggle"]
+from .formatting import DASH
+
+__all__ = ["DARK_CSS", "NARROW_WINDOW_PX", "PAGE_JS", "SIDE_CSS", "THEMES", "chart", "chart_options", "side_toggle"]
 
 #: The appearances: the choice and the value of ``ui.dark_mode`` (``None``
 #: follows the system).
@@ -122,21 +124,73 @@ PAGE_JS = """
 """.replace("NARROW_WINDOW_PX", str(NARROW_WINDOW_PX))
 
 
-def chart(options: Dict[str, Any]) -> ui.echart:
+def _number(language: str, digits: int) -> str:
+    """A JavaScript function that writes a number of a chart as the tables do: no thousands separator."""
+    locale = "de-DE" if language == "de" else "en-US"
+    return (f'v => typeof v === "number" && isFinite(v) ? v.toLocaleString("{locale}", '
+            f'{{ useGrouping: false, maximumSignificantDigits: {digits} }}) : "{DASH}"')
+
+
+def _axis(axis: Dict[str, Any], language: str) -> Dict[str, Any]:
+    """An axis; the labels of a value axis as numbers of the language."""
+    if axis.get("type") != "value":
+        return axis
+    return {**axis, "axisLabel": {":formatter": _number(language, 10), **axis.get("axisLabel", {})}}
+
+
+def chart_options(options: Dict[str, Any], language: str) -> Dict[str, Any]:
     """
-    A chart that follows the appearance of the page.
+    The options of a chart with the ground and the numbers of the page.
 
     Parameters
     ----------
     options : dict
         ECharts options.
+    language : {"de", "en"}
+        Language of the page.
+
+    Returns
+    -------
+    dict
+        The options on the background of the page. Value axes and tooltips
+        write ``1000`` and ``0,5``; ECharts itself writes ``1,000``, which is
+        one to a German reader.
+
+    Examples
+    --------
+    >>> options = chart_options({"yAxis": {"type": "value"}, "xAxis": {"type": "category"}}, "de")
+    >>> options["backgroundColor"], "de-DE" in options["yAxis"]["axisLabel"][":formatter"], options["xAxis"]
+    ('transparent', True, {'type': 'category'})
+    """
+    out = {"backgroundColor": "transparent", **options}
+    for name in ("xAxis", "yAxis"):
+        axes = out.get(name)
+        if isinstance(axes, list):
+            out[name] = [_axis(axis, language) for axis in axes]
+        elif axes is not None:
+            out[name] = _axis(axes, language)
+    if "tooltip" in out:
+        out["tooltip"] = {":valueFormatter": _number(language, 4), **out["tooltip"]}
+    return out
+
+
+def chart(options: Dict[str, Any], language: str) -> ui.echart:
+    """
+    A chart that follows the appearance and the language of the page.
+
+    Parameters
+    ----------
+    options : dict
+        ECharts options.
+    language : {"de", "en"}
+        Language of the page.
 
     Returns
     -------
     ui.echart
-        The chart, on the background of the page in either appearance.
+        The chart.
     """
-    return ui.echart({"backgroundColor": "transparent", **options})
+    return ui.echart(chart_options(options, language))
 
 
 def side_toggle(side: str, name: str) -> ui.element:

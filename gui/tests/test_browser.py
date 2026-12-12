@@ -778,3 +778,17 @@ def test_the_appearance_follows_the_system_until_one_is_chosen(page):
     page.locator("body.body--light").wait_for()
     assert _luminance(page, ".gi-canvas") > 0.8
     assert page.errors == []
+
+
+def test_the_axis_of_a_chart_writes_a_thousand_as_the_tables_do(page):
+    """D.1: the axis wrote "1,000" V, which is one volt to a German reader."""
+    _solve_in_the_results_tab(page)
+    page.locator(".nicegui-echart").first.wait_for()
+    page.wait_for_timeout(500)
+    axis, tooltip = page.locator(".nicegui-echart").first.evaluate(
+        """e => { const option = getElement(e).chart.getOption();
+                  return [[1000, 0.5].map(option.yAxis[0].axisLabel.formatter),
+                          [1234.56, null].map(option.tooltip[0].valueFormatter)]; }""")
+    assert axis == ["1000", "0,5"]
+    assert tooltip == ["1235", "–"]
+    assert page.errors == []

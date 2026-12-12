@@ -98,7 +98,7 @@ from .studies import (
     transient_statistics,
     window_problem,
 )
-from .theme import DARK_CSS, PAGE_JS, SIDE_CSS, THEME_ICONS, THEMES, chart as themed_chart
+from .theme import DARK_CSS, PAGE_JS, SIDE_CSS, THEME_ICONS, THEMES, chart as themed_chart, chart_options
 
 logger = logging.getLogger(__name__)
 
@@ -1541,7 +1541,7 @@ class ProjectPage:
         self._tiles(result)
         with ui.row().classes("w-full gap-3 no-wrap items-stretch"):
             with ui.card().classes("w-1/2 p-3"):
-                themed_chart(self._chart(result)).classes("w-full h-80").mark("epr-chart")
+                themed_chart(self._chart(result), self.language).classes("w-full h-80").mark("epr-chart")
             with ui.card().classes("w-1/2 p-3"):
                 ui.label(self.t("bus_results")).classes("text-sm font-medium text-gray-700")
                 rms_rows = [row for row in result.buses.rows if row["is_rms"]]
@@ -1618,7 +1618,7 @@ class ProjectPage:
             else:
                 chart = study_chart(dto, self.language)
                 if chart is not None:
-                    themed_chart(chart).classes("w-full h-72").mark("study-chart")
+                    themed_chart(chart, self.language).classes("w-full h-72").mark("study-chart")
             for name, table in study_tables(dto):
                 ui.label(self.t(f"study_table_{name}") if f"study_table_{name}" in STRINGS[self.language]
                          else name).classes("text-sm font-medium text-gray-700")
@@ -1644,11 +1644,11 @@ class ProjectPage:
         def pairs(keys: List[str]) -> List[Tuple[str, str]]:
             return [tuple(key.split(":", 1)) for key in keys]  # type: ignore[misc]
 
-        chart = themed_chart(transient_chart(dto, pairs(chosen))).classes("w-full h-72").mark("study-chart")
+        chart = themed_chart(transient_chart(dto, pairs(chosen)), self.language).classes("w-full h-72").mark("study-chart")
 
         def show(event: Any) -> None:
             chart.options.clear()
-            chart.options.update(transient_chart(dto, pairs(list(event.value or []))))
+            chart.options.update(chart_options(transient_chart(dto, pairs(list(event.value or []))), self.language))
             chart.update()
 
         ui.select(labels, multiple=True, value=chosen, label=self.t("transient_signals"),
