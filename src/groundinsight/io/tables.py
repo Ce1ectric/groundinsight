@@ -45,13 +45,22 @@ reports afterwards.
 
 Excel
 -----
+A folder of CSV files is read as Excel saves it, too: with a German Excel
+that is semicolons, decimal commas, ``WAHR``/``FALSCH`` and UTF-8 with a
+byte-order mark or the Windows code page. :func:`write_tables` writes the
+standard files (comma, decimal point, UTF-8) or, with
+``csv_format="excel"``, files a German Excel opens with a double click.
+
 Polars reads ``.xlsx`` through an optional engine (``fastexcel``) that
 groundinsight does not depend on. With the engine installed,
 ``pl.read_excel(path, sheet_id=0)`` returns a dict of sheet name to frame --
 exactly the shape :func:`network_from_tables` takes, one sheet per table.
 """
 
+import csv
+import io
 import logging
+import math
 import os
 import typing
 from pathlib import Path as _FilePath
@@ -74,6 +83,7 @@ __all__ = [
     "TABLE_SCHEMAS",
     "network_from_tables",
     "network_to_tables",
+    "write_tables",
 ]
 
 TableSource = Union[pl.DataFrame, str, "os.PathLike[str]"]
@@ -234,8 +244,10 @@ empty (and the network name to ``"network"``)."""
 
 _QUANTITIES = {"current": ("current",), "voltage": ("voltage", "impedance")}
 _NEUTRAL_KINDS = {"isolated": IsolatedNeutral, "resonant": ResonantNeutral, "low_impedance": LowImpedanceNeutral}
-_TRUE = {"true", "1", "yes"}
-_FALSE = {"false", "0", "no"}
+_TRUE = {"true", "1", "yes", "wahr", "ja"}
+_FALSE = {"false", "0", "no", "falsch", "nein"}
+CSV_FORMATS: Tuple[str, ...] = ("standard", "excel")
+"""The formats of :func:`write_tables`."""
 _MAX_LISTED = 50
 
 
@@ -327,7 +339,8 @@ def _read(source: Any, table: str, problems: _Problems) -> Optional[pl.DataFrame
     -------
     polars.DataFrame or None
         ``None`` if the table could not be read. A CSV file is read with every
-        column as text (UTF-8); :func:`_coerce` converts and reports per cell.
+        column as text (:func:`_read_csv`); :func:`_coerce` converts and
+        reports per cell.
     """
     if isinstance(source, pl.DataFrame):
         return source
@@ -342,7 +355,7 @@ def _read(source: Any, table: str, problems: _Problems) -> Optional[pl.DataFrame
             )
             return None
         try:
-            return pl.read_csv(path, infer_schema=False, encoding="utf8")
+            return _read_csv(path, table, problems)
         except Exception as exc:  # noqa: BLE001 -- reported with the table name
             problems.add(table, f"cannot read {path}: {exc}")
             return None
@@ -351,6 +364,175 @@ def _read(source: Any, table: str, problems: _Problems) -> Optional[pl.DataFrame
         f"expected a polars DataFrame or a CSV path, got {type(source).__name__}.",
     )
     return None
+
+
+def _read_csv(path: _FilePath, table: str, problems: _Problems) -> pl.DataFrame:
+    """
+    One CSV file with every cell as text: the standard one, or as Excel saves it.
+
+    The header tells them apart, since no column name holds a comma or a
+    semicolon. A header without either is a table of one column, in which a
+    comma can only be a decimal comma.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The file. UTF-8 with or without byte-order mark; bytes that are not
+        UTF-8 are read in the Windows code page 1252 (Excel's plain "CSV").
+    table : str
+        The table's name, for messages and its schema.
+    problems : _Problems
+        Receives rows with more cells than the header and numbers with a
+        decimal point beside numbers with a decimal comma.
+
+    Returns
+    -------
+    polars.DataFrame
+        The cells as text, an empty cell as null; numbers of a file with
+        semicolons with a decimal point. Blank rows at the end are left out.
+    """
+    text = _decode(path.read_bytes())
+    separator = _separator(text)
+    if separator == ",":
+        return pl.read_csv(io.BytesIO(text.encode("utf-8")), infer_schema=False, encoding="utf8")
+    columns, cells = _split(text, separator)
+    width = len(columns)
+    for number, row in enumerate(cells, start=1):
+        if any(cell.strip() for cell in row[width:]):
+            problems.add(table, f"has more cells than the header has columns ({width}).", number)
+    filled = [row + [""] * (width - len(row)) for row in cells]
+    data = {name: [row[i] or None for row in filled] for i, name in enumerate(columns)}
+    _read_decimal_commas(data, table, problems)
+    return pl.DataFrame({name: pl.Series(name, values, dtype=_TEXT) for name, values in data.items()})
+
+
+def _decode(raw: bytes) -> str:
+    """The text of a CSV file: UTF-8 with or without byte-order mark, else Windows 1252."""
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252")
+
+
+def _separator(text: str) -> str:
+    """
+    The separator of a CSV file, from its header.
+
+    Parameters
+    ----------
+    text : str
+        The file.
+
+    Returns
+    -------
+    str
+        The most frequent one of semicolon, tab and comma in the first line;
+        a semicolon for a header of one column. A comma for an empty file,
+        which the standard reader then reports.
+    """
+    header = text.partition("\n")[0]
+    if not header.strip():
+        return ","
+    return max(";\t,", key=header.count)
+
+
+def _split(text: str, separator: str) -> Tuple[List[str], List[List[str]]]:
+    """
+    Header and rows of a CSV file, without empty columns and rows at the end.
+
+    Parameters
+    ----------
+    text : str
+        The file.
+    separator : str
+        Its separator.
+
+    Returns
+    -------
+    tuple of (list of str, list of list of str)
+        The column names and the cells of every row.
+
+    Raises
+    ------
+    ValueError
+        If the header is empty or names a column twice.
+    """
+    rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=separator))
+    while not any(cell.strip() for cell in rows[-1]):
+        rows.pop()
+    columns = [name.strip() for name in rows[0]]
+    while columns and not columns[-1]:
+        columns.pop()
+    if not columns or len(set(columns)) < len(columns):
+        raise ValueError(f"the header is empty or names a column twice: {columns}")
+    return columns, rows[1:]
+
+
+def _decimal_comma(text: Optional[str]) -> Optional[str]:
+    """
+    A number written with a decimal comma, with a decimal point.
+
+    Parameters
+    ----------
+    text : str or None
+        The cell.
+
+    Returns
+    -------
+    str or None
+        The number with a point; ``None`` if the cell is anything else.
+    """
+    if text is None or text.count(",") != 1 or "." in text:
+        return None
+    changed = text.strip().replace(",", ".")
+    try:
+        return changed if math.isfinite(float(changed)) else None
+    except ValueError:
+        return None
+
+
+def _read_decimal_commas(
+    data: Dict[str, List[Optional[str]]], table: str, problems: _Problems
+) -> None:
+    """
+    Replace decimal commas in the numeric columns of a file with semicolons.
+
+    A formula that is nothing but a number is one too. Where a file has
+    numbers with a comma, a point in another number may be a thousands
+    separator -- ``1.234`` is 1234 to a German spreadsheet -- and is reported
+    instead of guessed.
+
+    Parameters
+    ----------
+    data : dict of str to list of str or None
+        The columns as read; changed in place.
+    table : str
+        The table's name.
+    problems : _Problems
+        Receives the numbers with a point.
+    """
+    schema = TABLE_SCHEMAS[table]
+    numeric = [name for name in data if schema.get(name) == _FLOAT]
+    formulas = [name for name in data if name.endswith("_formula")]
+    points = [(name, row) for name in numeric for row, value in enumerate(data[name]) if "." in str(value)]
+    _replace_decimal_commas(data, formulas)
+    if not _replace_decimal_commas(data, numeric):
+        return  # no decimal comma anywhere: a point is the decimal point
+    for name, row in points:
+        problems.add(table, f"{data[name][row]!r} has a point, while other numbers of the file have a decimal "
+                     "comma; write it with a decimal comma and without a thousands separator.", row + 1, name)
+        problems.bad_rows.add((table, row + 1))
+        data[name][row] = None
+
+
+def _replace_decimal_commas(data: Dict[str, List[Optional[str]]], names: List[str]) -> bool:
+    """Write the numbers of some columns with a point; whether one had a comma."""
+    found = False
+    for name in names:
+        changed = [_decimal_comma(value) or value for value in data[name]]
+        found = found or changed != data[name]
+        data[name] = changed
+    return found
 
 
 def _cast(
@@ -1361,3 +1543,92 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
         else pl.DataFrame(schema=schema)
         for table, schema in TABLE_SCHEMAS.items()
     }
+
+
+def write_tables(
+    network: Network, directory: Union[str, "os.PathLike[str]"], *, csv_format: str = "standard"
+) -> List[_FilePath]:
+    """
+    Write the tables of a network as ``<table>.csv`` files.
+
+    Parameters
+    ----------
+    network : Network
+        The network to export (:func:`network_to_tables`).
+    directory : str or os.PathLike
+        Target directory, created if missing. Existing files of the same
+        names are replaced.
+    csv_format : {"standard", "excel"}, optional
+        ``"standard"``: comma, decimal point, UTF-8, as
+        ``DataFrame.write_csv`` writes it. ``"excel"``: semicolon, decimal
+        comma, UTF-8 with byte-order mark, which an Excel with German
+        settings opens with a double click.
+
+    Returns
+    -------
+    list of pathlib.Path
+        The files written, in the order of :data:`TABLE_SCHEMAS`.
+
+    Raises
+    ------
+    ValueError
+        If ``csv_format`` is unknown, or as for :func:`network_to_tables`.
+    OSError
+        If a file cannot be written.
+
+    Notes
+    -----
+    :func:`network_from_tables` reads both formats and tells them apart by
+    itself. Excel may still reinterpret *text* that looks like something
+    else when it opens a file -- a bus named ``1.2`` becomes a date.
+    """
+    if csv_format not in CSV_FORMATS:
+        raise ValueError(f"csv_format {csv_format!r} is not one of {list(CSV_FORMATS)}.")
+    tables = network_to_tables(network)
+    folder = _FilePath(directory)
+    folder.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, frame in tables.items():
+        path = folder / f"{name}.csv"
+        if csv_format == "standard":
+            frame.write_csv(path)
+        else:
+            with open(path, "w", encoding="utf-8-sig", newline="") as file:
+                writer = csv.writer(file, delimiter=";", lineterminator="\r\n")
+                writer.writerow(frame.columns)
+                for row in frame.iter_rows():
+                    writer.writerow([_excel_cell(column, value)
+                                     for column, value in zip(frame.columns, row, strict=True)])
+        written.append(path)
+    return written
+
+
+def _excel_cell(column: str, value: Any) -> str:
+    """
+    One cell of a file for a German Excel.
+
+    Parameters
+    ----------
+    column : str
+        The column; a formula that is nothing but a number is written as one.
+    value : Any
+        The value of the table.
+
+    Returns
+    -------
+    str
+        Empty for ``None``, ``true``/``false``, numbers with a decimal comma
+        in full precision, text as it is.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        return repr(value).replace(".", ",")
+    text = str(value)
+    if column.endswith("_formula") and text.count(".") == 1:
+        changed = text.replace(".", ",")
+        if _decimal_comma(changed) == text:
+            return changed
+    return text

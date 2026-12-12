@@ -38,7 +38,7 @@ from .pandapower_sc import (
     apply_shortcircuit_characteristics,
     read_shortcircuit_results,
 )
-from .tables import TABLE_SCHEMAS, network_from_tables, network_to_tables
+from .tables import TABLE_SCHEMAS, network_from_tables, network_to_tables, write_tables
 
 __all__ = [
     "ImportDefaults",
@@ -48,5 +48,6 @@ __all__ = [
     "apply_shortcircuit_characteristics",
     "network_from_tables",
     "network_to_tables",
+    "write_tables",
     "TABLE_SCHEMAS",
 ]

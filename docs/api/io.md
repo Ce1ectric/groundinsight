@@ -271,9 +271,7 @@ import groundinsight as gi
 from pathlib import Path
 
 folder = Path("ring_tables")
-folder.mkdir(exist_ok=True)
-for name, frame in net.to_tables().items():
-    frame.write_csv(folder / f"{name}.csv")       # one CSV per table, UTF-8
+gi.io.write_tables(net, folder)                     # one CSV per table, UTF-8
 
 same = gi.network_from_tables(folder)               # or a dict of frames / paths
 ```
@@ -288,7 +286,16 @@ faults that do not exist, and every model validation error. Problems of a
 well-formed network — a source that reaches no fault, partial scalings — are
 what [`gi.check_network`](service.md#pre-flight-check) reports afterwards.
 
-**Excel.** Polars reads `.xlsx` through the optional engine `fastexcel`,
+**Excel.** `gi.io.write_tables(net, folder, csv_format="excel")` writes the
+files an Excel with German settings opens with a double click: semicolons,
+decimal commas, UTF-8 with a byte-order mark. `gi.network_from_tables` reads a
+folder in either form, also as Excel saves it again (`WAHR`/`FALSCH`, the
+Windows code page, blank rows at the end), and tells the forms apart by the
+header. In a file with decimal commas a number with a point is reported, not
+guessed: `1.234` is 1234 to a German spreadsheet. Excel may still turn *text*
+that looks like a date into one, such as a bus named `1.2`.
+
+Polars reads `.xlsx` through the optional engine `fastexcel`,
 which groundinsight does not depend on. With it installed,
 `pl.read_excel("network.xlsx", sheet_id=0)` returns a dict of sheet name to
 frame — one sheet per table — which `gi.network_from_tables` takes as it

@@ -63,6 +63,7 @@ import polars as pl
 
 import groundinsight as gi
 from groundinsight.diagnostics import collecting, unique
+from groundinsight.io import write_tables
 
 from .assessment import assess
 from .commands import Command, CommandContext, parse_command, rejection_reason
@@ -771,7 +772,7 @@ class ProjectSession:
         except (OSError, ValueError) as exc:
             raise ProjectError(f"cannot import '{directory}': {rejection_reason(exc)}") from exc
 
-    def export_tables(self, directory: str) -> List[str]:
+    def export_tables(self, directory: str, csv_format: str = "standard") -> List[str]:
         """
         Write the network's twelve tables as ``<table>.csv`` files.
 
@@ -786,6 +787,10 @@ class ProjectSession:
             Target directory, created if missing; ``~`` and environment
             variables are expanded. Existing files of the same names are
             replaced.
+        csv_format : {"standard", "excel"}, optional
+            ``"excel"`` writes semicolons and decimal commas for an Excel
+            with German settings (:func:`groundinsight.io.write_tables`);
+            :meth:`from_tables` reads both.
 
         Returns
         -------
@@ -795,21 +800,15 @@ class ProjectSession:
         Raises
         ------
         ProjectError
-            If a file cannot be written.
+            If a file cannot be written or the format is unknown.
         """
         directory = _expand_path(directory)
-        with self._lock:
-            tables = self._network.to_tables()
-        written = []
         try:
-            os.makedirs(directory, exist_ok=True)
-            for name, frame in tables.items():
-                path = os.path.join(directory, f"{name}.csv")
-                frame.write_csv(path)
-                written.append(path)
-        except OSError as exc:
+            with self._lock:
+                written = write_tables(self._network, directory, csv_format=csv_format)
+        except (OSError, ValueError) as exc:
             raise ProjectError(f"cannot export to '{directory}': {exc}") from exc
-        return written
+        return [str(path) for path in written]
 
     def import_pandapower(
         self,
