@@ -139,6 +139,42 @@ def free_name(prefix: str, taken: List[str]) -> str:
     return f"{prefix}{n}"
 
 
+def search_match(options: Dict[str, str], text: str) -> Optional[str]:
+    """
+    The element a text typed into the search of the plan means, for Enter.
+
+    The element of exactly that name, else the first one whose label contains
+    the text: the one the list of the search shows first. Upper and lower
+    case are the same, spaces around the text are ignored.
+
+    Parameters
+    ----------
+    options : dict of str to str
+        The options of the search, ``"bus:<name>"`` or ``"branch:<name>"`` to
+        their label.
+    text : str
+        The typed text.
+
+    Returns
+    -------
+    str or None
+        The key of the option, None if no element has the text in its label.
+
+    Examples
+    --------
+    >>> options = {"bus:b119": "b119", "bus:b19": "b19"}
+    >>> search_match(options, "B19"), search_match(options, "19")
+    ('bus:b19', 'bus:b119')
+    """
+    needle = text.strip().lower()
+    if not needle:
+        return None
+    for key in options:
+        if key.split(":", 1)[1].lower() == needle:
+            return key
+    return next((key for key, label in options.items() if needle in label.lower()), None)
+
+
 class PlanView:
     """
     The plan tab of a :class:`~groundinsight_gui.app.ProjectPage`.
@@ -428,6 +464,11 @@ class PlanView:
                             "dense outlined hide-dropdown-icon options-dense "
                             f'placeholder="{self.t("plan_search")}" aria-label="{self.t("plan_search")}"').classes(
                             "gi-plan-search w-40 shrink-0").mark("plan-search")
+                        # Enter takes the element of the typed name, unless the arrow keys went to one in
+                        # the list: then the list takes it itself.
+                        self.search.on("keydown.enter", self._on_search_enter, js_handler=(
+                            "(e) => { if (!document.querySelector('.q-menu .q-manual-focusable--focused')) "
+                            "emit(e.target.value) }"))
                 self.canvas = NetworkCanvas(diagram.model_dump(mode="json"),
                                             colours={"nodes": colours.nodes, "edges": colours.edges},
                                             tool=self.tool, menus=self._menus(),
@@ -661,6 +702,15 @@ class PlanView:
         kind, name = str(event.value).split(":", 1)
         self.show(kind, name)
         self.search.set_value(None)
+
+    def _on_search_enter(self, event: Any) -> None:
+        """Enter in the search: show the element of the typed name, and empty the field for the next one."""
+        key = search_match(self._search_options(), str(event.args or ""))
+        if key is None:
+            return
+        kind, name = key.split(":", 1)
+        self.show(kind, name)
+        self.search.run_method("updateInputValue", "", True)
 
     def show(self, kind: str, name: str) -> None:
         """

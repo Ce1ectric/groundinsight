@@ -582,6 +582,31 @@ def test_finding_an_element_from_the_table_and_by_its_name(page):
     assert page.errors == []
 
 
+
+def test_a_name_and_enter_in_the_search_of_the_plan_jump_to_the_element(page):
+    page.get_by_role("button", name="Neu").click()
+    page.get_by_text("MS-Ring", exact=True).click()
+    page.locator(".vue-flow__node[data-id='b20']").wait_for()
+    _settled(page, "b17")
+    assert not _in_the_middle(page, "b17")
+    search = page.get_by_label("Element suchen")
+    # The whole name and Enter, without a choice in the list.
+    search.fill("b17")
+    search.press("Enter")
+    page.locator("[data-bus='b17'].gi-sel").wait_for()
+    page.wait_for_timeout(400)
+    assert _in_the_middle(page, "b17")
+    page.wait_for_function("document.querySelector('[aria-label=\"Element suchen\"]').value === ''")
+    # A part of a name and the arrow keys: Enter takes the element the arrows went to (b10, b11).
+    search.fill("b1")
+    search.press("ArrowDown")
+    search.press("ArrowDown")
+    search.press("Enter")
+    page.locator("[data-bus='b11'].gi-sel").wait_for()
+    page.wait_for_timeout(400)
+    assert _in_the_middle(page, "b11") and page.locator(".gi-node.gi-sel").count() == 1
+    assert page.errors == []
+
 def test_solving_from_the_plan_shows_the_result_in_the_plan(page):
     page.get_by_role("button", name="Rechnen").click()  # the plan's own
     value = _node(page, "bus3").locator(".gi-value")
