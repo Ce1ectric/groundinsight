@@ -133,7 +133,8 @@ def test_a_comma_in_a_standard_file_is_still_refused(tmp_path):
     write_tables(net, tmp_path)
     first = next(iter(net.branches.values()))
     (tmp_path / "branches.csv").write_text(
-        f'name,type,from_bus,to_bus,length\nK,{first.type.name},{first.from_bus},{first.to_bus},"2,4"\n')
+        f'name,type,from_bus,to_bus,length\nK,{first.type.name},{first.from_bus},{first.to_bus},"2,4"\n',
+        encoding="utf-8")
     with pytest.raises(ValueError, match="'2,4' is not a number"):
         gi.network_from_tables(tmp_path)
 
