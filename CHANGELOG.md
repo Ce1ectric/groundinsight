@@ -42,6 +42,12 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+_No changes yet._
+
+---
+
+## [2026.12.0] — 2026-12-12
+
 ### Breaking
 
 - **Project files are written in schema version 2, an envelope.** The
@@ -3728,7 +3734,8 @@ form — superseded by 0.2.0.
 
 ---
 
-[Unreleased]: https://github.com/Ce1ectric/groundinsight/compare/v2026.11.1...HEAD
+[Unreleased]: https://github.com/Ce1ectric/groundinsight/compare/v2026.12.0...HEAD
+[2026.12.0]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.0
 [2026.11.1]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.11.1
 [2026.11.0]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.11.0
 [0.6.0]: https://github.com/Ce1ectric/groundinsight/releases/tag/v0.6.0
