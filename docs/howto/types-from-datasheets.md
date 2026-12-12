@@ -23,9 +23,11 @@ agreement stated below.
 !!! tip "Common cables are ready to use"
 
     The [standard types](../reference/standard-types.md) build these
-    formulas for 20 kV cable systems (NA2XS(F)2Y, N2XS(F)2Y, trefoil) and
-    NAYY cables from their data sheets: `gi.standard_branch_types()`, or
-    `gi.cable_system_type(...)` / `gi.lv_cable_type(...)` for another cable.
+    formulas for 20 kV cable systems (NA2XS(F)2Y, N2XS(F)2Y, trefoil),
+    NAYY cables and overhead lines from 0.4 to 380 kV (without an earth wire
+    at 10 and 20 kV) from their data sheets: `gi.standard_branch_types()`,
+    or `gi.cable_system_type(...)` / `gi.lv_cable_type(...)` /
+    `gi.overhead_line_type(...)` for another cable or line.
 
 ## What a branch type needs
 
@@ -354,6 +356,45 @@ Method (b) is Carson's integral for conductors above ground. Overhead
 conductors sit much higher than a buried cable, so the closed form loses
 accuracy sooner: 2·10⁻⁴ in r at 50 Hz, 1.6·10⁻³ at 250 Hz, and up to 2·10⁻²
 at 2.5 kHz in 10 Ω·m soil.
+
+## Overhead line without earth wire
+
+Without an earth wire there is no earthing conductor between the stations:
+nothing returns a part of the fault current, and nothing joins the earth
+electrodes of the two ends. The whole current the line carries enters the soil
+through the electrodes at the fault, and the reduction factor of the line is 1.
+The branch type says so with `grounding_conductor=False`, the open end `"nan"`
+as self impedance and no coupling; what remains of the line is its phase
+conductor,
+
+$$
+Z_{pp}' = R' + \pi^2 10^{-4} f + j\,4\pi 10^{-4} f \ln\frac{D_E}{\mathrm{GMR}},
+$$
+
+which decides how the fault current divides in a ring of lines and cables,
+and its capacitance to earth, which a neutral-point element charges. For the
+conductor 94-AL1/15-ST1A of the example above:
+
+```python
+import groundinsight as gi
+
+line = gi.standard_branch_types()["94-AL1/15-ST1A 20 kV overhead line, no earth wire"]
+print(line.grounding_conductor, line.self_impedance_formula, line.mutual_impedance_formula)
+print(line.phase_impedance_formula)
+print(line.c_earth_nf_per_km)
+```
+
+```text
+False nan 0*l
+(0.306 + pi**2*1e-4*f + j*4*pi*1e-4*f*log(658*sqrt(rho/f)/0.00529585))*l
+5.06
+```
+
+The geometry behind the capacitance is that of a typical line; it and the 10
+and 20 kV lines of the library are on
+[Standard types](../reference/standard-types.md#overhead-lines-without-earth-wire),
+next to the library's lines with an earth wire (110 to 380 kV) and with a
+PEN (0.4 kV).
 
 ## Electrode impedance of a station
 

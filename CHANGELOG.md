@@ -94,6 +94,36 @@ version section when a release is cut.
 
 ### Added
 
+- **Standard library: overhead lines from 0.4 to 380 kV.**
+  `gi.standard_branch_types()` has 25 more types, 91 in all, built from the
+  aluminium-steel conductors of EN 50182 and the mean distances of typical
+  lines:
+  - **10 and 20 kV without an earth wire** (`"94-AL1/15-ST1A 20 kV overhead
+    line, no earth wire"`, 14 types). No earthing conductor joins the ends of
+    such a line (`grounding_conductor=False`, open self impedance `"nan"`,
+    no coupling): the fault current it carries enters the soil through the
+    electrodes at the fault, and the reduction factor of the line is 1. The
+    types carry the loop of a phase conductor with earth return as phase
+    impedance (for rings of lines and cables) and the capacitance of a
+    conductor to earth, `c_earth_nf_per_km` (4.5 to 5.3 nF/km). The 20 kV
+    geometry is the worked example of Oeding and Oswald, *Elektrische
+    Kraftwerke und Netze* (5 m, 1.6 m: 4.92 nF/km for Al/St 50/8); the phase
+    distance at 10 kV is that of the reactance of the pandapower standard
+    types.
+  - **0.4 kV with a PEN** (`"94-AL1/15-ST1A 0.4 kV overhead line, PEN"`,
+    4 types): the fourth conductor is the earthing conductor.
+  - **110, 220 and 380 kV with an earth wire** (`"243-AL1/39-ST1A 110 kV
+    overhead line, earth wire St 50"`, 7 types): the single circuits of
+    Oeding and Oswald, Table 9.7 -- Donau tower, conductors Al/St 240/40,
+    single or in bundles of two and four, earth wires of steel, Al/St 44/32
+    and Al/St 240/40. Their positive- and zero-sequence impedances are those
+    of the table within 0.002 Ohm/km. These types carry no capacitance.
+
+  `gi.overhead_line_type(...)` with `groundinsight.library.OverheadLineData`
+  (conductor, `LineGeometry`, earth wire or PEN, bundle) makes the type of
+  another line; `CONDUCTORS` and `LINE_GEOMETRIES` hold the library's.
+  Reference page "Standard types".
+
 - **Capacitive currents: neutral-point elements, charging currents of cables
   and lines, voltage levels.** A system with an isolated, resonant-earthed or
   low-impedance-earthed neutral is described by the capacitance per kilometre

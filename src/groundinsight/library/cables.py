@@ -56,7 +56,9 @@ gives the lower bound of r and the lower earth potential rise -- see the
 documentation page for the temperature effect.
 
 The data rows of :data:`MV_CABLES` and :data:`LV_CABLES` cite their source;
-:func:`standard_branch_types` builds a type for every row.
+:func:`standard_branch_types` builds a type for every row, and for every
+overhead line of :mod:`~groundinsight.library.overhead_lines`. The term
+$E(r)$ is written by :mod:`~groundinsight.library.earth_return`.
 """
 
 import logging
@@ -67,6 +69,8 @@ from typing import Dict, List, Optional
 import numpy as np
 
 from ..models.core_models import BranchType
+from .earth_return import earth_value, loop_term
+from .overhead_lines import OVERHEAD_LINES, overhead_line_type
 
 logger = logging.getLogger(__name__)
 
@@ -325,21 +329,6 @@ MV_LEVEL = 20.0
 LV_LEVEL = 0.4
 
 
-def _earth(radius_m: float) -> str:
-    """Carson's earth-return term ``E(r)`` per km, as a formula in ``f`` and ``rho``."""
-    return f"pi**2*1e-4*f + j*4*pi*1e-4*f*log(658*sqrt(rho/f)/{radius_m!r})"
-
-
-def _loop(resistance: str, radius_m: float) -> str:
-    """``(R + E(r))``, or ``(E(r))`` without resistance."""
-    return f"({resistance} + {_earth(radius_m)})" if resistance else f"({_earth(radius_m)})"
-
-
-def _earth_value(radius_m: float, rho: float, f: float) -> complex:
-    """``E(r)`` per km as a number."""
-    return complex(math.pi**2 * 1e-4 * f, 4 * math.pi * 1e-4 * f * math.log(658 * math.sqrt(rho / f) / radius_m))
-
-
 def _faulted_screen_share(r_screen_m: float, axis_m: float, screen_resistance: float) -> float:
     """
     Share of the faulted core's own screen in the current of the trefoil bundle.
@@ -348,8 +337,8 @@ def _faulted_screen_share(r_screen_m: float, axis_m: float, screen_resistance: f
     alone drives them: ``I = -Z_ss^-1 z_c`` per ampere in the faulted core
     (the method of ``screen_current_shares`` on the documentation page).
     """
-    own = _earth_value(r_screen_m, SHARE_RHO, SHARE_FREQUENCY)
-    other = _earth_value(axis_m, SHARE_RHO, SHARE_FREQUENCY)
+    own = earth_value(r_screen_m, SHARE_RHO, SHARE_FREQUENCY)
+    other = earth_value(axis_m, SHARE_RHO, SHARE_FREQUENCY)
     z_ss = np.full((3, 3), other, dtype=complex)
     np.fill_diagonal(z_ss, screen_resistance + own)
     z_c = np.array([own, other, other])
@@ -394,9 +383,9 @@ def cable_system_type(data: MvCableData, *, name: str = "") -> BranchType:
     gmr_core = round(math.exp(-0.25) * r_core, 8)
     axis = data.outer_diameter_mm * 1e-3
     gmr_bundle = round((r_screen * axis**2) ** (1 / 3), 8)
-    z_s = _loop(f"{data.screen_resistance!r}/3", gmr_bundle)
-    z_m = _loop("", gmr_bundle)
-    z_pp = _loop(repr(data.conductor_resistance), gmr_core)
+    z_s = loop_term(f"{data.screen_resistance!r}/3", gmr_bundle)
+    z_m = loop_term("", gmr_bundle)
+    z_pp = loop_term(repr(data.conductor_resistance), gmr_core)
     share = _faulted_screen_share(round(r_screen, 8), axis, data.screen_resistance)
     capacitance = f" Capacitance: {data.capacitance_source}." if data.capacitance_source else ""
     return BranchType(
@@ -444,7 +433,7 @@ def lv_cable_type(data: LvCableData, *, name: str = "") -> BranchType:
     """
     r_core = math.sqrt(data.cross_section_mm2 / math.pi) * 1e-3  # round-equivalent radius (estimate)
     gmr = round(math.exp(-0.25) * r_core, 8)
-    z_pp = _loop(repr(data.conductor_resistance), gmr)
+    z_pp = loop_term(repr(data.conductor_resistance), gmr)
     if data.pen_cross_section_mm2 is None:
         # PEN (or PE) of the phase cross-section: its earth loop is the phase-earth loop.
         axis = 2 * (r_core + data.insulation_thickness_mm * 1e-3)  # neighbouring cores touching (estimate)
@@ -453,10 +442,10 @@ def lv_cable_type(data: LvCableData, *, name: str = "") -> BranchType:
         r_pen = math.sqrt(data.pen_cross_section_mm2 / math.pi) * 1e-3
         axis = r_core + r_pen + (data.insulation_thickness_mm + data.pen_insulation_thickness_mm) * 1e-3
         pen_area = data.pen_cross_section_mm2
-        z_s = _loop(repr(data.pen_resistance), round(math.exp(-0.25) * r_pen, 8))
+        z_s = loop_term(repr(data.pen_resistance), round(math.exp(-0.25) * r_pen, 8))
     # geometric mean of the three phase distances: d, d, sqrt(2)*d in four cores; d, phi*d, phi*d in five
     spread = 2 ** (1 / 6) if data.cores == 4 else ((1 + math.sqrt(5)) / 2) ** (2 / 3)
-    z_m = _loop("", round(spread * axis, 8))
+    z_m = loop_term("", round(spread * axis, 8))
     conductor = "PEN" if data.cores == 4 else "protective conductor"
     return BranchType(
         name=name or data.designation,
@@ -473,20 +462,26 @@ def lv_cable_type(data: LvCableData, *, name: str = "") -> BranchType:
 
 def standard_branch_types() -> Dict[str, BranchType]:
     """
-    Every cable of the standard library as a branch type, by name.
+    Every branch type of the standard library, by name.
 
     Returns
     -------
     dict of str to BranchType
-        The MV cable systems (:data:`MV_CABLES`, trefoil) followed by the LV
-        cables (:data:`LV_CABLES`); a fresh dictionary on every call.
+        The MV cable systems (:data:`MV_CABLES`, trefoil), the LV cables
+        (:data:`LV_CABLES`) and the overhead lines
+        (:data:`~groundinsight.library.overhead_lines.OVERHEAD_LINES`: low
+        voltage with a PEN, 10 and 20 kV without an earth wire, 110 to
+        380 kV with one), in this order; a fresh dictionary on every call.
 
     Examples
     --------
     >>> import groundinsight as gi
     >>> types = gi.standard_branch_types()
     >>> "NAYY 4x150SM 0.6/1 kV" in types, len(types)
-    (True, 66)
+    (True, 91)
+    >>> types["94-AL1/15-ST1A 20 kV overhead line, no earth wire"].grounding_conductor
+    False
     """
-    types = [cable_system_type(row) for row in MV_CABLES] + [lv_cable_type(row) for row in LV_CABLES]
+    types = ([cable_system_type(row) for row in MV_CABLES] + [lv_cable_type(row) for row in LV_CABLES]
+             + [overhead_line_type(row) for row in OVERHEAD_LINES])
     return {t.name: t for t in types}

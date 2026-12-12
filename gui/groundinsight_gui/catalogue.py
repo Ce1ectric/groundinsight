@@ -66,7 +66,7 @@ def library_types(kind: str) -> Dict[str, Any]:
     Parameters
     ----------
     kind : {"bus", "branch"}
-        Bus types (earth electrodes) or branch types (cables).
+        Bus types (earth electrodes) or branch types (cables and overhead lines).
 
     Returns
     -------

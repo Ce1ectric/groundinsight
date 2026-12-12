@@ -23,6 +23,7 @@ pytestmark = pytest.mark.anyio
 
 RING = "Substation ring 2.5 m, 4 rods 2.5 m"
 NAYY = "NAYY 4x150SM 0.6/1 kV"
+LINE = "94-AL1/15-ST1A 20 kV overhead line, no earth wire"
 
 
 async def _page(user: User, example: str = "empty"):
@@ -66,6 +67,20 @@ async def test_a_cable_from_the_library_is_the_librarys_type(user: User):
     assert added == gi.standard_branch_types()[NAYY]
     page.session.undo()
     assert page.session.summary().branch_types == []
+
+
+async def test_an_overhead_line_without_earth_wire_from_the_library_keeps_its_open_end(user: User):
+    """The type passes the dialog and the session as it is: no earthing conductor, the open self
+    impedance ``nan``, the capacitance to earth."""
+    page = await _page(user)
+    user.find(marker="type-library-branch").click()
+    await user.should_see(marker="library-dialog")
+    _set(user, "library-pick", LINE)
+    assert "no earth wire" in [e.text for e in user.find(marker="library-description").elements][0]
+    user.find(marker="library-apply").click()
+    added = gi.BranchType.model_validate(page.session.type_definition("branch", LINE))
+    assert added == gi.standard_branch_types()[LINE]
+    assert (added.grounding_conductor, added.self_impedance_formula, added.c_earth_nf_per_km) == (False, "nan", 5.06)
 
 
 async def test_a_new_bus_type_from_the_dialog(user: User):

@@ -151,7 +151,13 @@ from .io.project_file import (
     save_project,
 )
 from .diagram import Diagram, DiagramEdge, DiagramMarker, DiagramNode
-from .library import cable_system_type, lv_cable_type, standard_branch_types, standard_bus_types
+from .library import (
+    cable_system_type,
+    lv_cable_type,
+    overhead_line_type,
+    standard_branch_types,
+    standard_bus_types,
+)
 from .analysis import (
     Cut,
     CutAnalysis,
@@ -346,6 +352,7 @@ __all__ = [
     "standard_bus_types",
     "cable_system_type",
     "lv_cable_type",
+    "overhead_line_type",
     # Cross-repo convention helper.
     "show_versions",
 ]
