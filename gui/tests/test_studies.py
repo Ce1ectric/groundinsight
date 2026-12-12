@@ -250,6 +250,64 @@ async def test_transient(user: User):
     assert shown == _rows(result.statistics(0.005, 0.03))
 
 
+async def test_a_window_the_statistics_cannot_use_is_refused_at_its_field(user: User):
+    """Pass 20, G9: a reversed window came as "Änderung abgelehnt: the window ends at 0.01 s, before ..."."""
+    await _page(user, "pulse")
+    await _study(user, "transient", amplitude="100", t_off="0,02", t_end="0,04", dt="0,001",
+                 observe_branches=["L1"])
+    start, end = _element(user, "transient-t-start"), _element(user, "transient-t-end")
+    shown = _element(user, "transient-statistics").options["rowData"]
+    for typed_start, typed_end, field, message in (
+            ("0,03", "0,01", end, "Endet vor dem Anfang des Fensters (0,03 s)"),
+            ("0,05", "", start, "Kein Abtastwert im Fenster; die Rechnung reicht von 0 bis 0,039 s"),
+            ("abc", "", start, "Keine Zahl: abc")):
+        start.set_value(typed_start)
+        end.set_value(typed_end)
+        user.find(marker="transient-statistics-run").click()
+        assert field.error == message
+        assert (start if field is end else end).error is None
+        assert _element(user, "transient-statistics").options["rowData"] == shown  # the last good table stays
+    assert not any("abgelehnt" in m or "window" in m for m in user.notify.messages)
+    # A good window clears the reason and computes; second way: the library refuses the same windows.
+    start.set_value("0,005")
+    end.set_value("0,03")
+    user.find(marker="transient-statistics-run").click()
+    assert start.error is None and end.error is None
+    result = gi.TransientStudy(_transient_network(), "F1")
+    from groundinsight.simulation import waveforms
+    result.set_source_waveform("S1", waveforms.step(100.0, t_off=0.02))
+    solved = result.solve(t_end=0.04, dt=0.001)
+    assert solved.to_polars()["time_s"].max() == 0.039  # the last sample, as the reason says
+    for window in ((0.03, 0.01), (0.05, None)):
+        with pytest.raises(ValueError):
+            solved.statistics(*window)
+
+
+def test_the_window_of_a_transient_holds_samples_or_says_why_not():
+    from groundinsight_gui.studies import window_problem
+
+    times = [0.0, 0.01, 0.02]
+    assert window_problem(times, None, None) is None
+    assert window_problem(times, 0.01, 0.01) is None
+    assert window_problem(times, 0.02, 0.01) == "window_reversed"
+    assert window_problem(times, 0.005, 0.008) == "window_empty"
+    assert window_problem(times, 0.03, None) == "window_empty"
+    assert window_problem(times, None, -0.01) == "window_empty"
+
+
+@pytest.mark.parametrize(("language", "word"), [("de", "Schirmstrom"), ("en", "shield current")])
+async def test_the_shield_current_of_a_transient_is_named_in_words(user: User, language, word):
+    """Pass 20, G9: the statistics showed the signal kind "i_branch" as the library names it."""
+    build_app(AppOptions(start_example="pulse", templates=TEMPLATES, language=language))
+    await user.open("/")
+    await _study(user, "transient", amplitude="100", t_off="0,02", t_end="0,04", dt="0,001",
+                 observe_branches=["L1"])
+    kind = next(c for c in _element(user, "transient-statistics").options["columnDefs"]
+                if c["field"] == "signal_kind")
+    assert f'"i_branch": "{word}"' in kind[":valueFormatter"]
+    assert "i_branch" in {r["signal_kind"] for r in _element(user, "transient-statistics").options["rowData"]}
+
+
 async def test_reference_cases(user: User):
     await _page(user, "minimal")
     await _study(user, "reference_cases")

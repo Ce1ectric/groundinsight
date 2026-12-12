@@ -96,6 +96,7 @@ from .studies import (
     transient_chart,
     transient_signals,
     transient_statistics,
+    window_problem,
 )
 
 logger = logging.getLogger(__name__)
@@ -212,6 +213,34 @@ def _value_kind(annotation: Any) -> str:
     """
     kinds = [kind for kind in getattr(annotation, "__args__", (annotation,)) if kind is not type(None)]
     return {str: "str", bool: "bool", int: "int"}.get(kinds[0] if kinds else annotation, "float")
+
+
+def _each_problem_once(diagnostics: List[Any]) -> List[Any]:
+    """
+    Messages about the same problem, kept once: the first one, in order.
+
+    The check before a solve and the solve itself may report one problem
+    each in their own words (``SCALINGS_INCOMPLETE`` of a fault, for
+    example); a problem is its code, severity and elements.
+
+    Parameters
+    ----------
+    diagnostics : list of DiagnosticDTO
+        The messages, those of the check first.
+
+    Returns
+    -------
+    list of DiagnosticDTO
+        One message per problem.
+    """
+    seen = set()
+    kept = []
+    for record in diagnostics:
+        key = (record.code, record.severity, tuple((e.kind, e.name) for e in record.elements))
+        if key not in seen:
+            seen.add(key)
+            kept.append(record)
+    return kept
 
 
 #: Value kinds of the key-figure columns, read from the DTO: a text column
@@ -1510,8 +1539,9 @@ class ProjectPage:
                   auto_size_columns=False).classes("h-48").mark("grid-key_figures")
         self._earth_current_panel(result.fault)
         self._assessment_panel(result.fault)
-        # What the check said about this fault when it was solved, then the solve's own messages.
-        self._diagnostics_panel([*self.preflight.get(result.fault, []), *result.diagnostics],
+        # What the check said about this fault when it was solved, then the solve's own messages;
+        # a problem both report stands once.
+        self._diagnostics_panel(_each_problem_once([*self.preflight.get(result.fault, []), *result.diagnostics]),
                                 title=self.t("diagnostics"))
         duration = self.durations.get(result.fault)
         parts = [
@@ -1612,14 +1642,35 @@ class ProjectPage:
             end = ui.input(self.t("transient_t_end"), value="").classes("w-40").mark("transient-t-end")
         holder = ui.column().classes("w-full")
 
-        def statistics() -> None:
+        times = sorted({row["time_s"] for row in dto.tables["series"].rows})
+
+        def bound(field: Any) -> Optional[float]:
+            """The time typed in a field, ``None`` for an empty one; the reason at the field otherwise."""
+            typed = str(field.value or "").strip()
             try:
-                t_start = parse_number(start.value) if str(start.value or "").strip() else None
-                t_end = parse_number(end.value) if str(end.value or "").strip() else None
-                table = transient_statistics(dto, t_start, t_end)
-            except ValueError as exc:
-                ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative")
+                return parse_number(typed) if typed else None
+            except ValueError:
+                field.error = self.t("not_a_number", value=typed)
+                raise
+
+        def statistics() -> None:
+            # A window the library would refuse is named at its field, in the page's language;
+            # the last table stays.
+            start.error = end.error = None
+            try:
+                t_start, t_end = bound(start), bound(end)
+            except ValueError:
                 return
+            problem = window_problem(times, t_start, t_end)
+            if problem == "window_reversed":
+                end.error = self.t(problem, value=format_number(t_start, self.language, 6))
+                return
+            if problem == "window_empty":
+                (start if t_start is not None else end).error = self.t(
+                    problem, first=format_number(times[0] if times else 0.0, self.language, 6),
+                    last=format_number(times[-1] if times else 0.0, self.language, 6))
+                return
+            table = transient_statistics(dto, t_start, t_end)
             holder.clear()
             with holder:
                 ui.aggrid(grid_options(table, self.language, lambda lang: "de-DE" if lang == "de" else "en-US"),

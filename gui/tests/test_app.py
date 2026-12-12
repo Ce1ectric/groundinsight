@@ -288,6 +288,21 @@ async def test_diagnostics_name_their_elements_and_link_to_them(user: User):
     assert _element(user, "tabs").value == "network"
 
 
+async def test_a_problem_the_check_and_the_solve_both_report_is_listed_once(user: User):
+    """Pass 20, G1: the missing scalings of a fault stood twice under the result, in two wordings."""
+    pages = build_app(AppOptions(start_example="quickstart"))
+    await user.open("/")
+    await _run_fault(user)
+    panel = next(e for e in user.find(marker="diagnostics").elements
+                 if e.text.startswith("Meldungen der Rechnung"))
+    badges = [e for e in panel.descendants() if isinstance(e, ui.badge) and e.text == "SCALINGS_INCOMPLETE"]
+    assert panel.text == "Meldungen der Rechnung (1)" and len(badges) == 1
+    # Second way: the check and the solve each report it on their own.
+    session = pages[0].session
+    assert "SCALINGS_INCOMPLETE" in {d.code for d in session.check(fault="fault_at_remote_bus").diagnostics}
+    assert "SCALINGS_INCOMPLETE" in {d.code for d in session.result("fault_at_remote_bus").diagnostics}
+
+
 async def test_the_check_lists_the_findings_of_the_library(user: User):
     await _start(user, start_example="quickstart")
     user.find(marker="tab-check").click()

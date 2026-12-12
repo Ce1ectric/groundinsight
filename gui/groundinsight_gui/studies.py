@@ -304,6 +304,42 @@ def transient_chart(dto: StudyResultDTO, signals: Sequence[Tuple[str, str]]) -> 
             "series": series}
 
 
+def window_problem(times: Sequence[float], t_start: Optional[float], t_end: Optional[float]) -> Optional[str]:
+    """
+    Why a window over the samples of a transient holds nothing to compute.
+
+    The library refuses such a window with an English reason; the GUI names
+    it at the field instead.
+
+    Parameters
+    ----------
+    times : sequence of float
+        The sample times of the result in s.
+    t_start, t_end : float or None
+        The window in s, both ends included; ``None`` for the start or the
+        end of the result.
+
+    Returns
+    -------
+    str or None
+        ``"window_reversed"`` if it ends before it starts,
+        ``"window_empty"`` if no sample lies in it, ``None`` for a window
+        that can be computed.
+
+    Examples
+    --------
+    >>> window_problem([0.0, 0.01, 0.02], 0.02, 0.01), window_problem([0.0, 0.01, 0.02], 0.005, 0.008)
+    ('window_reversed', 'window_empty')
+    >>> window_problem([0.0, 0.01, 0.02], None, 0.01) is None
+    True
+    """
+    if t_start is not None and t_end is not None and t_end < t_start:
+        return "window_reversed"
+    low = -math.inf if t_start is None else t_start
+    high = math.inf if t_end is None else t_end
+    return None if any(low <= t <= high for t in times) else "window_empty"
+
+
 def transient_statistics(dto: StudyResultDTO, t_start: Optional[float], t_end: Optional[float]) -> TableDTO:
     """
     Minimum, maximum, peak and RMS of every signal over a window.
