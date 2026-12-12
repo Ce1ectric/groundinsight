@@ -12,7 +12,8 @@ formula is rejected with its reason and nothing changes.
 
 The dialogs are opened from the type tables of the network tab and from the
 "+" buttons of the plan's palette, so an empty project gets its first types
-without leaving the plan.
+without leaving the plan. A branch type can also be designed from a few
+accessible values (:mod:`~groundinsight_gui.designer`).
 """
 
 import json
@@ -24,6 +25,7 @@ from nicegui import ui
 import groundinsight as gi
 from groundinsight.api import AddBranchType, AddBusType, UpdateBranchType, UpdateBusType, copy_name
 
+from .designer import DesignDialog
 from .formatting import format_number, parse_number
 from .i18n import column_label
 
@@ -250,19 +252,52 @@ class TypeDialogs:
 
             pick.on_value_change(picked)
             with ui.row().classes("w-full justify-between gap-2"):
-                ui.button(self.t("library_own"), icon="edit_note",
-                          on_click=lambda: (dialog.close(), self.open_new(kind))).props("flat no-caps").mark(
-                    "library-own")
+                with ui.row().classes("gap-2"):
+                    ui.button(self.t("library_own"), icon="edit_note",
+                              on_click=lambda: (dialog.close(), self.open_new(kind))).props("flat no-caps").mark(
+                        "library-own")
+                    if kind == "branch":
+                        ui.button(self.t("library_design"), icon="calculate", on_click=lambda: (
+                            dialog.close(), self.open_design(for_palette=for_palette))).props("flat no-caps").mark(
+                            "library-design")
                 with ui.row().classes("gap-2"):
                     ui.button(self.t("cancel_dialog"), on_click=dialog.close).props("flat no-caps")
-                    ui.button(self.t("apply"), on_click=lambda: self._add_from_library(
+                    ui.button(self.t("apply"), on_click=lambda: self.add_type(
                         kind, types[pick.value], name.value, dialog, for_palette)).props("no-caps").mark(
                         "library-apply")
         dialog.on_value_change(lambda e: None if e.value else dialog.delete())
         dialog.open()
 
-    def _add_from_library(self, kind: str, library_type: Any, name: str, dialog: Any, for_palette: bool) -> None:
-        """Add the picked type under the given name."""
+    def open_design(self, *, for_palette: bool = False) -> None:
+        """
+        Design a branch type from a few accessible values and add it.
+
+        Parameters
+        ----------
+        for_palette : bool
+            Opened from the palette: the added type becomes the type of new
+            branches.
+        """
+        DesignDialog(self).open(for_palette=for_palette)
+
+    def add_type(self, kind: str, library_type: Any, name: str, dialog: Any, for_palette: bool) -> None:
+        """
+        Add a type of the library or of the designer under the given name.
+
+        Parameters
+        ----------
+        kind : {"bus", "branch"}
+            The catalogue.
+        library_type : BusType or BranchType
+            The type to add.
+        name : str
+            Its name in the project; empty keeps the type's own.
+        dialog : nicegui.ui.dialog
+            The dialog to close once the type is added; it stays open if the
+            session refuses the type.
+        for_palette : bool
+            The added type becomes the type of new elements.
+        """
         definition = json.loads(library_type.model_dump_json())
         definition["name"] = (name or "").strip() or library_type.name
         if self._apply(_ADD[kind](definition=definition)):

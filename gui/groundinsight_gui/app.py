@@ -829,6 +829,9 @@ class ProjectPage:
             "flat dense no-caps").mark(f"type-new-{kind}")
         ui.button(self.t("type_library"), icon="library_books", on_click=lambda: self.types.open_library(kind)).props(
             "flat dense no-caps").mark(f"type-library-{kind}")
+        if kind == "branch":
+            ui.button(self.t("type_design"), icon="calculate", on_click=self.types.open_design).props(
+                "flat dense no-caps").mark("type-design-branch")
         ui.button(self.t("type_edit"), icon="edit", on_click=lambda: selected(self.types.open_edit)).props(
             "flat dense no-caps").mark(f"type-edit-{kind}")
         ui.button(self.t("type_copy"), icon="content_copy", on_click=lambda: selected(self.types.copy)).props(

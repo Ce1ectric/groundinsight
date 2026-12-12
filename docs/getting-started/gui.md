@@ -95,6 +95,14 @@ The plan is edited like a drawing:
     type of new elements. The template **Empty project** starts without any
     element; the network tab's type tables create, edit and copy types.
 
+    For a cable or an overhead line that is not in the library, **Design from
+    key data …** in that dialog (or **Design …** under the table of branch
+    types) opens the type designer: choose *Cable* or *Overhead line*, state
+    materials, cross-sections, the laying and its distances, and the dialog
+    shows the reduction factor, the per-km impedances and what it estimated
+    before the type is added. Its formulas are on the page
+    [Bus and branch types from data sheets](../howto/types-from-datasheets.md#without-a-data-sheet-the-type-designer).
+
 ## 3. Put a fault at the new station
 
 Choose **Fault** and click `station_3` (or right-click it and choose *Set a

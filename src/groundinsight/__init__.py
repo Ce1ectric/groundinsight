@@ -152,7 +152,12 @@ from .io.project_file import (
 )
 from .diagram import Diagram, DiagramEdge, DiagramMarker, DiagramNode
 from .library import (
+    BranchTypeDesign,
+    CableDesign,
+    OverheadLineDesign,
+    branch_design_options,
     cable_system_type,
+    design_branch_type,
     lv_cable_type,
     overhead_line_type,
     standard_branch_types,
@@ -353,6 +358,11 @@ __all__ = [
     "cable_system_type",
     "lv_cable_type",
     "overhead_line_type",
+    "CableDesign",
+    "OverheadLineDesign",
+    "BranchTypeDesign",
+    "design_branch_type",
+    "branch_design_options",
     # Cross-repo convention helper.
     "show_versions",
 ]

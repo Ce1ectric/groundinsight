@@ -21,7 +21,10 @@ Every type is an ordinary :class:`~groundinsight.BranchType` or
 copy (``model_copy(update=...)``) for another laying or soil. The builders
 :func:`cable_system_type`, :func:`lv_cable_type` and
 :func:`overhead_line_type` make a type of a cable or line the library does
-not list.
+not list from the rows of a data sheet; :func:`design_branch_type` makes one
+from a few accessible values -- materials, cross-sections, the laying and its
+distances -- and says what it estimated
+(:mod:`~groundinsight.library.designer`).
 """
 
 from .cables import (
@@ -32,6 +35,13 @@ from .cables import (
     cable_system_type,
     lv_cable_type,
     standard_branch_types,
+)
+from .designer import (
+    BranchTypeDesign,
+    CableDesign,
+    OverheadLineDesign,
+    branch_design_options,
+    design_branch_type,
 )
 from .electrodes import standard_bus_types
 from .overhead_lines import (
@@ -45,7 +55,9 @@ from .overhead_lines import (
 )
 
 __all__ = [
+    "BranchTypeDesign",
     "CONDUCTORS",
+    "CableDesign",
     "LINE_GEOMETRIES",
     "LV_CABLES",
     "LineGeometry",
@@ -55,7 +67,10 @@ __all__ = [
     "OVERHEAD_LINES",
     "OverheadConductorData",
     "OverheadLineData",
+    "OverheadLineDesign",
+    "branch_design_options",
     "cable_system_type",
+    "design_branch_type",
     "lv_cable_type",
     "overhead_line_type",
     "standard_branch_types",

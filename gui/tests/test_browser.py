@@ -792,3 +792,36 @@ def test_the_axis_of_a_chart_writes_a_thousand_as_the_tables_do(page):
     assert axis == ["1000", "0,5"]
     assert tooltip == ["1235", "–"]
     assert page.errors == []
+def test_a_branch_type_is_designed_from_key_data_and_drawn_with(page):
+    """The dialog "Design a type": typing keeps its focus while the preview follows, a refused
+    value blocks Apply, the added type is the palette's type and one undo step."""
+    page.get_by_role("button", name="Zweigtyp hinzufügen").click()
+    page.get_by_role("button", name="Aus Kenndaten berechnen").click()
+    dialog = page.locator(".q-dialog")
+    dialog.get_by_text("Reduktionsfaktor r").wait_for()
+    assert dialog.get_by_label("Name des Typs").input_value() == "3 x 1x150 Al / 25 Cu, 20 kV cable, trefoil"
+    assert "0,337" in dialog.inner_text() and "Ω·m" in dialog.inner_text()
+    spacing = dialog.get_by_label("Achsabstand")
+    spacing.click()
+    page.keyboard.type("5")                                       # too close: the cables would overlap
+    dialog.get_by_text("overlap").wait_for()
+    assert dialog.get_by_role("button", name="Übernehmen").is_disabled()
+    page.keyboard.type("0")                                       # still focused: 50 mm
+    page.wait_for_function(
+        "() => document.querySelector('.q-dialog input[aria-label=\"Name des Typs\"]').value.endsWith('at 50 mm')")
+    assert spacing.input_value() == "50"
+    dialog.get_by_role("button", name="Freileitung").click()
+    dialog.get_by_text("Typische Geometrie bei 20 kV").wait_for()
+    assert "Kein Erdungsleiter" in dialog.inner_text()
+    dialog.get_by_role("button", name="Kabel", exact=True).click()
+    dialog.get_by_text("Verlegeart").wait_for()
+    assert dialog.get_by_label("Achsabstand").input_value() == "50"    # the cable's values are kept
+    dialog.get_by_role("button", name="Übernehmen").click()
+    dialog.wait_for(state="detached")
+    name = "3 x 1x150 Al / 25 Cu, 20 kV cable, trefoil at 50 mm"
+    page.get_by_text(name).first.wait_for()                        # the palette draws with it
+    page.keyboard.press("ControlOrMeta+z")
+    page.get_by_text(name).first.wait_for(state="detached")
+    assert page.errors == []
+
+

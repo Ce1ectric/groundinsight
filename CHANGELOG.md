@@ -94,6 +94,36 @@ version section when a release is cut.
 
 ### Added
 
+- **Type designer: a branch type from a few accessible values.**
+  `gi.design_branch_type(design)` makes the type of a cable system or an
+  overhead line that has no data sheet at hand. A `gi.CableDesign` states
+  conductor and screen (material, cross-section), the voltage level, the
+  construction (three single-core cables or a three-core cable with a common
+  screen), the laying (trefoil or flat, with the axis distance), the bonding
+  of the screens (both ends or one end) and the temperature; a
+  `gi.OverheadLineDesign` names the conductors of the library, the voltage
+  level, one or two earth wires or a PEN, and any distance that differs from
+  the typical geometry. Resistances come from EN 60228 or from the
+  resistivity, missing diameters are estimated from cross-section and voltage
+  level (10, 20 and 30 kV; over the 20 kV cables of the library the estimate
+  moves the reduction factor by at most 0.22 %), and every data-sheet value
+  that is known replaces its estimate -- with all of them the designer writes
+  the type of `gi.cable_system_type` character for character. The result
+  (`gi.BranchTypeDesign`) carries the type, its per-km figures (impedances,
+  reduction factor; for a flat formation also the exact reduction of the
+  three screens, mean and least favourable core) and one sentence per
+  assumption; `gi.branch_design_options()` lists the choices for a form.
+  The formulas are those of the library: Carson's earth-return term in the
+  form of IEC 60909-3, the three screens as one conductor of the radius
+  `(r_S d_m²)^(1/3)`, two earth wires as one conductor of half the resistance
+  and the radius `sqrt(GMR d)`. How-to "Bus and branch types from data
+  sheets", section "Without a data sheet: the type designer".
+- **GUI: dialog "Design a type".** *Design …* under the table of branch types
+  and *Design from key data …* in the dialog of the standard library open a
+  form for the type designer: cable or overhead line, the fields of the
+  design, and next to them the name, the figures and the assumptions, which
+  follow every keystroke. A value the library refuses is reported at its
+  field and blocks *Apply*; adding the type is one undo step.
 - **Standard library: overhead lines from 0.4 to 380 kV.**
   `gi.standard_branch_types()` has 25 more types, 91 in all, built from the
   aluminium-steel conductors of EN 50182 and the mean distances of typical
