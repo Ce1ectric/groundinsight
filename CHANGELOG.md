@@ -235,8 +235,7 @@ version section when a release is cut.
   supply area with its capacitive earth-fault current, the sum of the coil
   currents, the detuning and the residual current. The *Network* tab lists
   the neutral points (editable) and the supply areas; the plan colours by
-  supply area, and the colouring by voltage level includes the branches. The
-  results show the earth current by source location. Sources and faults take
+  supply area. The results show the earth current by source location. Sources and faults take
   a voltage level, the type dialog the capacitances and the voltage level of
   a branch type.
 
@@ -273,15 +272,13 @@ version section when a release is cut.
   result lets the user choose the signals of the chart (potentials on the V
   axis, currents on the A axis) and shows the statistics of a window.
 
-- **GUI: assessment criteria and utilisation colouring.** *Assessment criteria
-  …* on the network tab sets the limits of the project; the plan colours by
-  the utilisation of the last result in percent of its limit -- EPR against
-  `U_E`, `U_vT` against `U_T`, and the thermally equivalent short-time
+- **GUI: assessment criteria.** *Assessment criteria …* on the network tab
+  sets the limits of the project; the results tab shows the utilisation of
+  the last result in percent of its limit in the assessment tables -- EPR
+  against `U_E`, `U_vT` against `U_T`, and the thermally equivalent short-time
   current of shields, earthing conductors and electrodes against the
-  admissible one -- on a ramp from green through amber (100 %) to red, and the
-  results tab shows the assessment tables. The colouring after the last
-  EN 50522 study is replaced by these. The type dialog edits the initial and
-  final conductor temperature of a branch type (20 °C by default).
+  admissible one. The type dialog edits the initial and final conductor
+  temperature of a branch type (20 °C by default).
 
 - **Assessment criteria of a project, and the utilisation of a fault.**
   `api.CriteriaDTO` holds the user's limits -- earth potential rise `U_E`,
@@ -404,10 +401,12 @@ version section when a release is cut.
   source, the fault and the earthing characteristic (import of a groundfield
   BusType JSON) or, for a branch, the type parameters and the switch state,
   a properties panel, and a selection shared with the tables. The toolbar
-  gains *Open*, *Colouring* (voltage level, type, earthing group, infeed and
-  fault, EPR, touch voltage, branch current, origin of the earthing
-  impedance, diagnostics, with a legend) and *Auto layout* (groundinsight's
-  layout, or elkjs in the browser). Every gesture is a command of the service
+  gains *Open*, *Colouring* (with a legend) and *Auto layout* (groundinsight's
+  layout, or elkjs in the browser). The colouring offers what an earthing
+  engineer reads off a plan and no more: the types, the topology (earthing
+  groups, supply areas), the EPR, and the currents -- the current into the
+  earth electrode of every bus and the shield current of every branch on one
+  scale, so the fault current is seen dividing. Every gesture is a command of the service
   layer; the browser decides nothing about the network.
 - **GUI: the plan is edited like a drawing.** Several elements are selected
   with Shift, Ctrl or Cmd and a click or with Shift and a dragged frame, and
@@ -469,9 +468,8 @@ version section when a release is cut.
   jobs with progress and cancel; their tables (the library frames) and charts
   appear in the results tab. Evaluation tabs with chart and table blocks are
   saved in the project. An *Import/Export* menu exports and imports the
-  tables (CSV) and imports a pandapower net. The plan gains the colouring by
-  touch-voltage utilisation of the last EN 50522 check, and the chosen
-  colouring is kept in the project.
+  tables (CSV) and imports a pandapower net. The chosen colouring is kept in
+  the project.
 - **Earthing characteristics of typical electrodes, also from the GUI.**
   `integrations.groundfield.add_electrode` builds a station ring with rods,
   a house foundation or a rod in a groundfield world (the same geometry alone

@@ -75,10 +75,10 @@ async def test_the_fault_is_chosen_and_solved_from_the_plan(user: User):
 
 async def test_solving_from_the_plan_keeps_a_result_colouring_that_was_chosen(user: User):
     page = await _page(user, "mv_ring")
-    user.find(marker="colour-i_branch").click()
+    user.find(marker="colour-currents").click()
     user.find(marker="plan-run").click()
     await user.should_see(marker="result-footer", retries=JOB_RETRIES)
-    assert page.plan.mode == "i_branch"
+    assert page.plan.mode == "currents"
 
 
 async def test_without_a_fault_the_plan_says_what_is_missing(user: User):

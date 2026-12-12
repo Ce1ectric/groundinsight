@@ -42,9 +42,8 @@ environment; without it the button is disabled and says why.
   double-click for the element dialog (general, source, neutral point, fault, earthing
   characteristic -- imported from a groundfield BusType JSON or computed with
   groundfield for the bus or its type; branch: general, type parameters,
-  switch), a properties panel, colouring by voltage level, supply area, type, earthing
-  group, infeed and fault, EPR, touch voltage, shield current, touch-voltage
-  utilisation, origin of the earthing impedance or diagnostics, and automatic
+  switch), a properties panel, colouring by type, earthing group, supply
+  area, EPR or currents (earth electrodes and shields), and automatic
   layout (groundinsight's, or elkjs in the browser). Every gesture is one
   command of the service layer and one undo step; plan and tables share the
   selection. Several elements are selected with Shift and a click or a

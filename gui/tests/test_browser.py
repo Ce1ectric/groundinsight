@@ -849,3 +849,41 @@ def test_a_branch_type_is_designed_from_key_data_and_drawn_with(page):
     assert page.errors == []
 
 
+def _number(shown: str) -> float:
+    """The number of a value written in German on the plan ("1,234 A", "1.234 A" as a thousand)."""
+    digits = shown.rsplit(" ", 1)[0].replace("\u202f", "").replace(".", "").replace(",", ".")
+    return float(digits)
+
+
+def test_the_colouring_offers_five_entries_and_writes_the_currents_at_buses_and_branches(page):
+    _solve_in_the_results_tab(page)
+    page.get_by_role("tab", name="Netzplan").click()
+    page.get_by_role("button", name="Einfärben").click()
+    items = page.locator(".q-menu .q-item")
+    items.first.wait_for()
+    assert [text.strip() for text in items.all_inner_texts()] == [
+        "Bus- und Zweigtyp", "Erdungsgruppe (Topologie)", "Speisebereich",
+        "Ergebnis: EPR (RMS)", "Ergebnis: Erder- und Schirmströme (RMS)"]
+    page.get_by_text("Ergebnis: Erder- und Schirmströme (RMS)").click()
+    page.locator(".gi-edge-value").first.wait_for()  # the colouring has reached the canvas
+    # Second way: the RMS currents of the library's own solve.
+    import warnings
+
+    import groundinsight as gi
+    from groundinsight.api import EXAMPLES
+
+    twin = EXAMPLES["minimal"]()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        gi.run_fault(twin, "fault")
+    buses = twin.res_buses("fault").filter(twin.res_buses("fault")["frequency_Hz"].is_null())
+    branches = twin.res_branches("fault").filter(twin.res_branches("fault")["frequency_Hz"].is_null())
+    for bus, current in zip(buses["bus_name"], buses["I_bus_A"], strict=True):
+        shown = _node(page, bus).locator(".gi-value").inner_text()
+        assert shown.endswith(" A") and _number(shown) == pytest.approx(current, rel=1e-3), (bus, shown)
+        assert f"Erderstrom {shown}" in page.locator(f"[data-bus='{bus}']").get_attribute("title")
+    for branch, current in zip(branches["branch_name"], branches["I_branch_A"], strict=True):
+        shown = page.locator(f"[data-branch='{branch}'] .gi-edge-value").text_content().strip()
+        assert shown.endswith(" A") and _number(shown) == pytest.approx(current, rel=1e-3), (branch, shown)
+    _screenshot(page, "currents")
+    assert page.errors == []

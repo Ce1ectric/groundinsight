@@ -19,7 +19,6 @@ import groundinsight as gi
 from groundinsight.api import EXAMPLES
 
 from groundinsight_gui.app import AppOptions, build_app
-from groundinsight_gui.colouring import NEUTRAL, utilisation_colour
 from groundinsight_gui.studies import LimitError, parse_curve
 
 pytestmark = pytest.mark.anyio
@@ -192,7 +191,7 @@ async def test_thermal_check(user: User):
     assert _shown(user, "limits") == _rows(gi.check_conductor_limits(twin, "F", t_k_s=1.0, r_to_x=0.1))
 
 
-async def test_touch_check_and_the_utilisation_colouring(user: User):
+async def test_touch_check_and_the_assessment_against_the_criteria(user: User):
     page = await _page(user, "stations")
     await _study(user, "touch", u_limit="0,1:600; 1:100", t_k_s="0,5")
     twin = _station_network()
@@ -212,21 +211,17 @@ async def test_touch_check_and_the_utilisation_colouring(user: User):
     assert criteria.u_touch_limit == [(0.1, 600.0), (1.0, 100.0)] and criteria.u_e_limit_V == 400.0
 
     await _run_fault(user)
-    user.find(marker="tab-plan").click()
-    user.find(marker="colour-util_touch").click()
-    canvas = _element(user, "canvas")
-    # Second way: the library's check, in percent, on the ramp of the GUI.
-    percent = {r["bus_name"]: None if r["utilisation"] is None else 100.0 * r["utilisation"]
-               for r in frame.iter_rows(named=True)}
-    top = max(150.0, max(v for v in percent.values() if v is not None))
-    expected = {b: NEUTRAL if v is None else utilisation_colour(v, top) for b, v in percent.items()}
-    assert canvas._props["colours"]["nodes"] == expected
-    assert page.session.diagram_model.color_scheme == "util_touch"
-    # EPR against U_E: the RMS EPR of the twin over 400 V.
-    user.find(marker="colour-util_epr").click()
-    epr = {r["bus_name"]: 100.0 * r["EPR_V"] / 400.0 for r in frame.iter_rows(named=True)}
-    top = max(150.0, max(epr.values()))
-    assert canvas._props["colours"]["nodes"] == {b: utilisation_colour(v, top) for b, v in epr.items()}
+    # Second way: the library's check, in percent, in the assessment table of the results tab.
+    grid = _element(user, "grid-assessment_buses")
+    shown = {row["bus_name"]: row for row in grid.options["rowData"]}
+    for row in frame.iter_rows(named=True):
+        touch = shown[row["bus_name"]]["touch_utilisation_pct"]
+        if row["utilisation"] is None:  # no touch factor at this bus: nothing was assessed
+            assert touch is None
+        else:
+            assert touch == pytest.approx(100.0 * row["utilisation"], rel=1e-12)
+        # EPR against U_E: the RMS EPR of the twin over 400 V.
+        assert shown[row["bus_name"]]["epr_utilisation_pct"] == pytest.approx(100.0 * row["EPR_V"] / 400.0, rel=1e-12)
 
 
 async def test_transient(user: User):

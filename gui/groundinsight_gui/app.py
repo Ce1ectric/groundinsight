@@ -79,7 +79,7 @@ from groundinsight.api import (
 )
 
 from .catalogue import TypeDialogs
-from .colouring import MODES
+from .colouring import MODES, RESULT_MODES
 from .evaluations import EvaluationTabs
 from .formatting import (DASH, format_exact, format_number, format_unit, header_min_width, mains_frequency,
                          number_formatter, parse_number, words_formatter)
@@ -592,6 +592,8 @@ class ProjectPage:
                         "colouring"):
                     with ui.menu():
                         for mode in MODES:
+                            if mode == RESULT_MODES[0]:
+                                ui.separator()  # types and topology above, results below
                             ui.menu_item(self.t(f"colour_{mode}"), on_click=lambda _, m=mode: self._colour(m)).mark(
                                 f"colour-{mode}")
                 with ui.button(self.t("calculation"), icon="calculate").props("flat dense no-caps no-wrap").mark(

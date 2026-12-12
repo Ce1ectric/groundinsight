@@ -119,10 +119,12 @@ potential rise and carries the value after its name.
 
 ![The plan coloured by the EPR, from 33 V at bus_fault to 326 V at bus_source](img/gui-epr.png)
 
-**Colouring** in the toolbar switches to another quantity — the touch
-voltage, the shield current of every branch, the utilisation of a limit — or
-back to the types. After an edit that changes the result, the values turn
-grey and the legend says *stale* until the fault is run again.
+**Colouring** in the toolbar offers what is read off a plan: the types, the
+topology (earthing groups and supply areas), the EPR and the currents — the
+current into the earth electrode of every bus and the shield current of every
+branch, on one scale, so the fault current is seen dividing. After an edit
+that changes the result, the values turn grey and the legend says *stale*
+until the fault is run again.
 
 The *Results* tab has the details (**Calculation → Solve the fault** runs the
 fault from there):
@@ -220,8 +222,8 @@ level; what is left to enter is the treatment of the neutral.
 Where several voltage levels share the earthing network — a 110 kV line, the
 20 kV cables, LV cables — give every feeding element its level (the *Source*
 tab has a field for it) and, at a bus where two fed levels meet, the fault its
-level on the *Fault* tab. *Colouring → Voltage level* colours the branches as
-well.
+level on the *Fault* tab. *Colouring → Supply area* shows which level and
+which feeding element every bus and branch belongs to.
 
 The same with the library:
 
@@ -261,8 +263,8 @@ S3  I_S =  5.44 A, r_S = 0.000
 
 - **Assessment criteria …** on the *Network* tab takes the limits of the
   project — `U_E`, the touch voltage (a value or the curve of the standard),
-  an admissible short-time current per cable type — and the plan then
-  colours the result by its utilisation in percent of each limit: EPR,
+  an admissible short-time current per cable type — and *Assessment* on the
+  *Results* tab then lists the utilisation in percent of each limit: EPR,
   touch voltage and the thermal load of shields, earthing conductors and
   electrodes ([Reduction factors and earthing impedance](../explanation/reduction-factors.md)
   explains `r` and `I_E`).
@@ -276,5 +278,5 @@ S3  I_S =  5.44 A, r_S = 0.000
   the *Earthing characteristic* tab of the bus dialog
   ([how-to](../howto/groundfield-characteristics.md));
   [Touch voltage and transferred potential](../explanation/touch-and-transfer.md)
-  explains what the GUI then colours by.
+  explains what the results then show.
 - [From a line to a ring](ring.md) continues with the library.

@@ -52,7 +52,6 @@ from groundinsight.api import (
     ImportCharacteristic,
     MoveNodes,
     PlaceBus,
-    ProjectError,
     RemoveFault,
     RemoveNeutral,
     RemoveSource,
@@ -73,7 +72,7 @@ from groundinsight.api import (
 )
 
 from .canvas import CANVAS_CSS, TOOLS, NetworkCanvas
-from .colouring import MODES, RESULT_MODES, UTILISATION_MODES, Colouring, colour
+from .colouring import RESULT_MODES, Colouring, colour, mode_of
 from .formatting import DASH, format_exact, format_number, format_scale, format_unit, format_value, parse_number
 from .i18n import column_label
 from .theme import side_toggle
@@ -275,16 +274,8 @@ class PlanView:
         if self.mode in RESULT_MODES and self.page.fault:
             result = self.session.result(self.page.fault)
         self.result_stale = bool(result is not None and result.stale)
-        check = self.session.check() if self.mode == "diagnostics" else None
-        assessment = None
-        if self.mode in UTILISATION_MODES and result is not None:
-            try:
-                assessment = self.session.assessment(self.page.fault)
-            except ProjectError:
-                assessment = None
-        self.colours = colour(self.mode, diagram, result=result, check=check, assessment=assessment,
+        self.colours = colour(self.mode, diagram, result=result,
                               areas=self._supply_rows() if self.mode == "supply_area" else None,
-                              levels=self._branch_levels() if self.mode == "voltage_level" else None,
                               language=self.page.language)
         return self.colours
 
@@ -296,11 +287,6 @@ class PlanView:
             return []
         return [{**row, **{key: json.loads(row[key]) for key in ("feeding_elements", "buses", "branches")}}
                 for row in rows]
-
-    def _branch_levels(self) -> Dict[str, Optional[float]]:
-        """Voltage level of the type of every branch, in kV."""
-        of_type = {row["name"]: row.get("voltage_level") for row in self.session.table("branch_types").rows}
-        return {row["name"]: of_type.get(row["type"]) for row in self.session.table("branches").rows}
 
     def neutral_texts(self) -> Dict[str, List[str]]:
         """
@@ -375,8 +361,9 @@ class PlanView:
             digits, like the tiles; a numerical zero as ``0``), the tooltip,
             and for a bus the names of its faults and sources.
         """
-        language = self.page.language
-        quantity = self.t(f"value_{self.mode}") if (colours.node_values or colours.edge_values) else ""
+        # A bus and a branch may carry different quantities (electrode and shield current).
+        at_node = self.t(colours.node_quantity) if colours.node_values else ""
+        at_edge = self.t(colours.edge_quantity) if colours.edge_values else ""
         largest = max((abs(v) for v in [*colours.node_values.values(), *colours.edge_values.values()]), default=0.0)
         at_bus: Dict[str, Dict[str, List[str]]] = {"faults": {}, "sources": {}}
         for table, names in at_bus.items():
@@ -389,9 +376,7 @@ class PlanView:
         for node in diagram.nodes:
             note: Dict[str, Any] = {}
             tip = [node.name, node.bus_type]
-            if node.name in colours.node_values:
-                note["value"] = f"{format_value(colours.node_values[node.name], largest, language)} {colours.unit}"
-                tip.append(f"{quantity} {note['value']}")
+            self._write_value(note, tip, at_node, colours.node_values.get(node.name), largest, colours.unit)
             for table, kind in (("faults", "fault"), ("sources", "source")):
                 if node.name in at_bus[table]:
                     note[table] = at_bus[table][node.name]
@@ -408,9 +393,7 @@ class PlanView:
         for edge in diagram.edges:
             note = {}
             tip = [edge.name, edge.branch_type]
-            if edge.name in colours.edge_values:
-                note["value"] = f"{format_value(colours.edge_values[edge.name], largest, language)} {colours.unit}"
-                tip.append(f"{quantity} {note['value']}")
+            self._write_value(note, tip, at_edge, colours.edge_values.get(edge.name), largest, colours.unit)
             if not edge.active:
                 tip.append(self.t("switch_is_open"))
             ends_off = self._ends_out_of_service(edge, out_of_service)
@@ -419,7 +402,20 @@ class PlanView:
                 tip.extend(ends_off)
             note["tip"] = " · ".join(str(part) for part in tip if part)
             edges[edge.name] = note
-        return {"nodes": nodes, "edges": edges, "stale": bool(quantity) and self.result_stale}
+        return {"nodes": nodes, "edges": edges, "stale": bool(at_node or at_edge) and self.result_stale}
+
+    def _write_value(self, note: Dict[str, Any], tip: List[Any], quantity: str, value: Optional[float],
+                     largest: float, unit: str) -> None:
+        """
+        Write the value of the colouring at an element, and into its tooltip.
+
+        The number has four significant digits like the tiles, on the scale
+        of the largest value shown; an element without a value gets none.
+        """
+        if value is None:
+            return
+        note["value"] = f"{format_value(value, largest, self.page.language)} {unit}"
+        tip.append(f"{quantity} {note['value']}")
 
     def _ends_out_of_service(self, edge: Any, out_of_service: Any) -> List[str]:
         """
@@ -437,8 +433,7 @@ class PlanView:
 
     def _mode_of_diagram(self) -> str:
         """The colouring the project keeps (``Diagram.color_scheme``), or by type."""
-        scheme = self.session.diagram_model.color_scheme
-        return scheme if scheme in MODES else "type"
+        return mode_of(self.session.diagram_model.color_scheme)
 
     # -- layout -------------------------------------------------------------------
 
