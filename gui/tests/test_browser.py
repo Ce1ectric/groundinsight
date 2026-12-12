@@ -792,6 +792,30 @@ def test_the_axis_of_a_chart_writes_a_thousand_as_the_tables_do(page):
     assert axis == ["1000", "0,5"]
     assert tooltip == ["1235", "–"]
     assert page.errors == []
+
+
+def test_a_branch_at_a_bus_out_of_service_is_drawn_like_an_open_one(page):
+    """The plan's own drawing: dotted like an open branch, and the tooltip names the bus."""
+    assert page.locator("[data-branch='b12'].gi-off").count() == 0
+    _node(page, "bus2").dblclick()
+    dialog = page.locator(".q-dialog")
+    dialog.wait_for()
+    dialog.get_by_text("in Betrieb").click()
+    dialog.get_by_role("button", name="Übernehmen").click()
+    dialog.wait_for(state="hidden")
+    edge = page.locator("[data-branch='b12'].gi-off")
+    edge.wait_for()
+    assert edge.locator("title").text_content().endswith("Bus bus2 außer Betrieb")
+    # Its own switch is still closed: the menu offers to open it, not to close it.
+    page.locator("[data-branch='b12'] .gi-edge-hit").click(button="right", force=True)
+    assert page.locator(".gi-menu").get_by_text("Schalter öffnen").count() == 1
+    page.keyboard.press("Escape")
+    page.locator(".gi-menu").wait_for(state="detached")
+    page.keyboard.press("ControlOrMeta+z")                     # back in service: drawn as before
+    edge.wait_for(state="detached")
+    assert page.errors == []
+
+
 def test_a_branch_type_is_designed_from_key_data_and_drawn_with(page):
     """The dialog "Design a type": typing keeps its focus while the preview follows, a refused
     value blocks Apply, the added type is the palette's type and one undo step."""

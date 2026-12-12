@@ -596,6 +596,24 @@ version section when a release is cut.
 
 ### Fixed
 
+- **A formula that divides by zero is refused where it is typed.** `1/0`,
+  `rho/0` or `log(0)` passed as the formula of a `BusType` or `BranchType`
+  and failed only when an element was built from the type ("Error compiling
+  impedance formula '1/0': 'ComplexInfinity'"). The formula check now refuses
+  an expression that is complex infinity for every `f` and `rho`. A pole at
+  one frequency (`1/(f - 50)`) stays a matter of the evaluation.
+
+- **GUI: a branch at a bus out of service is drawn as out of service.** The
+  plan drew it like a branch in service, although it carries no current; it
+  is now dotted like an open branch and its tooltip names the bus. The
+  branch's own switch and its menu are unchanged.
+
+- **GUI: the dialog of a bus type says when a characteristic table decides.**
+  The types of the standard library carry a table from groundfield, and the
+  table wins over the formula: a changed formula had no effect and nothing
+  said so. The dialog now shows a hint at such a type. An empty formula is
+  refused with the name of its field instead of the parser's message.
+
 - **`Database.save_network` on a file of the legacy schema names the schema.**
   With `migrate=False` the method queried the network before it checked the
   layout of the file, so a file that lacked a newer column failed with the

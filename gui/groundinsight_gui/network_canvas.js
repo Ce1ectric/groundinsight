@@ -164,7 +164,8 @@ const LineEdge = {
     },
   },
   template: `
-    <g :class="['gi-edge', { 'gi-sel': selected, 'gi-off': !data.active, 'gi-noearth': !data.grounding_conductor }]"
+    <g :class="['gi-edge', { 'gi-sel': selected, 'gi-off': !data.active || data.note.dead,
+                             'gi-noearth': !data.grounding_conductor }]"
        :data-branch="id">
       <title>{{ data.note.tip || id }}</title>
       <path :d="path" class="gi-edge-hit" />

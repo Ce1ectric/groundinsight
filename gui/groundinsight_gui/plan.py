@@ -404,6 +404,7 @@ class PlanView:
             note["tip"] = " · ".join(str(part) for part in tip if part)
             nodes[node.name] = note
         edges: Dict[str, Dict[str, Any]] = {}
+        out_of_service = {node.name for node in diagram.nodes if not node.active}
         for edge in diagram.edges:
             note = {}
             tip = [edge.name, edge.branch_type]
@@ -412,9 +413,23 @@ class PlanView:
                 tip.append(f"{quantity} {note['value']}")
             if not edge.active:
                 tip.append(self.t("switch_is_open"))
+            ends_off = self._ends_out_of_service(edge, out_of_service)
+            if ends_off:
+                note["dead"] = True
+                tip.extend(ends_off)
             note["tip"] = " · ".join(str(part) for part in tip if part)
             edges[edge.name] = note
         return {"nodes": nodes, "edges": edges, "stale": bool(quantity) and self.result_stale}
+
+    def _ends_out_of_service(self, edge: Any, out_of_service: Any) -> List[str]:
+        """
+        What the tooltip of a branch says about end buses out of service.
+
+        A branch at a bus out of service carries nothing, whatever its own
+        switch says; the plan draws it like an open branch.
+        """
+        return [self.t("bus_out_of_service", bus=bus) for bus in (edge.from_bus, edge.to_bus)
+                if bus in out_of_service]
 
     def _hint(self) -> str:
         """The text in the middle of a plan without elements; empty once it has one."""

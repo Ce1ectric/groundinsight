@@ -180,11 +180,25 @@ class TypeDialogs:
                     inputs[field].props("autofocus")
             if kind == "branch":
                 ui.label(self.t("type_formula_hint")).classes("text-xs text-gray-500")
+            else:
+                self._table_hint(values)
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button(self.t("cancel_dialog"), on_click=dialog.close).props("flat no-caps")
                 ui.button(self.t("apply"), on_click=submit).props("no-caps").mark("type-apply")
         dialog.on_value_change(lambda e: None if e.value else dialog.delete())
         dialog.open()
+
+    def _table_hint(self, values: Dict[str, Any]) -> None:
+        """Say where the formula is typed that a characteristic table wins over it."""
+        if (values.get("characteristic") or {}).get("impedance_source") == "table":
+            ui.label(self.t("type_table_hint")).classes("text-xs text-orange-800").mark("type-table-hint")
+
+    def _formula(self, field: str, raw: Any) -> str:
+        """A typed formula; a missing one is refused with the name of its field."""
+        text = str(raw or "").strip()
+        if not text:
+            raise ValueError(f"{column_label(self.page.language, field)}: {self.t('formula_missing')}")
+        return text
 
     def _read(self, kind: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """The typed values, read as the fields want them."""
@@ -199,6 +213,8 @@ class TypeDialogs:
                 read[field] = parse_number(raw) if str(raw or "").strip() else None
             elif how == "text":
                 read[field] = str(raw or "").strip() or None
+            elif how == "formula":
+                read[field] = self._formula(field, raw)
             else:
                 read[field] = str(raw or "").strip()
         return read
