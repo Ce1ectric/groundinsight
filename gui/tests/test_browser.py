@@ -21,6 +21,7 @@ The tests are skipped when Playwright or its Chromium is not installed
 """
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -681,4 +682,99 @@ def test_a_neutral_point_is_entered_in_the_bus_dialog(page):
     page.get_by_text("Sternpunkt:", exact=False).first.wait_for()   # the properties panel names it
     page.keyboard.press("ControlOrMeta+z")                     # one undo step
     note.wait_for(state="detached")
+    assert page.errors == []
+
+
+def _plan_width(page):
+    return page.locator(".gi-canvas").bounding_box()["width"]
+
+
+def test_the_side_columns_of_the_plan_fold_in_a_narrow_window(page):
+    """UI-05: at half the width of a screen the plan kept 94 to 174 px between two fixed columns."""
+    tools, properties = page.locator(".gi-side-tools"), page.locator(".gi-side-properties")
+    assert tools.is_visible() and properties.is_visible()
+    for width in (720, 640):
+        page.set_viewport_size({"width": width, "height": 900})
+        tools.wait_for(state="hidden")
+        properties.wait_for(state="hidden")
+        assert _plan_width(page) > 0.85 * width
+    button = page.get_by_role("button", name="Werkzeuge ein- oder ausblenden")
+    assert button.get_attribute("aria-expanded") == "false"
+    button.click()                                             # unfolded by hand: stays so
+    tools.wait_for()
+    assert button.get_attribute("aria-expanded") == "true"
+    assert not properties.is_visible()
+    _tool(page, "Bus")
+    assert tools.is_visible()
+    page.set_viewport_size(VIEWPORT)
+    properties.wait_for()
+    assert tools.is_visible()
+    page.get_by_role("button", name="Eigenschaften ein- oder ausblenden").click()   # folds in a wide one too
+    properties.wait_for(state="hidden")
+    # Opened in a narrow window, the whole network is in the plan.
+    page.set_viewport_size({"width": 720, "height": 900})
+    page.reload()
+    _node(page, "bus1").wait_for()
+    page.wait_for_timeout(800)
+    plan = page.locator(".gi-canvas").bounding_box()
+    for name in ("bus1", "bus2", "bus3"):
+        x, _ = _centre(_node(page, name))
+        assert plan["x"] < x < plan["x"] + plan["width"], name
+    assert page.errors == []
+
+
+def _luminance(page, selector, what="backgroundColor"):
+    """Relative luminance (0 black, 1 white) of a colour of the first element of a selector."""
+    colour = page.locator(selector).first.evaluate(f"e => getComputedStyle(e).{what}")
+    red, green, blue = (int(part) / 255 for part in re.findall(r"\d+", colour)[:3])
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (red, green, blue)]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(page, text, ground):
+    light, dark = sorted((_luminance(page, text, "color"), _luminance(page, ground)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _choose_theme(page, name):
+    page.get_by_role("button", name="Erscheinungsbild").click()
+    page.locator(".q-menu .q-item").get_by_text(name, exact=True).click()
+    page.wait_for_timeout(400)
+
+
+def test_the_dark_appearance_reaches_page_plan_tables_and_charts(page):
+    """UI-10: every surface turns dark, the texts on it stay readable, and the choice can be taken back."""
+    assert _luminance(page, ".gi-toolbar") > 0.8
+    _choose_theme(page, "Dunkel")
+    for surface in ("body", ".gi-toolbar", ".gi-side-tools", ".gi-canvas", ".vue-flow__minimap"):
+        assert _luminance(page, surface) < 0.05, surface
+    assert _contrast(page, ".gi-label", ".gi-canvas") > 7
+    assert _contrast(page, ".gi-side-tools .text-gray-500", ".gi-side-tools") > 4.5
+    _screenshot(page, "plan_dark")
+    _solve_in_the_results_tab(page)
+    chart = page.locator(".nicegui-echart").first
+    chart.wait_for()
+    page.wait_for_timeout(500)
+    assert chart.evaluate("e => getElement(e).chart.giTheme") == "dark"
+    _screenshot(page, "results_dark")
+    page.get_by_role("tab", name="Netz", exact=True).click()
+    page.locator(".ag-row").first.wait_for()
+    assert _luminance(page, ".ag-root-wrapper") < 0.05
+    _screenshot(page, "tables_dark")
+    _choose_theme(page, "Hell")
+    assert _luminance(page, ".gi-toolbar") > 0.8
+    page.get_by_role("tab", name="Ergebnisse").click()
+    chart.wait_for()
+    page.wait_for_timeout(500)
+    assert chart.evaluate("e => getElement(e).chart.giTheme ?? 'default'") == "default"
+    assert page.errors == []
+
+
+def test_the_appearance_follows_the_system_until_one_is_chosen(page):
+    page.emulate_media(color_scheme="dark")
+    page.locator("body.body--dark").wait_for()
+    assert _luminance(page, ".gi-canvas") < 0.05
+    page.emulate_media(color_scheme="light")
+    page.locator("body.body--light").wait_for()
+    assert _luminance(page, ".gi-canvas") > 0.8
     assert page.errors == []

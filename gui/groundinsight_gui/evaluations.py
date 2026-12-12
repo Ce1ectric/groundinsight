@@ -23,6 +23,7 @@ from groundinsight.api import AddView, KeyFigureRowDTO, RemoveView, UpdateView, 
 
 from .formatting import DASH, format_number, number_formatter
 from .i18n import column_label
+from .theme import chart
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +153,7 @@ class EvaluationTabs:
             if not table.rows:
                 ui.label(self.t("legend_no_result")).classes("text-xs text-gray-500")
             elif block.kind == "chart":
-                ui.echart(self._chart(table, block)).classes("w-full h-64").mark(f"block-chart-{view.id}-{index}")
+                chart(self._chart(table, block)).classes("w-full h-64").mark(f"block-chart-{view.id}-{index}")
             else:
                 ui.aggrid(self._grid(table, block), theme="quartz").classes("h-56").mark(
                     f"block-table-{view.id}-{index}")

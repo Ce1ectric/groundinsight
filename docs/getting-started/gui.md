@@ -62,6 +62,11 @@ Every change is one step of the service layer: **Undo** and **Redo** in the
 toolbar (Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) take it back and forth, and a change
 the library refuses — a negative length — is not applied and says why.
 
+The arrows at the left and right edge of the plan fold the tools and the
+properties away. In a window narrower than 1024 px both start folded, so that
+the plan keeps the width. *Appearance* in the toolbar switches between light,
+dark and the setting of the system.
+
 The plan is edited like a drawing:
 
 - Shift (or Ctrl/Cmd) and a click add an element to the selection or take it

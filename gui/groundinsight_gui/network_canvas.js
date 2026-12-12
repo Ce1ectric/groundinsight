@@ -168,6 +168,7 @@ const LineEdge = {
        :data-branch="id">
       <title>{{ data.note.tip || id }}</title>
       <path :d="path" class="gi-edge-hit" />
+      <path :d="path" class="gi-edge-casing" />
       <path :d="path" class="gi-edge-line" :style="{ stroke: data.colour }" />
       <text :x="label.x" :y="label.y" :text-anchor="label.anchor" :dominant-baseline="label.baseline"
             :style="label.style" class="gi-edge-label">{{ id }}<tspan v-if="data.note.value" dx="0.45em"

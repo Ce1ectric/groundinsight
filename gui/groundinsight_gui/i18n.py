@@ -22,6 +22,12 @@ LANGUAGES = ("de", "en")
 
 STRINGS: Dict[str, Dict[str, str]] = {
     "de": {
+        "theme": "Erscheinungsbild",
+        "theme_auto": "Wie das System",
+        "theme_light": "Hell",
+        "theme_dark": "Dunkel",
+        "side_tools": "Werkzeuge ein- oder ausblenden",
+        "side_properties": "Eigenschaften ein- oder ausblenden",
         "app_title": "groundinsight",
         "selection_count": "{n} Elemente ausgewählt",
         "selection_buses": "{n} Busse",
@@ -419,6 +425,12 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "study_hint_characterize": "Feldrechnung der Elektrode je Faktor; ρ der Tabelle ist der effektive spezifische Widerstand. Für Berührungsspannungen in Feldqualität das Backend mom wählen.",
     },
     "en": {
+        "theme": "Appearance",
+        "theme_auto": "As the system",
+        "theme_light": "Light",
+        "theme_dark": "Dark",
+        "side_tools": "Show or hide the tools",
+        "side_properties": "Show or hide the properties",
         "app_title": "groundinsight",
         "selection_count": "{n} elements selected",
         "selection_buses": "{n} buses",

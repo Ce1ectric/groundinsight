@@ -76,6 +76,7 @@ from .canvas import CANVAS_CSS, TOOLS, NetworkCanvas
 from .colouring import MODES, RESULT_MODES, UTILISATION_MODES, Colouring, colour
 from .formatting import DASH, format_exact, format_number, format_scale, format_unit, format_value, parse_number
 from .i18n import column_label
+from .theme import side_toggle
 from .studies import grid_options
 
 logger = logging.getLogger(__name__)
@@ -435,8 +436,9 @@ class PlanView:
             self.bus_type = summary.bus_types[0] if summary.bus_types else None
         if self.branch_type not in summary.branch_types:
             self.branch_type = summary.branch_types[0] if summary.branch_types else None
-        with ui.row().classes("w-full no-wrap gap-2 items-stretch grow min-h-0"):
+        with ui.row().classes("w-full no-wrap gap-1 items-stretch grow min-h-0"):
             self._palette(summary)
+            side_toggle("tools", self.t("side_tools"))
             with ui.column().classes("grow gap-1 min-w-0 min-h-0"):
                 diagram = self.session.diagram()
                 colours = self.colouring(diagram)
@@ -485,7 +487,8 @@ class PlanView:
                                       ("delete", self._on_delete), ("layout", self._on_layout),
                                       ("key", self._on_key), ("menu", self._on_menu)):
                     self.canvas.on(name, lambda e, h=handler: h(e.args or {}))
-            with ui.column().classes("w-72 shrink-0 gap-1 overflow-auto"):
+            side_toggle("properties", self.t("side_properties"))
+            with ui.column().classes("gi-side-properties w-72 shrink-0 gap-1 overflow-auto"):
                 self.properties()
         # Dialogs are created here: an event handler runs in the slot of the
         # element that fired it, and the canvas renders no slot.
@@ -504,7 +507,7 @@ class PlanView:
 
     def _palette(self, summary: Any) -> None:
         """Tools and the types new elements get."""
-        with ui.column().classes("w-56 shrink-0 gap-1 bg-white rounded border p-2 overflow-auto").mark("palette"):
+        with ui.column().classes("gi-side-tools w-56 shrink-0 gap-1 bg-white rounded border p-2 overflow-auto").mark("palette"):
             ui.label(self.t("palette")).classes("text-xs uppercase tracking-wide text-gray-500")
             self.tool_toggle = ui.toggle({tool: self.t(f"tool_{tool}") for tool in TOOLS}, value=self.tool,
                                          on_change=lambda e: self.set_tool(e.value)).props(
@@ -563,7 +566,7 @@ class PlanView:
             for entry in colours.entries:
                 with ui.row().classes("items-center gap-1 no-wrap"):
                     ui.element("span").style(f"display:inline-block;width:12px;height:12px;"
-                                             f"border-radius:50%;background:{entry.colour}")
+                                             f"border-radius:50%;background:{entry.colour}").classes("gi-swatch")
                     ui.label(self.t(entry.label) if entry.key else entry.label).classes("text-xs")
 
     def set_mode(self, mode: str) -> None:

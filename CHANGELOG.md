@@ -85,6 +85,13 @@ version section when a release is cut.
   2026.11 are read with `r` and `I_E` recomputed exactly from their `U_E`,
   `Z_E` and `I_F` (info diagnostic `LEGACY_REDUCTION_FACTOR`).
 
+- **A branch from a bus to itself is refused.** `create_branch`,
+  `Network.add_branch`, `update_branch`, the table import and the commands of
+  `groundinsight.api` raise a `ValueError`: such a branch carries nothing and
+  is a slip of the input. *Migration:* leave it out, or give it the second
+  bus it was meant for. A stored network that holds one still loads, and
+  `check_network` reports it as `BRANCH_SELF_LOOP`.
+
 ### Added
 
 - **Capacitive currents: neutral-point elements, charging currents of cables
@@ -449,6 +456,19 @@ version section when a release is cut.
   new template *Empty project*, and the network's frequencies can be changed
   above the tables. Every action is one undo step.
 
+- **Tables for and from a German Excel.** `write_tables(..., csv_format="excel")`
+  and `ProjectSession.export_tables(..., csv_format="excel")` write CSV files
+  with semicolons and decimal commas that Excel opens as a table in a German
+  setting; `network_from_tables` reads them back, also with `WAHR`/`FALSCH`
+  and in the Windows code page. The standard form stays the default of the
+  library; the export dialog of the GUI offers both.
+
+- **GUI: dark appearance and narrow windows.** *Appearance* in the toolbar
+  switches between light, dark and the setting of the system (the default);
+  plan, tables and charts follow. Below a window width of 1024 px the tools
+  and the properties beside the plan are folded, so that the plan keeps the
+  width; the arrows beside the plan fold and unfold them at any width.
+
 ### Changed
 
 - **One calculation method: phase conductors, shields and earth are solved
@@ -482,6 +502,16 @@ version section when a release is cut.
   included) instead of the network's JSON; `ProjectStore` gains
   `load_project` / `save_project`, which default to the network alone, as
   `DatabaseStore` keeps it.
+
+- **The summary of a sweep covers the RMS values only.** The statistics of a
+  rho-f sweep in `groundinsight.api` counted every frequency and the RMS value
+  of a point as samples of one quantity.
+
+- **GUI: one spelling for units, one message for an import, tiles at mains
+  frequency.** Every label writes its unit in brackets (`Length [km]`). An
+  import reports in one message, its details are in the tab *Check*. The
+  tiles of the results show impedance, earth current and reduction factor at
+  mains frequency instead of at the lowest frequency.
 
 ### Deprecated
 
@@ -528,6 +558,13 @@ version section when a release is cut.
   at the added frequencies warned `SCALINGS_INCOMPLETE`. In the GUI the
   fault tab of the bus dialog edits the scaling per frequency and the fault
   duration.
+
+- **The earth current is 0 A where no fault current flows.** `i_earth` and
+  `I_E_A` were undefined at a frequency with `I_F = 0`, although
+  `I_E = U_E / Z_E` has a value there. The reduction factor stays undefined.
+
+- The message of `PHASE_PROXY` names five branches and their number instead
+  of every branch of the network; its `elements` stay complete.
 
 ### Docs
 

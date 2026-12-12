@@ -98,6 +98,7 @@ from .studies import (
     transient_statistics,
     window_problem,
 )
+from .theme import DARK_CSS, PAGE_JS, SIDE_CSS, THEME_ICONS, THEMES, chart as themed_chart
 
 logger = logging.getLogger(__name__)
 
@@ -444,6 +445,8 @@ class ProjectPage:
     def __init__(self, options: AppOptions) -> None:
         self.options = options
         self.language = options.language
+        # The appearance: a key of THEMES; "auto" follows the system.
+        self.theme = "auto"
         self.templates = options.template_builders()
         self.runner = JobRunner(backend=options.backend, max_runtime_s=options.max_job_runtime_s)
         self.session: Optional[ProjectSession] = None
@@ -486,11 +489,13 @@ class ProjectPage:
 
     def build(self) -> None:
         """Create the page content and the job poller."""
-        ui.add_css(_CSS)
+        ui.add_css(_CSS + SIDE_CSS + DARK_CSS)
         ui.add_head_html(_SHORTCUTS_JS)
         ui.add_head_html(_UNSAVED_JS)
+        ui.add_head_html(PAGE_JS)
         ui.on("gi_shortcut", lambda e: self.shortcut(e.args or {}))
-        ui.colors(primary=ACCENT)
+        ui.colors(primary=ACCENT, dark="#1e2227", dark_page="#14171a")
+        self.dark_mode = ui.dark_mode(THEMES[self.theme])
         self.root()
         ui.timer(0.2, self._poll)
         if self.start_error:
@@ -616,6 +621,11 @@ class ProjectPage:
                         for how in ("library", "unplaced", "elk"):
                             ui.menu_item(self.t(f"layout_{how}"), on_click=lambda _, h=how: self._layout(h)).mark(
                                 f"layout-{how}")
+            with self._icon_button("theme", THEME_ICONS[self.theme], None) as self.theme_button:
+                with ui.menu():
+                    for theme in THEMES:
+                        ui.menu_item(self.t(f"theme_{theme}"), on_click=lambda _, th=theme: self._set_theme(th)).mark(
+                            f"theme-{theme}")
             ui.toggle(
                 {"de": "DE", "en": "EN"},
                 value=self.language,
@@ -645,6 +655,12 @@ class ProjectPage:
         button = ui.button(icon=icon, on_click=on_click).props(
             f'flat dense aria-label="{self.t(key)}"').tooltip(self.t(key))
         return button.mark(key)
+
+    def _set_theme(self, theme: str) -> None:
+        """Switch to the light or dark appearance, or to that of the system."""
+        self.theme = theme
+        self.dark_mode.set_value(THEMES[theme])
+        self.theme_button.set_icon(THEME_ICONS[theme])
 
     def _refresh_toolbar(self) -> None:
         """Project title, dirty marker and the undo/redo state."""
@@ -1525,7 +1541,7 @@ class ProjectPage:
         self._tiles(result)
         with ui.row().classes("w-full gap-3 no-wrap items-stretch"):
             with ui.card().classes("w-1/2 p-3"):
-                ui.echart(self._chart(result)).classes("w-full h-80").mark("epr-chart")
+                themed_chart(self._chart(result)).classes("w-full h-80").mark("epr-chart")
             with ui.card().classes("w-1/2 p-3"):
                 ui.label(self.t("bus_results")).classes("text-sm font-medium text-gray-700")
                 rms_rows = [row for row in result.buses.rows if row["is_rms"]]
@@ -1602,7 +1618,7 @@ class ProjectPage:
             else:
                 chart = study_chart(dto, self.language)
                 if chart is not None:
-                    ui.echart(chart).classes("w-full h-72").mark("study-chart")
+                    themed_chart(chart).classes("w-full h-72").mark("study-chart")
             for name, table in study_tables(dto):
                 ui.label(self.t(f"study_table_{name}") if f"study_table_{name}" in STRINGS[self.language]
                          else name).classes("text-sm font-medium text-gray-700")
@@ -1628,7 +1644,7 @@ class ProjectPage:
         def pairs(keys: List[str]) -> List[Tuple[str, str]]:
             return [tuple(key.split(":", 1)) for key in keys]  # type: ignore[misc]
 
-        chart = ui.echart(transient_chart(dto, pairs(chosen))).classes("w-full h-72").mark("study-chart")
+        chart = themed_chart(transient_chart(dto, pairs(chosen))).classes("w-full h-72").mark("study-chart")
 
         def show(event: Any) -> None:
             chart.options.clear()
