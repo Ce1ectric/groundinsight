@@ -9,6 +9,7 @@ functions assume that the network is already fully built (buses, branches,
 faults, sources, paths) and orchestrate repeated :func:`run_fault` calls.
 """
 
+from .contributions import EARTH_CURRENT_SCHEMA, earth_current_contributions
 from .decomposition import Cut, CutAnalysis, analyze_cuts
 from .reference import REFERENCE_CASES, ReferenceCase, run_reference_cases
 from .response import BusResponse, bus_response
@@ -27,6 +28,7 @@ from .shortcircuit import (
     resolve_fault_sc_characteristics,
     thermal_equivalent_current,
 )
+from .touch import TOUCH_VOLTAGE_SCHEMA, check_touch_voltages
 from .thermal import (
     admissible_short_circuit_current,
     check_conductor_limits,
@@ -42,6 +44,8 @@ __all__ = [
     "Cut",
     "CutAnalysis",
     "analyze_cuts",
+    "EARTH_CURRENT_SCHEMA",
+    "earth_current_contributions",
     "REFERENCE_CASES",
     "ReferenceCase",
     "run_reference_cases",
@@ -67,4 +71,6 @@ __all__ = [
     "FINAL_TEMPERATURES",
     "CABLE_INSULATION_LIMITS",
     "IEC60949_MATERIALS",
+    "TOUCH_VOLTAGE_SCHEMA",
+    "check_touch_voltages",
 ]

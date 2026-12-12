@@ -251,12 +251,15 @@ lists what has been checked against what.
    remote earth; neighbouring electrodes do not couple resistively; the soil
    is one `rho` per bus and per branch. The model gives earth potential rises,
    not touch or step voltages and not the potential on the surface.
-3. **One-way coupling.** The phase currents are determined first, on the
-   phase-conductor network, and then drive the shields; the shields do not act
-   back on the split. That is exact when the ratio $k = Z_m/Z_s$ is the same on
-   every branch of each mesh of the phase network, and an approximation
-   otherwise — see
-   [When the split is exact](phase-currents.md#one-way-coupling-when-the-split-is-exact).
+3. **Phase conductor and shield of a branch, coupled.** Per branch the
+   faulted phase conductor and the shield are one 2x2 impedance matrix, both
+   loops with earth return, and phase conductors, shields and electrodes are
+   solved as one system — so the shields act back on the split of the phase
+   current in a mesh with different cables, and the loop current of a
+   Thevenin source is part of the solution — see
+   [Why the shields belong in the split](phase-currents.md#why-the-shields-belong-in-the-split).
+   Mutual coupling between different branches (parallel cables in one
+   trench) is not modelled.
 4. **One phase conductor.** The phase network contains the faulted conductor
    only. In a ring the healthy phases form closed loops of their own, and the
    currents the fault induces in them are not modelled. The size of that
@@ -268,14 +271,14 @@ lists what has been checked against what.
    code `THEVENIN_COUPLING`), and the EPR at the fault can come out too low.
    Model the infeed as a current source carrying the prospective fault current
    for stationary studies.
-6. **A source on the fault bus counts as fault current.** The current-based
-   reduction factor divides by the sum of all sources that feed the fault,
+6. **A source on the fault bus counts as fault current.** The reduction
+   factor divides by the sum of all sources that feed the fault,
    including one that sits on the fault bus itself, whose current never
    reaches the earthing network. With 1000 A from a remote infeed and 500 A
-   from a source on the fault bus, `value_current` is two thirds of its value
+   from a source on the fault bus, `value` is two thirds of its value
    without the local source, while the earth current $I_E$ is the same. For
    the reduction factor of the line, divide `i_earth` by the remote infeed
-   yourself; see [Reduction factors](reduction-factors.md#reduction-factor-on-a-current-basis).
+   yourself; see [Reduction factors](reduction-factors.md#reduction-factor).
 7. **Bus ρ only in the inverse analysis.** `find_max_rho_scaling` and
    `find_max_rho_f_scaling` scale the soil resistivity of buses; branch
    formulas keep theirs (see [Inverse rho analysis](#inverse-rho-analysis)).
@@ -325,7 +328,7 @@ gi.create_fault(name="F1", bus="b1",
                 scalings={50.0: 1.0, 250.0: 1.0}, network=net)
 
 gi.run_fault(network=net, fault="F1")
-print(net.res_all_impedances())   # Z_E and both reduction factors per frequency
+print(net.res_all_impedances())   # Z_E and the reduction factor per frequency
 ```
 
 The `Network` API hides every step listed in the next section behind
@@ -351,10 +354,10 @@ The `Network` API hides every step listed in the next section behind
 4. `solve_network` — solve the linear system per frequency (sparse LU).
 5. `compute_branch_currents` — derive branch currents from $\Delta u$ plus
    Norton contributions.
-6. `compute_reduction_factors` — re-solve without mutual Norton sources and
-   take the EPR ratio at the fault bus (`value`); sum the electrode currents of
-   the earth group for the current-based factor (`value_current`); record
-   $U_E$, $Z_E$ and $I_E$.
+6. `compute_reduction_factors` — the driving-point impedance $Z_E$ of the
+   earthing network at the fault bus (one more triangular solve), $U_E$ the
+   EPR there, the earth current $I_E = U_E/Z_E$ and the reduction factor
+   $r = \lvert I_E\rvert/\lvert I_F\rvert$ (`value`).
 7. `compute_grounding_impedance` — the driving-point impedance of the earthing
    network at the fault bus, per frequency.
 

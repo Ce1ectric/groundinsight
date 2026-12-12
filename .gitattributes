@@ -1,0 +1,4 @@
+# Vendored files are compared with their checksums (SHA256SUMS): they are
+# checked out byte for byte, without a conversion of line endings on Windows.
+docs/javascripts/mathjax/** -text
+gui/groundinsight_gui/static/vueflow/** -text

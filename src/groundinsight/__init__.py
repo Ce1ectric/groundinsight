@@ -33,6 +33,11 @@ from .database.migration import (
     needs_migration,
 )
 
+from .models.characteristic import (
+    CharacteristicProvenance,
+    CharacteristicValues,
+    EarthingCharacteristic,
+)
 from .models.core_models import (
     Branch,
     BranchType,
@@ -40,13 +45,17 @@ from .models.core_models import (
     BusType,
     ComplexNumber,
     Fault,
+    IsolatedNeutral,
+    LowImpedanceNeutral,
     Network,
     NetworkFrequencyOrderWarning,
     Path,
     RES_FAULT_SCHEMA,
+    RES_FAULT_SCHEMA_VERSION,
     Result,
     ResultBranch,
     ResultBus,
+    ResonantNeutral,
     Source,
     TransientModelWarning,
 )
@@ -81,6 +90,9 @@ from .network_operations import (
     create_fault,
     create_source,
     create_voltage_source,
+    create_isolated_neutral,
+    create_resonant_neutral,
+    create_low_impedance_neutral,
     build_electrical_network,
     run_fault,
     create_network_assistant,
@@ -89,6 +101,7 @@ from .network_operations import (
 )
 from .service import solve
 from .checks import check_network
+from .supply import SUPPLY_AREAS_SCHEMA, supply_areas
 from .progress import StudyCancelled
 from .pathfinder import (
     PathfinderSettings,
@@ -129,13 +142,33 @@ from .io import (
     network_from_tables,
 )
 from .io.project_file import (
+    Project,
     load_network_from_json,
+    load_project,
+    project_from_json,
+    project_to_json,
     save_network_to_json,
+    save_project,
+)
+from .diagram import Diagram, DiagramEdge, DiagramMarker, DiagramNode
+from .library import (
+    BranchTypeDesign,
+    CableDesign,
+    OverheadLineDesign,
+    branch_design_options,
+    cable_system_type,
+    design_branch_type,
+    lv_cable_type,
+    overhead_line_type,
+    standard_branch_types,
+    standard_bus_types,
 )
 from .analysis import (
     Cut,
     CutAnalysis,
     analyze_cuts,
+    EARTH_CURRENT_SCHEMA,
+    earth_current_contributions,
     BusResponse,
     bus_response,
     REFERENCE_CASES,
@@ -150,6 +183,8 @@ from .analysis import (
     admissible_short_circuit_current,
     check_conductor_limits,
     check_node_limits,
+    check_touch_voltages,
+    TOUCH_VOLTAGE_SCHEMA,
     final_temperature,
     iec60949_k,
     iec60909_m,
@@ -177,16 +212,23 @@ __all__ = [
     "Network",
     "Bus",
     "BusType",
+    "CharacteristicProvenance",
+    "CharacteristicValues",
+    "EarthingCharacteristic",
     "Branch",
     "BranchType",
     "Fault",
     "Source",
+    "IsolatedNeutral",
+    "ResonantNeutral",
+    "LowImpedanceNeutral",
     "Path",
     "Result",
     "ResultBus",
     "ResultBranch",
     # Column layout of Network.res_fault, the key figures of one fault.
     "RES_FAULT_SCHEMA",
+    "RES_FAULT_SCHEMA_VERSION",
     "ComplexNumber",
     "create_network",
     "create_bus",
@@ -194,12 +236,18 @@ __all__ = [
     "create_fault",
     "create_source",
     "create_voltage_source",
+    "create_isolated_neutral",
+    "create_resonant_neutral",
+    "create_low_impedance_neutral",
     "build_electrical_network",
     "run_fault",
     # Side-effect-free solve: same numbers as run_fault, network untouched.
     "solve",
     # Pre-flight check: every problem as a Diagnostic, never an exception.
     "check_network",
+    # Voltage levels and what feeds them (neutral-point elements, charging currents).
+    "supply_areas",
+    "SUPPLY_AREAS_SCHEMA",
     # Raised by a study whose should_cancel() callback returned true.
     "StudyCancelled",
     "plot_bus_voltages",
@@ -251,6 +299,8 @@ __all__ = [
     "Cut",
     "CutAnalysis",
     "analyze_cuts",
+    "earth_current_contributions",
+    "EARTH_CURRENT_SCHEMA",
     "BusResponse",
     "bus_response",
     "REFERENCE_CASES",
@@ -265,6 +315,8 @@ __all__ = [
     "admissible_short_circuit_current",
     "check_conductor_limits",
     "check_node_limits",
+    "check_touch_voltages",
+    "TOUCH_VOLTAGE_SCHEMA",
     "final_temperature",
     "iec60949_k",
     "iec60909_m",
@@ -292,6 +344,25 @@ __all__ = [
     "MigrationReport",
     "save_network_to_json",
     "load_network_from_json",
+    "Project",
+    "save_project",
+    "load_project",
+    "project_to_json",
+    "project_from_json",
+    "Diagram",
+    "DiagramNode",
+    "DiagramEdge",
+    "DiagramMarker",
+    "standard_branch_types",
+    "standard_bus_types",
+    "cable_system_type",
+    "lv_cable_type",
+    "overhead_line_type",
+    "CableDesign",
+    "OverheadLineDesign",
+    "BranchTypeDesign",
+    "design_branch_type",
+    "branch_design_options",
     # Cross-repo convention helper.
     "show_versions",
 ]

@@ -14,9 +14,18 @@ everything a user interface needs around it and a notebook does not:
   :class:`ProjectStore` -- an in-memory store or a :class:`~groundinsight.Database`
   (server use). Opening and saving go through the library's project-file
   functions, so a GUI project is a library project: UTF-8, atomic,
-  schema-versioned. The file holds the network only -- no stored results
+  schema-versioned. The file holds the network without its stored results
   (they are derived, go stale with the next edit and make a file useless in a
-  diff) and no view state;
+  diff), its diagram and the evaluation tabs (``views``). A path may start
+  with ``~`` and contain environment variables (``$HOME``, ``%USERPROFILE%``);
+  both are expanded, as a shell would;
+* the **diagram** (:class:`~groundinsight.Diagram`): edited by the same
+  commands as the network, undone with them, and never part of a result's
+  inputs, so moving a symbol leaves every result current. A network opened
+  without a diagram -- a file of an earlier release, a database -- is laid
+  out automatically (:meth:`Diagram.with_layout
+  <groundinsight.Diagram.with_layout>`), and so are elements without an
+  entry; that layout is not an edit and does not make the project dirty;
 * the **type catalogue** by name (see :mod:`~groundinsight.api.commands`);
 * **resource limits** (network size, job runtime, undo depth) given to the
   constructor, so a server can set them per user;
@@ -44,20 +53,32 @@ that is current with one that is stale.
 """
 
 import itertools
+import json
 import logging
+import os
 import threading
-from typing import Any, Dict, Iterable, List, Optional, Union
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+
+import polars as pl
 
 import groundinsight as gi
 from groundinsight.diagnostics import collecting, unique
+from groundinsight.io import write_tables
 
+from .assessment import assess
 from .commands import Command, CommandContext, parse_command, rejection_reason
+from .editing import duplication, removal
 from .examples import EXAMPLES
 from .jobs import JobHandle, JobRunner, snapshot_network
 from .tasks import TaskOutcome, run_task
 from .schemas import (
+    AssessmentDTO,
+    CharacteristicDTO,
     CheckReportDTO,
     CommandResultDTO,
+    CriteriaDTO,
+    DiagnosticDTO,
+    DiagramDTO,
     FaultResultDTO,
     FaultResultsDTO,
     NetworkSummaryDTO,
@@ -65,13 +86,46 @@ from .schemas import (
     SessionLimitsDTO,
     SolveRequestDTO,
     TableDTO,
+    ViewBlockDTO,
     parse_job_request,
 )
-from .views import check_report_dto, diagnostic_dto, element_tables_dto, fault_result_dto
+from .views import (
+    characteristic_dto,
+    check_report_dto,
+    diagnostic_dto,
+    diagram_dto,
+    element_tables_dto,
+    fault_result_dto,
+    table_dto,
+    view_table_dto,
+)
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["DatabaseStore", "MemoryStore", "ProjectError", "ProjectSession", "ProjectStore"]
+
+
+def _lists_as_json(frame: "pl.DataFrame") -> "pl.DataFrame":
+    """
+    A frame whose list columns are JSON text.
+
+    Parameters
+    ----------
+    frame : polars.DataFrame
+        Any frame.
+
+    Returns
+    -------
+    polars.DataFrame
+        The frame with every list column replaced by its JSON form, one text
+        per row -- a cell of a :class:`TableDTO` is a scalar, and names may
+        hold any separator a joined text would use.
+    """
+    lists = [name for name, dtype in frame.schema.items() if dtype.base_type() is pl.List]
+    return frame.with_columns(
+        pl.Series(name, [json.dumps(value, ensure_ascii=False) for value in frame[name].to_list()], dtype=pl.String)
+        for name in lists
+    )
 
 
 class ProjectError(ValueError):
@@ -148,14 +202,51 @@ class ProjectStore:
         """
         raise NotImplementedError
 
+    def load_project(self, key: str) -> "gi.Project":
+        """
+        Load the project stored under ``key``: network, diagram and views.
+
+        The default keeps networks only (:meth:`load`); a store that keeps
+        the diagram and the views overrides this and :meth:`save_project`.
+
+        Parameters
+        ----------
+        key : str
+            The project key.
+
+        Returns
+        -------
+        Project
+            The network, without diagram and views by default.
+
+        Raises
+        ------
+        KeyError
+            If no project is stored under ``key``.
+        """
+        return gi.Project(network=self.load(key))
+
+    def save_project(self, key: str, project: "gi.Project") -> None:
+        """
+        Store a project under ``key``; by default its network only (:meth:`save`).
+
+        Parameters
+        ----------
+        key : str
+            The project key.
+        project : Project
+            The network (without stored results), diagram and views.
+        """
+        self.save(key, project.network)
+
 
 class MemoryStore(ProjectStore):
     """
     Projects in memory, as their JSON text -- for a demo server and for tests.
 
-    Saving stores ``model_dump_json()`` of the network; loading validates it
-    into a new object, so a loaded project shares nothing with the saved one,
-    exactly as with a file.
+    Saving stores the text of a project file (:func:`groundinsight.project_to_json`,
+    diagram and views included); loading validates it into new objects, so a
+    loaded project shares nothing with the saved one, exactly as with a file.
 
     Examples
     --------
@@ -189,11 +280,7 @@ class MemoryStore(ProjectStore):
         KeyError
             If no project is stored under ``key``.
         """
-        with self._lock:
-            text = self._projects.get(key)
-        if text is None:
-            raise KeyError(f"no project '{key}' in the memory store")
-        return gi.Network.model_validate_json(text)
+        return self.load_project(key).network
 
     def save(self, key: str, network: gi.Network) -> None:
         """
@@ -206,9 +293,7 @@ class MemoryStore(ProjectStore):
         network : Network
             The network, kept as its JSON form.
         """
-        text = network.model_dump_json()
-        with self._lock:
-            self._projects[key] = text
+        self.save_project(key, gi.Project(network=network))
 
     def keys(self) -> List[str]:
         """
@@ -222,6 +307,48 @@ class MemoryStore(ProjectStore):
         with self._lock:
             return sorted(self._projects)
 
+    def load_project(self, key: str) -> "gi.Project":
+        """
+        Load network, diagram and views (see :meth:`ProjectStore.load_project`).
+
+        Parameters
+        ----------
+        key : str
+            The project key.
+
+        Returns
+        -------
+        Project
+            Fresh objects, parsed from the stored text.
+
+        Raises
+        ------
+        KeyError
+            If no project is stored under ``key``.
+        """
+        with self._lock:
+            text = self._projects.get(key)
+        if text is None:
+            raise KeyError(f"no project '{key}' in the memory store")
+        return gi.project_from_json(text, source=f"memory:{key}")
+
+    def save_project(self, key: str, project: "gi.Project") -> None:
+        """
+        Store network, diagram and views (see :meth:`ProjectStore.save_project`).
+
+        Parameters
+        ----------
+        key : str
+            The project key; a project stored under it is replaced.
+        project : Project
+            The project, kept as the text of a project file.
+        """
+        text = gi.project_to_json(project.network, project.diagram, project.views,
+                                  bus_types=project.bus_types, branch_types=project.branch_types,
+                                  criteria=project.criteria)
+        with self._lock:
+            self._projects[key] = text
+
 
 class DatabaseStore(ProjectStore):
     """
@@ -229,7 +356,8 @@ class DatabaseStore(ProjectStore):
 
     The database keys networks by their name, so the store key must be the
     network's name. Saving replaces a stored network of that name; the
-    database stores no results.
+    database stores no results, no diagram and no views -- a project opened
+    from it is laid out automatically.
 
     Parameters
     ----------
@@ -305,6 +433,47 @@ class DatabaseStore(ProjectStore):
 # ---------------------------------------------------------------------------
 
 
+def _expand_path(path: Any) -> str:
+    """
+    A path with ``~`` and environment variables expanded.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        The path as a user typed it.
+
+    Returns
+    -------
+    str
+        :func:`os.path.expanduser` of :func:`os.path.expandvars` of it; an
+        undefined variable is left as it is.
+    """
+    return os.path.expanduser(os.path.expandvars(os.fspath(path)))
+
+
+def _initial_diagram(network: gi.Network, diagram: Optional[gi.Diagram]) -> gi.Diagram:
+    """
+    The diagram a session starts with: every element placed.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    diagram : Diagram, optional
+        The stored diagram, if any.
+
+    Returns
+    -------
+    Diagram
+        ``diagram`` with the elements it lacks laid out, or the automatic
+        layout of the whole network without one.
+    """
+    diagram = diagram if diagram is not None else gi.Diagram()
+    if diagram.placed(network):
+        return diagram
+    return diagram.with_layout(network, only_unplaced=True)
+
+
 def _without_results(network: gi.Network) -> gi.Network:
     """
     A shallow view of the network with no results, for saving.
@@ -349,23 +518,34 @@ def _check_size(network: gi.Network, limits: SessionLimitsDTO) -> None:
             )
 
 
-def _catalogue(elements: Iterable[Any]) -> Dict[str, Any]:
+def _catalogue(elements: Iterable[Any], extra: Iterable[Any] = ()) -> Dict[str, Any]:
     """
-    The types of ``elements`` by name, in order of first use.
+    The types of ``elements`` by name, in order of first use, then ``extra``.
 
     Parameters
     ----------
     elements : iterable of Bus or Branch
         The elements.
+    extra : iterable of BusType or BranchType
+        Catalogue types without users (the project file's ``types``).
 
     Returns
     -------
     dict
         Type name to the first type object of that name.
+
+    Raises
+    ------
+    ValueError
+        If an extra type has the name of a used type but other content.
     """
     catalogue: Dict[str, Any] = {}
     for element in elements:
         catalogue.setdefault(element.type.name, element.type)
+    for typ in extra:
+        known = catalogue.setdefault(typ.name, typ)
+        if known != typ:
+            raise ValueError(f"the catalogue type '{typ.name}' differs from the type of that name the elements use")
     return catalogue
 
 
@@ -420,6 +600,17 @@ class ProjectSession:
         network's own :class:`groundinsight.PathfinderSettings`, so other
         sessions in the process keep theirs. ``None`` leaves the network's
         settings as they are.
+    diagram : Diagram, optional
+        The network's diagram; elements without an entry, or every element
+        when it is ``None``, are laid out automatically.
+    views : list of dict, optional
+        The evaluation tabs, kept and saved unchanged.
+    bus_types, branch_types : sequence of BusType / BranchType, optional
+        Catalogue types no element uses yet (the project file's ``types``
+        section); saved with the project, so a type survives without users.
+    criteria : dict, optional
+        The assessment criteria (:class:`CriteriaDTO` in its JSON form, the
+        project file's ``criteria`` section); set with ``SetCriteria``.
 
     Raises
     ------
@@ -457,6 +648,11 @@ class ProjectSession:
         max_job_runtime_s: Optional[float] = None,
         max_undo: Optional[int] = 500,
         max_paths: Optional[int] = None,
+        diagram: Optional[gi.Diagram] = None,
+        views: Optional[List[Dict[str, Any]]] = None,
+        bus_types: Sequence[gi.BusType] = (),
+        branch_types: Sequence[gi.BranchType] = (),
+        criteria: Optional[Dict[str, Any]] = None,
     ) -> None:
         if not isinstance(network, gi.Network):
             raise TypeError(f"a session holds a groundinsight.Network, got {type(network).__name__}")
@@ -484,8 +680,12 @@ class ProjectSession:
         self._path = str(path) if path is not None else None
         self._store = store
         self._key = key
-        self._bus_types = _catalogue(network.buses.values())
-        self._branch_types = _catalogue(network.branches.values())
+        self._bus_types = _catalogue(network.buses.values(), bus_types)
+        self._branch_types = _catalogue(network.branches.values(), branch_types)
+        self._diagram = _initial_diagram(network, diagram)
+        self._views: List[Dict[str, Any]] = [dict(view) for view in (views or [])]
+        self._criteria: Dict[str, Any] = CriteriaDTO.model_validate(criteria or {}).model_dump(
+            mode="json", exclude={"dto_schema_version"})
         self._lock = threading.RLock()
         self._revision = 0
         self._saved_revision = 0
@@ -500,26 +700,28 @@ class ProjectSession:
         self._result_mode: Dict[str, Optional[str]] = {}
         self._handles: List[JobHandle] = []
         self._closed = False
+        self._import_diagnostics: List[DiagnosticDTO] = []
 
     # -- construction ---------------------------------------------------------
 
     @classmethod
     def from_file(cls, path: str, **options: Any) -> "ProjectSession":
         """
-        Open a project file (:func:`groundinsight.load_network_from_json`).
+        Open a project file (:func:`groundinsight.load_project`).
 
         Parameters
         ----------
         path : str
-            The project file.
+            The project file; ``~`` and environment variables are expanded.
         **options
             Keyword arguments of the constructor (limits, runner).
 
         Returns
         -------
         ProjectSession
-            A session located at ``path``. Results stored in the file are kept
-            on the network (the library reports whether they are stale).
+            A session located at the expanded ``path``, with the file's
+            diagram and views. Results stored in the file are kept on the
+            network (the library reports whether they are stale).
 
         Raises
         ------
@@ -527,14 +729,151 @@ class ProjectSession:
             If the file cannot be read, is not a project file, or exceeds the
             session's limits.
         """
+        path = _expand_path(path)
         try:
-            network = gi.load_network_from_json(path)
+            project = gi.load_project(path)
         except (OSError, ValueError) as exc:
             raise ProjectError(f"cannot open '{path}': {rejection_reason(exc)}") from exc
         try:
-            return cls(network, path=path, **options)
+            return cls(project.network, path=path, diagram=project.diagram, views=project.views,
+                       bus_types=project.bus_types, branch_types=project.branch_types,
+                       criteria=project.criteria, **options)
         except ValueError as exc:
             raise ProjectError(f"cannot open '{path}': {rejection_reason(exc)}") from exc
+
+    @classmethod
+    def from_tables(cls, directory: str, **options: Any) -> "ProjectSession":
+        """
+        A new, unsaved project from a directory of ``<table>.csv`` files.
+
+        Parameters
+        ----------
+        directory : str
+            The directory (:func:`groundinsight.network_from_tables`); ``~``
+            and environment variables are expanded.
+        **options
+            Keyword arguments of the constructor.
+
+        Returns
+        -------
+        ProjectSession
+            A session without location.
+
+        Raises
+        ------
+        ProjectError
+            If the tables cannot be read or do not describe a network.
+        """
+        directory = _expand_path(directory)
+        try:
+            with collecting() as records:
+                network = gi.network_from_tables(directory)
+            return cls(network, **options)._imported(records)
+        except (OSError, ValueError) as exc:
+            raise ProjectError(f"cannot import '{directory}': {rejection_reason(exc)}") from exc
+
+    def export_tables(self, directory: str, csv_format: str = "standard") -> List[str]:
+        """
+        Write the network's twelve tables as ``<table>.csv`` files.
+
+        The tables of :meth:`Network.to_tables
+        <groundinsight.Network.to_tables>`, which
+        :meth:`from_tables` and :func:`groundinsight.network_from_tables`
+        read back.
+
+        Parameters
+        ----------
+        directory : str
+            Target directory, created if missing; ``~`` and environment
+            variables are expanded. Existing files of the same names are
+            replaced.
+        csv_format : {"standard", "excel"}, optional
+            ``"excel"`` writes semicolons and decimal commas for an Excel
+            with German settings (:func:`groundinsight.io.write_tables`);
+            :meth:`from_tables` reads both.
+
+        Returns
+        -------
+        list of str
+            The files written.
+
+        Raises
+        ------
+        ProjectError
+            If a file cannot be written or the format is unknown.
+        """
+        directory = _expand_path(directory)
+        try:
+            with self._lock:
+                written = write_tables(self._network, directory, csv_format=csv_format)
+        except (OSError, ValueError) as exc:
+            raise ProjectError(f"cannot export to '{directory}': {exc}") from exc
+        return [str(path) for path in written]
+
+    def import_pandapower(
+        self,
+        path: str,
+        *,
+        voltage_level_kV: float,
+        rho: float,
+        bus_type: str,
+        branch_type: str,
+        **options: Any,
+    ) -> "ProjectSession":
+        """
+        A new, unsaved project from a pandapower network file.
+
+        :func:`groundinsight.from_pandapower` with
+        :class:`groundinsight.ImportDefaults` built from this session: its
+        frequencies and the named types of its catalogue.
+
+        Parameters
+        ----------
+        path : str
+            A pandapower JSON file (``pandapower.to_json``); ``~`` and
+            environment variables are expanded.
+        voltage_level_kV : float
+            The voltage level imported.
+        rho : float
+            Specific earth resistance of every element, in Ohm*m.
+        bus_type, branch_type : str
+            Catalogue types of the imported buses and lines.
+        **options
+            Keyword arguments of the new session's constructor.
+
+        Returns
+        -------
+        ProjectSession
+            A session without location.
+
+        Raises
+        ------
+        ProjectError
+            If pandapower is not installed, the file cannot be read, a type
+            is not in the catalogue, or the import fails.
+        """
+        path = _expand_path(path)
+        with self._lock:
+            catalogue = {"bus type": (self._bus_types, bus_type),
+                         "branch type": (self._branch_types, branch_type)}
+            for what, (types, name) in catalogue.items():
+                if name not in types:
+                    raise ProjectError(f"cannot import '{path}': {what} '{name}' is not in the catalogue")
+            defaults = gi.ImportDefaults(rho=rho, frequencies=list(self._network.frequencies),
+                                         default_bus_type=self._bus_types[bus_type],
+                                         default_branch_type=self._branch_types[branch_type])
+        try:
+            import pandapower
+
+            net = pandapower.from_json(path)
+            with collecting() as records:
+                network = gi.from_pandapower(net, defaults=defaults, voltage_level_kV=voltage_level_kV)
+            return type(self)(network, **options)._imported(records)
+        except ImportError as exc:
+            raise ProjectError(f"cannot import '{path}': pandapower is not installed "
+                               "(pip install 'groundinsight[pandapower]')") from exc
+        except (OSError, ValueError, KeyError) as exc:
+            raise ProjectError(f"cannot import '{path}': {rejection_reason(exc)}") from exc
 
     @classmethod
     def from_store(cls, store: ProjectStore, key: str, **options: Any) -> "ProjectSession":
@@ -563,11 +902,13 @@ class ProjectSession:
         """
         location = f"{store.scheme}:{key}"
         try:
-            network = store.load(key)
+            project = store.load_project(key)
         except (KeyError, OSError, ValueError, RuntimeError) as exc:
             raise ProjectError(f"cannot open '{location}': {rejection_reason(exc)}") from exc
         try:
-            return cls(network, store=store, key=key, **options)
+            return cls(project.network, store=store, key=key, diagram=project.diagram, views=project.views,
+                       bus_types=project.bus_types, branch_types=project.branch_types,
+                       criteria=project.criteria, **options)
         except ValueError as exc:
             raise ProjectError(f"cannot open '{location}': {rejection_reason(exc)}") from exc
 
@@ -642,6 +983,75 @@ class ProjectSession:
         return self._network
 
     @property
+    def diagram_model(self) -> gi.Diagram:
+        """
+        The session's diagram, for reading (notebooks, tests).
+
+        Front ends use :meth:`diagram`; every change goes through
+        :meth:`apply`.
+
+        Returns
+        -------
+        Diagram
+            The current diagram; commands replace it, they never edit it.
+        """
+        return self._diagram
+
+    @property
+    def views(self) -> List[Dict[str, Any]]:
+        """
+        The evaluation tabs of the project, as stored.
+
+        Returns
+        -------
+        list of dict
+            A copy of the views.
+        """
+        with self._lock:
+            return [dict(view) for view in self._views]
+
+    def criteria(self) -> CriteriaDTO:
+        """
+        The assessment criteria of the project (set with ``SetCriteria``).
+
+        Returns
+        -------
+        CriteriaDTO
+            The limits; every field empty where none is given.
+        """
+        with self._lock:
+            return CriteriaDTO.model_validate(self._criteria)
+
+    def assessment(self, fault: str) -> AssessmentDTO:
+        """
+        The stored result of ``fault`` held to the criteria, in percent.
+
+        Nothing is solved: the stored result is checked with the library's
+        touch-voltage and thermal checks (:mod:`groundinsight.api.assessment`).
+
+        Parameters
+        ----------
+        fault : str
+            A fault with a stored result (solve it first).
+
+        Returns
+        -------
+        AssessmentDTO
+            Utilisation per bus and branch, and notes on what could not be
+            assessed.
+
+        Raises
+        ------
+        ProjectError
+            If the fault has no stored result.
+        """
+        with self._lock:
+            try:
+                return assess(self._network, fault, CriteriaDTO.model_validate(self._criteria))
+            except ValueError as exc:
+                raise ProjectError(rejection_reason(exc)) from exc
+
+    @property
     def revision(self) -> int:
         """
         Identifier of the current input state (see the module docstring).
@@ -676,6 +1086,30 @@ class ProjectSession:
             The limits the session was opened with.
         """
         return self._limits
+
+    def _imported(self, records: List[gi.Diagnostic]) -> "ProjectSession":
+        """Keep what the importer reported; returns ``self``."""
+        self._import_diagnostics = [diagnostic_dto(d) for d in unique(records)]
+        return self
+
+    @property
+    def import_diagnostics(self) -> List[DiagnosticDTO]:
+        """
+        What the library reported while this project was imported.
+
+        An importer cannot always map every element: a pandapower
+        transformer, a bus-to-bus switch or an open line switch is skipped or
+        changed, and the library says so as a warning. A front end shows these
+        when it opens the new project; they belong to no command and no
+        result, so the session keeps them here.
+
+        Returns
+        -------
+        list of DiagnosticDTO
+            In the order raised, repetitions dropped; empty for a project that
+            was opened or created rather than imported.
+        """
+        return list(self._import_diagnostics)
 
     @property
     def location(self) -> Optional[str]:
@@ -764,7 +1198,8 @@ class ProjectSession:
         Parameters
         ----------
         path : str, optional
-            A project file. Without it, the session's file or store location.
+            A project file; ``~`` and environment variables are expanded.
+            Without it, the session's file or store location.
 
         Returns
         -------
@@ -784,14 +1219,17 @@ class ProjectSession:
                 raise ProjectError("the project has no location yet; pass a path")
             view = _without_results(self._network)
             if path is not None or self._store is None:
-                target = str(path) if path is not None else self._path
+                target = _expand_path(path) if path is not None else self._path
                 try:
-                    gi.save_network_to_json(view, target)
-                except (OSError, ValueError) as exc:
+                    gi.save_project(target, view, self._diagram, self._views,
+                                    bus_types=list(self._bus_types.values()),
+                                    branch_types=list(self._branch_types.values()),
+                                    criteria=self._criteria)
+                except (OSError, ValueError, TypeError) as exc:
                     raise ProjectError(f"cannot save '{target}': {rejection_reason(exc)}") from exc
                 self._path, self._store, self._key = target, None, None
             else:
-                self._save_to_store(self._store, self._key, view)
+                self._save_to_store(self._store, self._key, self._project(view))
             self._saved_revision = self._revision
             return self.location
 
@@ -818,16 +1256,23 @@ class ProjectSession:
         """
         with self._lock:
             self._require_open()
-            self._save_to_store(store, key, _without_results(self._network))
+            self._save_to_store(store, key, self._project(_without_results(self._network)))
             self._path, self._store, self._key = None, store, key
             self._saved_revision = self._revision
             return self.location
 
+    def _project(self, network: gi.Network) -> "gi.Project":
+        """The project to store: ``network`` with the session's diagram and views."""
+        return gi.Project(network=network, diagram=self._diagram, views=self._views,
+                          bus_types=list(self._bus_types.values()),
+                          branch_types=list(self._branch_types.values()),
+                          criteria=self._criteria)
+
     @staticmethod
-    def _save_to_store(store: ProjectStore, key: str, network: gi.Network) -> None:
+    def _save_to_store(store: ProjectStore, key: str, project: "gi.Project") -> None:
         """Write to a store, turning its failures into :class:`ProjectError`."""
         try:
-            store.save(key, network)
+            store.save_project(key, project)
         except (OSError, ValueError, RuntimeError) as exc:
             raise ProjectError(f"cannot save '{store.scheme}:{key}': {rejection_reason(exc)}") from exc
 
@@ -835,7 +1280,8 @@ class ProjectSession:
 
     def _context(self) -> CommandContext:
         """The objects commands act on."""
-        return CommandContext(self._network, self._bus_types, self._branch_types, self._limits)
+        return CommandContext(self._network, self._bus_types, self._branch_types, self._limits,
+                              diagram=self._diagram, views=self._views, criteria=self._criteria)
 
     def _require_open(self) -> None:
         """Refuse work on a closed session."""
@@ -883,8 +1329,10 @@ class ProjectSession:
         with self._lock:
             self._require_open()
             paths_before = self._network.paths
+            context = self._context()
             with collecting() as records:
-                command.apply(self._context())
+                command.apply(context)
+            self._diagram, self._views, self._criteria = context.diagram, context.views, context.criteria
             entry = _Entry(command, self._revision, next(self._revisions), paths_before)
             self._done.append(entry)
             self._undone.clear()
@@ -893,6 +1341,124 @@ class ProjectSession:
                 del self._done[: len(self._done) - limit]
             self._revision = entry.after
             return self._command_result(command, records)
+
+    def remove_elements(self, items: List[Tuple[str, str]], title: Optional[str] = None
+                        ) -> Optional[CommandResultDTO]:
+        """
+        Delete buses and branches with everything that refers to them, as one undo step.
+
+        Parameters
+        ----------
+        items : list of (kind, name)
+            ``("bus", name)`` and ``("branch", name)`` pairs.
+        title : str, optional
+            Title of the undo step; see :func:`~groundinsight.api.editing.removal`.
+
+        Returns
+        -------
+        CommandResultDTO or None
+            The result of the applied command; ``None`` if no item exists.
+
+        Raises
+        ------
+        CommandError
+            If the command is rejected; the session is unchanged.
+
+        Examples
+        --------
+        >>> from groundinsight.api import ProjectSession
+        >>> session = ProjectSession.from_example("minimal")
+        >>> _ = session.remove_elements([("bus", "bus2")])
+        >>> session.summary().n_buses, session.summary().n_branches
+        (2, 0)
+        """
+        command = removal(self, items, title)
+        return None if command is None else self.apply(command)
+
+    def duplicate_elements(self, items: List[Tuple[str, str]], at: Optional[Tuple[float, float]] = None,
+                           suffix: str = "copy", title: Optional[str] = None) -> List[Tuple[str, str]]:
+        """
+        Copy buses and branches, as one undo step.
+
+        Parameters
+        ----------
+        items : list of (kind, name)
+            ``("bus", name)`` and ``("branch", name)`` pairs.
+        at : tuple of float, optional
+            Where the centre of the copied buses goes, in diagram coordinates.
+        suffix : str
+            The word for "copy" in the names of the copies.
+        title : str, optional
+            Title of the undo step; see
+            :func:`~groundinsight.api.editing.duplication`.
+
+        Returns
+        -------
+        list of (kind, name)
+            The copies, buses first; empty if no item exists.
+
+        Raises
+        ------
+        CommandError
+            If the command is rejected; the session is unchanged.
+
+        Examples
+        --------
+        >>> from groundinsight.api import ProjectSession
+        >>> session = ProjectSession.from_example("minimal")
+        >>> session.duplicate_elements([("bus", "bus3")])
+        [('bus', 'bus3 copy')]
+        """
+        command, created = duplication(self, items, at, suffix, title)
+        if command is not None:
+            self.apply(command)
+        return created
+
+    def supply_areas(self) -> TableDTO:
+        """
+        The supply areas of the network (:func:`groundinsight.supply_areas`).
+
+        Returns
+        -------
+        TableDTO
+            One row per area: voltage level, feeding elements, branches, the
+            capacitive earth-fault current, the sum of the coil currents and
+            the detuning. A table cell is a scalar: the list columns
+            (``feeding_elements``, ``buses``, ``branches``) hold their names
+            as a JSON list in text.
+
+        Raises
+        ------
+        ValueError
+            If the neutral-point elements of one area name different nominal
+            frequencies.
+        """
+        with self._lock:
+            return table_dto("supply_areas", _lists_as_json(gi.supply_areas(self._network)))
+
+    def earth_current(self, fault: str) -> TableDTO:
+        """
+        The earth current of a fault by the buses its current returns to.
+
+        Parameters
+        ----------
+        fault : str
+            Name of the fault.
+
+        Returns
+        -------
+        TableDTO
+            The table of :func:`groundinsight.earth_current_contributions`;
+            the column ``sources`` holds the names as a JSON list in text.
+
+        Raises
+        ------
+        ValueError
+            If the fault does not exist, the network cannot be solved, or a
+            voltage source feeds the fault.
+        """
+        with self._lock:
+            return table_dto("earth_current", _lists_as_json(gi.earth_current_contributions(self._network, fault)))
 
     def undo(self) -> Optional[CommandResultDTO]:
         """
@@ -909,9 +1475,10 @@ class ProjectSession:
             if not self._done:
                 return None
             entry = self._done[-1]
+            context = self._context()
             try:
                 with collecting() as records:
-                    entry.command.revert(self._context())
+                    entry.command.revert(context)
                     if self._network.paths is not entry.paths:
                         self._network.paths = entry.paths
             except Exception:
@@ -920,6 +1487,7 @@ class ProjectSession:
                 # exception reaches the caller.
                 logger.debug("undo of '%s' failed", entry.command.label, exc_info=True)
                 raise
+            self._diagram, self._views, self._criteria = context.diagram, context.views, context.criteria
             self._done.pop()
             self._undone.append(entry)
             self._revision = entry.before
@@ -941,8 +1509,10 @@ class ProjectSession:
                 return None
             entry = self._undone.pop()
             entry.paths = self._network.paths
+            context = self._context()
             with collecting() as records:
-                entry.command.apply(self._context())
+                entry.command.apply(context)
+            self._diagram, self._views, self._criteria = context.diagram, context.views, context.criteria
             self._done.append(entry)
             self._revision = entry.after
             return self._command_result(entry.command, records)
@@ -986,7 +1556,7 @@ class ProjectSession:
 
     def tables(self) -> NetworkTablesDTO:
         """
-        The network's input as the ten tables of ``Network.to_tables``.
+        The network's input as the twelve tables of ``Network.to_tables``.
 
         Returns
         -------
@@ -1024,6 +1594,106 @@ class ProjectSession:
             If ``name`` is not a table.
         """
         return self.tables().tables[name]
+
+    def diagram(self) -> DiagramDTO:
+        """
+        The diagram as a front end draws it.
+
+        Returns
+        -------
+        DiagramDTO
+            Every bus and branch with its place; one added without a place
+            (an ``AddBus`` from the table view) at the position of the
+            automatic layout, marked ``placed=False``.
+        """
+        with self._lock:
+            return diagram_dto(self._network, self._diagram, revision=self._revision)
+
+    def view_table(self, block: Any) -> TableDTO:
+        """
+        The numbers of one block of an evaluation tab.
+
+        Parameters
+        ----------
+        block : ViewBlockDTO or dict
+            The block.
+
+        Returns
+        -------
+        TableDTO
+            Columns ``element`` and ``value``: the block's quantity of each
+            chosen element (all when none is chosen) in the stored result of
+            its fault (or of the first fault with one), at its frequency or
+            the RMS row. Empty without a stored result.
+
+        Raises
+        ------
+        ValueError
+            If the quantity is no column of the block's result table.
+        """
+        block = ViewBlockDTO.model_validate(block)
+        with self._lock:
+            faults = [block.fault] if block.fault else list(self._network.results)
+            fault = next((f for f in faults if f in self._network.results), None)
+            result = self.result(fault) if fault is not None else None
+            return view_table_dto(result, block)
+
+    def characteristic(self, kind: str, name: str) -> Optional[CharacteristicDTO]:
+        """
+        The earthing characteristic of a bus or a bus type.
+
+        Parameters
+        ----------
+        kind : {"bus", "bus_type"}
+            Whether ``name`` is a bus or a catalogue bus type.
+        name : str
+            The bus or bus type.
+
+        Returns
+        -------
+        CharacteristicDTO or None
+            For a bus the one it uses (its own, else its type's), with where
+            it hangs; ``None`` without one.
+
+        Raises
+        ------
+        ValueError
+            If there is no such bus or type.
+        """
+        with self._lock:
+            return characteristic_dto(self._network, kind, name, self._bus_types)
+
+    def type_definition(self, kind: str, name: str) -> Dict[str, Any]:
+        """
+        The fields of a catalogue type, as ``AddBusType``/``AddBranchType`` take them.
+
+        A front end fills its type dialog from it, and copies a type by
+        adding the definition under another name.
+
+        Parameters
+        ----------
+        kind : {"bus", "branch"}
+            The catalogue.
+        name : str
+            The type.
+
+        Returns
+        -------
+        dict
+            JSON-ready fields of the type (its characteristic included).
+
+        Raises
+        ------
+        ValueError
+            If the catalogue has no such type, or ``kind`` is unknown.
+        """
+        with self._lock:
+            catalogues = {"bus": self._bus_types, "branch": self._branch_types}
+            if kind not in catalogues:
+                raise ValueError(f"unknown type kind {kind!r}; expected 'bus' or 'branch'")
+            if name not in catalogues[kind]:
+                raise ValueError(f"there is no {kind} type '{name}'")
+            return json.loads(catalogues[kind][name].model_dump_json())
 
     def check(self, fault: Optional[str] = None) -> CheckReportDTO:
         """

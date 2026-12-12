@@ -90,9 +90,6 @@ from tests._warning_policy import acknowledge
 #: A purely reactive impedance meets the 0 Hz bin on purpose.
 DC_REACTANCE = acknowledge("DC_LIMIT")
 
-#: An ideal electrode at the fault leaves no earth-return group, which is the
-#: case under test.
-NO_EARTH_GROUP = acknowledge("EARTH_GROUP_UNDEFINED")
 
 
 # ---------------------------------------------------------------------------
@@ -308,7 +305,6 @@ def test_the_sequence_towards_zero_converges_to_the_ideal_electrode():
     assert errors[6] / errors[3] == pytest.approx(1e-3, rel=0.1)
 
 
-@NO_EARTH_GROUP
 def test_the_answer_at_zero_used_to_be_the_answer_at_infinity():
     """Why the endpoint had to be rejected rather than kept.
 
@@ -562,8 +558,9 @@ def test_a_network_restored_from_json_is_validated(tmp_path):
     gi.save_network_to_json(net, str(path))
 
     raw = json.loads(path.read_text(encoding="utf-8"))
-    for key in raw["buses"]["B"]["impedance"]:
-        raw["buses"]["B"]["impedance"][key] = {"real": 0.0, "imag": 0.0}
+    buses = raw["network"]["buses"]  # project-file schema version 2
+    for key in buses["B"]["impedance"]:
+        buses["B"]["impedance"][key] = {"real": 0.0, "imag": 0.0}
     path.write_text(json.dumps(raw), encoding="utf-8")
 
     restored = gi.load_network_from_json(str(path))

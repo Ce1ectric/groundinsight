@@ -159,6 +159,12 @@ jobs:
       - name: Install the library and the GUI from the checkout
         run: python -m pip install ./ "./gui[test]"
 
+      # The canvas tests drive Chromium with the mouse (tests/test_browser.py).
+      # Reference screenshots exist for macOS only; on Linux the screenshots
+      # are taken but not compared (font rendering differs).
+      - name: Install Chromium for the browser tests
+        run: python -m playwright install --with-deps chromium
+
       - name: Run the GUI tests
         working-directory: gui
         run: python -m pytest
@@ -211,3 +217,18 @@ jobs:
       # it (DOC4).
       - name: Check that every public name is rendered
         run: poetry run python scripts/check_api_inventory.py site/objects.inv
+
+      # A formula MathJax cannot parse, or TeX it never sees, builds without a
+      # warning. Chromium opens every page of the built site and fails on
+      # MathJax error nodes and on TeX source left visible outside code
+      # (tests/test_docs_math_gate.py). GI_DOCS_GATE=1 turns a missing site
+      # or browser into a failure instead of a skip.
+      - name: Install Chromium for the formula gate
+        run: |
+          poetry run pip install "playwright>=1.55,<2"
+          poetry run python -m playwright install --with-deps chromium
+
+      - name: Check that every formula of the site is typeset
+        env:
+          GI_DOCS_GATE: "1"
+        run: poetry run pytest -p no:randomly tests/test_docs_math_gate.py

@@ -46,6 +46,7 @@ import numpy as np
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Field,
     PrivateAttr,
     ValidationInfo,
     computed_field,
@@ -54,7 +55,8 @@ from pydantic import (
     model_validator,
 )
 from typing import (
-    TYPE_CHECKING, Any, ClassVar, Dict, FrozenSet, List, Literal, Optional, Tuple, Union,
+    TYPE_CHECKING, Annotated, Any, ClassVar, Dict, FrozenSet, Iterable, List, Literal, Optional, Tuple,
+    Union,
 )
 from groundinsight.diagnostics import (
     Diagnostic,
@@ -62,6 +64,7 @@ from groundinsight.diagnostics import (
     InputWarning,
     emit,
 )
+from groundinsight.models.characteristic import CharacteristicValues, EarthingCharacteristic
 from groundinsight.utils.compat import renamed_parameters
 from groundinsight.utils.validations import (
     BRANCH_FORMULA_SYMBOLS,
@@ -212,6 +215,8 @@ RES_BUSES_SCHEMA: Dict[str, Any] = {
     "I_bus_degree": pl.Float64,
     "I_inj_A": pl.Float64,
     "I_inj_degree": pl.Float64,
+    "U_vT_V": pl.Float64,
+    "U_transfer_V": pl.Float64,
 }
 
 #: Column layout of :meth:`Network.res_branches`, in output order.
@@ -232,7 +237,6 @@ RES_ALL_IMPEDANCES_SCHEMA: Dict[str, Any] = {
     "grounding_impedance_Ohm": pl.Float64,
     "grounding_impedance_deg": pl.Float64,
     "reduction_factor": pl.Float64,
-    "reduction_factor_current": pl.Float64,
 }
 
 
@@ -247,13 +251,16 @@ RES_FAULT_SCHEMA: Dict[str, Any] = {
     "EPR_fault_degree": pl.Float64,
     "EPR_max_V": pl.Float64,
     "EPR_max_bus": pl.Utf8,
-    "r_epr": pl.Float64,
-    "r_current": pl.Float64,
+    "r": pl.Float64,
     "I_E_A": pl.Float64,
     "U_E_V": pl.Float64,
     "Z_E_Ohm": pl.Float64,
     "Z_E_degree": pl.Float64,
     "n_diagnostics": pl.Int64,
+    "U_vT_max_V": pl.Float64,
+    "U_vT_max_bus": pl.Utf8,
+    "U_transfer_max_V": pl.Float64,
+    "U_transfer_max_bus": pl.Utf8,
 }
 """Column layout of :meth:`Network.res_fault`, in output order.
 
@@ -262,11 +269,25 @@ frequency plus one RMS row (``is_rms`` true, ``frequency_Hz`` null). Pinned
 for the same reason as the other result tables, and because a GUI or a report
 template binds to the names: ``I_F`` the fault current, ``EPR_fault`` the
 earth potential rise at the fault bus, ``EPR_max`` the largest one in the
-network and its bus, ``r_epr`` and ``r_current`` the EPR-based and the
-current-based reduction factor, ``I_E`` the earth-return current, ``U_E`` and
+network and its bus, ``r`` the reduction factor, ``I_E`` the earth
+current, ``U_E`` and
 ``Z_E`` the earthing voltage and impedance of EN 50522, ``n_diagnostics`` the
-number of records in ``Result.diagnostics``.
+number of records in ``Result.diagnostics``, ``U_vT_max`` and
+``U_transfer_max`` the largest prospective touch voltage and transferred
+potential over the buses with an earthing characteristic, and their buses
+(null when no bus has one).
+
+:data:`RES_FAULT_SCHEMA_VERSION` 2 appended the four touch-voltage columns
+and replaced the two reduction factors ``r_epr`` and ``r_current`` of
+version 1 by the one ``r``; a consumer that selects columns by name -- the
+only supported way -- reads every other column of version 1 unchanged.
 """
+
+RES_FAULT_SCHEMA_VERSION: int = 2
+"""Version of :data:`RES_FAULT_SCHEMA`; raised when a column is added,
+removed or changes its meaning. 1: the columns up to ``n_diagnostics``;
+2: the touch-voltage columns ``U_vT_max_V`` to ``U_transfer_max_bus``, and
+``r`` in place of ``r_epr`` and ``r_current``."""
 
 def _magnitude_angle(
     value: Optional["ComplexNumber"], magnitude_key: str, angle_key: str
@@ -551,6 +572,23 @@ def _fault_key_figures(network: "Network", fault: str, result: "Result") -> pl.D
         value = getattr(factor, field).get(float(frequency))
         return None if value is None else float(value)
 
+    def largest(field: str, frequency: Optional[float]) -> Tuple[Optional[str], Optional[float]]:
+        if frequency is None:
+            return _largest_epr([(bus.name, getattr(bus, field)) for bus in buses], fault_bus)
+        return _largest_epr(
+            [(bus.name, getattr(bus, field + "_freq").get(frequency)) for bus in buses], fault_bus
+        )
+
+    def touch_columns(frequency: Optional[float]) -> Dict[str, Any]:
+        touch_bus, touch = largest("u_touch", frequency)
+        transfer_bus, transfer = largest("u_transfer", frequency)
+        return {
+            "U_vT_max_V": touch,
+            "U_vT_max_bus": touch_bus,
+            "U_transfer_max_V": transfer,
+            "U_transfer_max_bus": transfer_bus,
+        }
+
     rows: List[Dict[str, Any]] = []
     fault_currents: List[Optional[complex]] = []
     earth_currents: List[Optional[complex]] = []
@@ -585,13 +623,13 @@ def _fault_key_figures(network: "Network", fault: str, result: "Result") -> pl.D
                 **_magnitude_angle(u_fault, "EPR_fault_V", "EPR_fault_degree"),
                 "EPR_max_V": top,
                 "EPR_max_bus": top_bus,
-                "r_epr": ratio("value", frequency),
-                "r_current": ratio("value_current", frequency),
+                "r": ratio("value", frequency),
                 "I_E_A": None if i_earth is None else abs(i_earth),
                 "U_E_V": None if u_earthing is None else abs(u_earthing),
                 **_magnitude_angle(from_factor("z_earthing", frequency), "Z_E_Ohm",
                                    "Z_E_degree"),
                 "n_diagnostics": n_diagnostics,
+                **touch_columns(frequency),
             }
         )
     # The RMS row: the stored RMS EPR per bus, root sums of squares otherwise;
@@ -609,13 +647,13 @@ def _fault_key_figures(network: "Network", fault: str, result: "Result") -> pl.D
             "EPR_fault_degree": None,
             "EPR_max_V": top_rms,
             "EPR_max_bus": top_rms_bus,
-            "r_epr": None,
-            "r_current": None,
+            "r": None,
             "I_E_A": _root_sum_of_squares(earth_currents),
             "U_E_V": _root_sum_of_squares(earthing_voltages),
             "Z_E_Ohm": None,
             "Z_E_degree": None,
             "n_diagnostics": n_diagnostics,
+            **touch_columns(None),
         }
     )
     return pl.DataFrame(rows, schema=RES_FAULT_SCHEMA)
@@ -853,6 +891,9 @@ class _NetworkElement(ValidatedAssignmentModel):
                 "by that name). Remove it and add a renamed copy instead."
             )
 
+    def _check_ends(self, changed: Iterable[str] = ("from_bus", "to_bus")) -> None:
+        """Refuse bus references that contradict each other; :class:`Branch` overrides it."""
+
     def _after_field_assignment(self, name: str) -> None:
         """
         Keep an element that belongs to a network consistent with it.
@@ -865,9 +906,9 @@ class _NetworkElement(ValidatedAssignmentModel):
         Raises
         ------
         ValueError
-            If a bus reference names a bus the network does not have, or if
-            the impedances cannot be derived from the new input. The field is
-            then rolled back by :meth:`ValidatedAssignmentModel.__setattr__`.
+            If a bus reference names a bus the network does not have, if a
+            branch would join a bus to itself, or if the impedances cannot be
+            derived from the new input. The field is then rolled back by :meth:`ValidatedAssignmentModel.__setattr__`.
         """
         if name not in self._BUS_REFERENCES and name not in self._DERIVATION_INPUTS:
             return
@@ -881,6 +922,7 @@ class _NetworkElement(ValidatedAssignmentModel):
                     f"{self._KIND.capitalize()} '{self.name}': {name} '{bus}' is "
                     f"not a bus of network '{network.name}'."
                 )
+            self._check_ends()
         if name in self._DERIVATION_INPUTS:
             self.calculate_impedance(network.frequencies)
 
@@ -1189,6 +1231,25 @@ class _ReadOnlyType(BaseModel):
         super().__setattr__(name, value)
 
 
+def _frequency_dict(frequencies: List[float], values: np.ndarray) -> Dict[float, float]:
+    """
+    Key an array of real values by frequency.
+
+    Parameters
+    ----------
+    frequencies : List[float]
+        The frequencies, one per value.
+    values : numpy.ndarray
+        The values.
+
+    Returns
+    -------
+    Dict[float, float]
+        ``{frequency: value}``.
+    """
+    return dict(zip((float(f) for f in frequencies), values.tolist(), strict=True))
+
+
 def _check_type_symbols(
     element_type: BaseModel, kind: str, allowed: Tuple[str, ...], element: str
 ) -> None:
@@ -1253,6 +1314,30 @@ def _formula_context(kind: str, info: ValidationInfo) -> str:
 
 
 # user interface
+def _positive_voltage_level(value: Optional[float]) -> Optional[float]:
+    """
+    A voltage level in kV, or ``None``.
+
+    Parameters
+    ----------
+    value : float, optional
+        The value to check.
+
+    Returns
+    -------
+    float or None
+        ``value`` unchanged.
+
+    Raises
+    ------
+    ValueError
+        If ``value`` is given and not a finite, strictly positive number.
+    """
+    if value is not None and not (math.isfinite(value) and value > 0):
+        raise ValueError(f"voltage_level must be a positive voltage in kV, got {value!r}.")
+    return value
+
+
 class BusType(_ReadOnlyType):
     """
     Represents the type of a bus, including its default impedance formula.
@@ -1334,6 +1419,13 @@ class BusType(_ReadOnlyType):
         Share of the dissipated current a single electrode carries, in
         ``(0, 1]``. Use ``1/N`` for ``N`` equal parallel electrodes at
         the same bus.
+    characteristic : EarthingCharacteristic, optional
+        Tabulated earthing impedance and touch factors shared by every bus
+        of this type (e.g. one station design computed with groundfield).
+        A bus's own :attr:`Bus.characteristic` takes precedence. With
+        ``impedance_source="table"`` the bus impedance comes from the table
+        instead of ``impedance_formula``; see
+        :class:`~groundinsight.EarthingCharacteristic`.
 
     Notes
     -----
@@ -1386,6 +1478,7 @@ class BusType(_ReadOnlyType):
     electrode_theta_initial_C: float = 20.0
     electrode_theta_final_C: Optional[float] = None
     electrode_current_split: float = 1.0
+    characteristic: Optional[EarthingCharacteristic] = None
 
     @field_validator("impedance_formula")
     def validate_impedance_formula(cls, value, info: ValidationInfo):
@@ -1470,6 +1563,15 @@ class Bus(_NetworkElement):
     C : dict of float to float, optional
         Evaluated lumped capacitance to remote earth per frequency in
         Farad. Populated only if ``type.C_formula`` is set.
+    characteristic : EarthingCharacteristic, optional
+        The earthing characteristic of this very bus, overriding the one of
+        its type (:meth:`resolved_characteristic`).
+    k_touch : dict of float to float, optional
+        Touch factor ``U_vT / U_E`` per frequency, evaluated from the
+        resolved characteristic at ``specific_earth_resistance``; ``None``
+        when no characteristic tabulates it. Derived, like ``impedance``.
+    k_transfer : dict of float to float, optional
+        Transfer factor ``U_transfer / U_E`` per frequency; as ``k_touch``.
 
     Examples
     --------
@@ -1490,7 +1592,7 @@ class Bus(_NetworkElement):
     _COLLECTION: ClassVar[str] = "buses"
     _KIND: ClassVar[str] = "bus"
     _DERIVATION_INPUTS: ClassVar[FrozenSet[str]] = frozenset(
-        {"type", "specific_earth_resistance"}
+        {"type", "specific_earth_resistance", "characteristic"}
     )
 
     name: str
@@ -1502,10 +1604,16 @@ class Bus(_NetworkElement):
     R: Optional[Dict[float, float]] = None
     L: Optional[Dict[float, float]] = None
     C: Optional[Dict[float, float]] = None
+    characteristic: Optional[EarthingCharacteristic] = None
+    k_touch: Optional[Dict[float, float]] = None
+    k_transfer: Optional[Dict[float, float]] = None
 
     #: Fields that :meth:`calculate_impedance` computes from ``type``,
-    #: ``specific_earth_resistance`` and the network frequencies.
-    DERIVED_FIELDS: ClassVar[Tuple[str, ...]] = ("impedance", "R", "L", "C")
+    #: ``specific_earth_resistance``, ``characteristic`` and the network
+    #: frequencies.
+    DERIVED_FIELDS: ClassVar[Tuple[str, ...]] = (
+        "impedance", "R", "L", "C", "k_touch", "k_transfer"
+    )
     _DERIVED_TABLES: ClassVar[FrozenSet[str]] = frozenset({"impedance"})
 
     def calculate_impedance(self, frequencies: List[float]):
@@ -1562,10 +1670,7 @@ class Bus(_NetworkElement):
         params = self._params()
         _check_type_symbols(self.type, "BusType", BUS_FORMULA_SYMBOLS, f"bus {self.name!r}")
 
-        # Mandatory frequency-domain impedance.
-        values = compute_impedance_array(
-            self.type.impedance_formula, frequencies, params
-        )
+        values, formula, origin, table = self._grounding_impedance(frequencies, params)
         freqs_arr = np.asarray(frequencies, dtype=float)
         # The grounding impedance is inverted into a diagonal admittance, so a
         # value that cannot become an admittance has to be rejected here rather
@@ -1575,11 +1680,14 @@ class Bus(_NetworkElement):
         check_passive_impedance_array(
             values,
             freqs_arr,
-            element=f"bus '{self.name}' (grounding impedance)",
-            formula_str=self.type.impedance_formula,
+            element=f"bus '{self.name}' ({origin})",
+            formula_str=formula,
             params=params,
         )
         derived: Dict[str, Any] = {"impedance": impedance_table(freqs_arr, values)}
+        for field in ("k_touch", "k_transfer"):
+            factors = None if table is None else getattr(table, field)
+            derived[field] = None if factors is None else _frequency_dict(frequencies, factors)
 
         # Optional lumped RLC -- None when the type declares no formula.
         for field, formula in (
@@ -1596,6 +1704,42 @@ class Bus(_NetworkElement):
             )
         return derived
 
+    def _grounding_impedance(
+        self, frequencies: List[float], params: Dict[str, float]
+    ) -> Tuple[np.ndarray, Optional[str], str, Optional[CharacteristicValues]]:
+        """
+        Evaluate the grounding impedance from the source that applies.
+
+        The table of the resolved earthing characteristic, its formula, or
+        -- without a characteristic, the path of every network before
+        characteristics existed -- the type's formula.
+
+        Parameters
+        ----------
+        frequencies : List[float]
+            Frequencies at which to evaluate.
+        params : Dict[str, float]
+            The formula parameters (``rho``).
+
+        Returns
+        -------
+        tuple
+            ``(values, formula, origin, table)``: the complex impedances, the
+            formula they came from (``None`` for the table), a description
+            of the source for error messages, and the characteristic
+            evaluated at this bus's ``rho`` (``None`` without one).
+        """
+        characteristic = self.resolved_characteristic()
+        if characteristic is None:
+            formula = self.type.impedance_formula
+            return compute_impedance_array(formula, frequencies, params), formula, "grounding impedance", None
+        table = characteristic.evaluate(self.specific_earth_resistance, frequencies)
+        if characteristic.impedance_source == "table":
+            return (table.impedance, None,
+                    "grounding impedance from its earthing characteristic table", table)
+        formula = characteristic.impedance_formula or self.type.impedance_formula
+        return compute_impedance_array(formula, frequencies, params), formula, "grounding impedance", table
+
     def _apply_derived(self, derived: Dict[str, Any]) -> None:
         """
         Write values computed by :meth:`_derive`.
@@ -1606,6 +1750,29 @@ class Bus(_NetworkElement):
             Field name to value, as returned by :meth:`_derive`.
         """
         self._store_derived(derived)
+
+    def resolved_characteristic(self) -> Optional[EarthingCharacteristic]:
+        """
+        The earthing characteristic that applies to this bus.
+
+        Returns
+        -------
+        EarthingCharacteristic or None
+            The bus's own characteristic, else its type's, else ``None``
+            (the bus then uses ``type.impedance_formula`` alone).
+
+        Examples
+        --------
+        >>> import groundinsight as gi
+        >>> station = gi.BusType(name="s", system_type="Substation",
+        ...                      voltage_level=20.0, impedance_formula="rho / 100")
+        >>> net = gi.create_network(name="n", frequencies=[50.0])
+        >>> gi.create_bus(name="B1", type=station, network=net).resolved_characteristic() is None
+        True
+        """
+        if self.characteristic is not None:
+            return self.characteristic
+        return self.type.characteristic
 
     def _params(self) -> Dict[str, float]:
         """Formula parameters of this bus: the specific earth resistance ``rho``."""
@@ -1703,6 +1870,21 @@ class BranchType(_ReadOnlyType):
         Maximum permissible conductor temperature in °C. Defaults to the
         material value in
         :data:`groundinsight.analysis.thermal.IEC60949_MATERIALS`.
+    c_shield_nf_per_km : float, optional
+        Capacitance of one phase conductor to the **earthing conductor of the
+        branch** (cable screen, earth wire) in nF/km. For a cable with a
+        radial field this is the operating capacitance of the data sheet. In
+        an earth fault of a network with a neutral-point element its charging
+        current leaves the earthing network at the two ends of the branch.
+    c_earth_nf_per_km : float, optional
+        Capacitance of one phase conductor to **earth** in nF/km (an overhead
+        line). Its charging current comes out of the soil along the line: in
+        the node model from remote earth, not from a station.
+    voltage_level : float, optional
+        Nominal voltage in kV of the system whose phase conductors the branch
+        carries. With it, a fault of one voltage level sees the branches of
+        the other levels as earthing conductors only; ``None`` belongs to
+        every level. See :func:`groundinsight.supply_areas`.
 
     Notes
     -----
@@ -1746,6 +1928,21 @@ class BranchType(_ReadOnlyType):
     cross_section_mm2: Optional[float] = None
     theta_initial_C: float = 20.0
     theta_final_C: Optional[float] = None
+    c_shield_nf_per_km: Optional[float] = None
+    c_earth_nf_per_km: Optional[float] = None
+    voltage_level: Optional[float] = None
+
+    @field_validator("c_shield_nf_per_km", "c_earth_nf_per_km")
+    def _validate_capacitance(cls, value, info: ValidationInfo):
+        """Reject a negative or non-finite capacitance."""
+        if value is not None and not (math.isfinite(value) and value >= 0):
+            raise ValueError(f"{info.field_name} must be finite and not negative, got {value!r}.")
+        return value
+
+    @field_validator("voltage_level")
+    def _validate_voltage_level(cls, value):
+        """Reject a voltage level that is not a positive number."""
+        return _positive_voltage_level(value)
 
     @field_validator("self_impedance_formula", "mutual_impedance_formula")
     def validate_impedance_formula(cls, value, info: ValidationInfo):
@@ -1893,6 +2090,35 @@ class Branch(_NetworkElement):
     _DERIVED_TABLES: ClassVar[FrozenSet[str]] = frozenset(
         {"self_impedance", "mutual_impedance", "phase_impedance"}
     )
+
+    def _check_ends(self, changed: Iterable[str] = ("from_bus", "to_bus")) -> None:
+        """
+        Refuse a branch from a bus to itself.
+
+        Such a branch carries nothing and changes no result: it is a slip of
+        the input. It is refused where a branch enters a network or one of
+        its ends is changed, not when a stored network is read:
+        :func:`groundinsight.check_network` reports it there
+        (``BRANCH_SELF_LOOP``).
+
+        Parameters
+        ----------
+        changed : iterable of str, optional
+            The fields that change. Without one of the ends among them
+            nothing is refused, so the other values of a stored branch can
+            still be edited.
+
+        Raises
+        ------
+        ValueError
+            If ``from_bus`` and ``to_bus`` are the same bus.
+        """
+        if self.from_bus == self.to_bus and not {"from_bus", "to_bus"}.isdisjoint(changed):
+            raise ValueError(
+                f"Branch '{self.name}' would join bus '{self.from_bus}' to itself. "
+                "from_bus and to_bus have to be two buses; to move both ends, "
+                "change them together with Network.update_branch(name, from_bus=..., to_bus=...)."
+            )
 
     def calculate_impedance(self, frequencies: List[float]):
         """
@@ -2217,6 +2443,10 @@ class Fault(_NetworkElement):
         situation for grounding studies. Values below ``1.0`` apply when
         the fault is near a generator and the AC component decays during
         ``T_k``.
+    voltage_level : float, optional
+        Voltage level in kV of the system the fault is in. Needed only where
+        the fault bus carries several levels that are fed (a substation, a
+        distribution substation); see :func:`groundinsight.supply_areas`.
 
     Notes
     -----
@@ -2252,7 +2482,13 @@ class Fault(_NetworkElement):
     scalings: Dict[float, float] = {}  # Scaling factors for sources
     t_k_s: Optional[float] = None  # IEC 60909-0 short-circuit duration T_k [s]
     n_factor: float = 1.0  # IEC 60909-0 AC heat factor n
+    voltage_level: Optional[float] = None  # kV, the system the fault is in
     _active: bool = PrivateAttr(default=False)
+
+    @field_validator("voltage_level")
+    def _validate_voltage_level(cls, value):
+        """Reject a voltage level that is not a positive number."""
+        return _positive_voltage_level(value)
 
     @field_validator("t_k_s")
     @classmethod
@@ -2476,6 +2712,12 @@ class Source(_NetworkElement):
         over ``r_to_x`` when both are set, which lets a topology-aware
         value (e.g. pandapower's method C) override the closed-form
         ``1.02 + 0.98 * exp(-3 * R/X)``. Physically bounded to ``(1, 2]``.
+    voltage_level : float, optional
+        Nominal voltage in kV of the system the source feeds. With it the
+        source feeds only faults of that level, over the branches of that
+        level; ``None`` feeds every fault it reaches. A source carries a
+        prescribed current: the capacitances of its system are not charged
+        (see :class:`IsolatedNeutral` for the elements that do).
 
     Notes
     -----
@@ -2494,9 +2736,9 @@ class Source(_NetworkElement):
     the RMS columns of the results correct: the total RMS of a quantity
     with several frequency components is
 
-    .. math::
-
-        X_{\mathrm{RMS}} = \sqrt{\sum_f |X(f)|^2}
+    $$
+    X_{\mathrm{RMS}} = \sqrt{\sum_f |X(f)|^2}
+    $$
 
     with the 0 Hz term entering as ``|X_dc|`` -- a DC component
     contributes its own magnitude, not ``|X_dc|/sqrt(2)``. Peak-valued
@@ -2539,6 +2781,12 @@ class Source(_NetworkElement):
     i_k_a: Optional[float] = None  # initial symmetrical SC current I_k'' [A]
     r_to_x: Optional[float] = None  # R/X of the short-circuit loop [-]
     kappa: Optional[float] = None  # IEC 60909-0 peak factor [-]
+    voltage_level: Optional[float] = None  # kV, the system the source feeds
+
+    @field_validator("voltage_level")
+    def _validate_voltage_level(cls, value):
+        """Reject a voltage level that is not a positive number."""
+        return _positive_voltage_level(value)
 
     @field_validator("i_k_a")
     @classmethod
@@ -2646,6 +2894,328 @@ class Source(_NetworkElement):
         return f"Source(name={self.name}, bus={self.bus}, type={self.source_type})"
 
 
+class _Neutral(_NetworkElement):
+    r"""
+    Base of the neutral-point elements.
+
+    :class:`IsolatedNeutral`, :class:`ResonantNeutral` and
+    :class:`LowImpedanceNeutral` share it. A neutral-point element stands at the bus where the neutral of a system
+    is treated and gives that system its voltage. In an earth fault of the
+    system the phase-to-earth capacitances of its branches are charged
+    (``BranchType.c_shield_nf_per_km``, ``c_earth_nf_per_km``), and the
+    element adds what flows through the neutral. All of it is a superposition
+    of current sources in the sense of :class:`Source` -- a current taken
+    from the earthing network at a bus, carried by the phase conductors to
+    the fault and put back there -- so the capacitive part is the same for
+    every neutral treatment; only the current at the bus of the element
+    differs.
+
+    Phasors refer to the voltage that drives the fault: a capacitive current
+    is ``+j`` times its magnitude, a coil current ``-j`` times, a current in
+    phase with the voltage is real.
+
+    Attributes
+    ----------
+    name : str
+        The name of the element.
+    description : str, optional
+        A brief description.
+    bus : str
+        The bus at which the neutral of the system is treated.
+    voltage_level : float
+        Nominal line-to-line voltage of the system in kV.
+    nominal_frequency : float
+        The frequency of the system in Hz, default 50.
+    remaining_capacitive_current : float
+        Capacitive earth-fault current in A of the part of the system that
+        is not modelled; taken at ``bus``.
+    harmonic_currents : dict of float to ComplexNumber
+        Current spectrum in A at frequencies other than the nominal one,
+        default none. The classes say where it flows.
+    active : bool
+        ``False`` takes the element out of every solve.
+    """
+
+    model_config = ConfigDict(ser_json_inf_nan="constants", validate_assignment=True)
+
+    _COLLECTION: ClassVar[str] = "neutrals"
+    _KIND: ClassVar[str] = "neutral"
+    _BUS_REFERENCES: ClassVar[Tuple[str, ...]] = ("bus",)
+
+    name: str
+    description: Optional[str] = None
+    bus: str
+    voltage_level: float  # kV, nominal voltage of the system
+    nominal_frequency: float = 50.0  # Hz
+    remaining_capacitive_current: float = 0.0  # A at the nominal frequency
+    harmonic_currents: Dict[float, ComplexNumber] = {}  # {frequency: A}
+    active: bool = True
+
+    @field_validator("voltage_level")
+    def _validate_voltage_level(cls, value):
+        """Reject a voltage level that is not a positive number."""
+        return _positive_voltage_level(value)
+
+    @field_validator("nominal_frequency")
+    def _validate_nominal_frequency(cls, value):
+        """Reject a nominal frequency that is not a positive number."""
+        if not (math.isfinite(value) and value > 0):
+            raise ValueError(f"nominal_frequency must be a positive frequency in Hz, got {value!r}.")
+        return value
+
+    @field_validator("remaining_capacitive_current")
+    def _validate_remaining_current(cls, value):
+        """Reject a negative or non-finite magnitude."""
+        return _magnitude("remaining_capacitive_current", value)
+
+    @field_validator("harmonic_currents", mode="before")
+    def _coerce_harmonic_keys(cls, value):
+        """Take ``None`` as no harmonics and the keys as frequencies in Hz."""
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            return value
+        coerced: Dict[float, Any] = {}
+        for key, current in value.items():
+            try:
+                frequency = float(key)
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"harmonic_currents: key {key!r} is not a frequency in Hz.") from error
+            if not (math.isfinite(frequency) and frequency >= 0):
+                raise ValueError(f"harmonic_currents: {frequency!r} Hz is not a frequency.")
+            if frequency in coerced:
+                raise ValueError(f"harmonic_currents: the frequency {frequency} Hz is given twice.")
+            coerced[frequency] = current
+        return coerced
+
+    @model_validator(mode="after")
+    def _fundamental_is_not_a_harmonic(self):
+        """
+        Refuse an entry of ``harmonic_currents`` at the nominal frequency.
+
+        Returns
+        -------
+        _Neutral
+            The validated element.
+
+        Raises
+        ------
+        ValueError
+            If ``harmonic_currents`` has a key at ``nominal_frequency``: the
+            current there follows from the capacitances and the element's
+            own fields.
+        """
+        if self.nominal_frequency in self.harmonic_currents:
+            raise ValueError(
+                f"{type(self).__name__} '{self.name}': harmonic_currents has a value at the "
+                f"nominal frequency {self.nominal_frequency:g} Hz. The current there follows "
+                "from the capacitances of the branches and the fields of the element; "
+                "harmonic_currents takes the other frequencies."
+            )
+        return self
+
+    def __str__(self):
+        return f"{type(self).__name__}(name={self.name}, bus={self.bus}, voltage_level={self.voltage_level})"
+
+
+def _magnitude(field: str, value: float) -> float:
+    """
+    A current magnitude in A.
+
+    Parameters
+    ----------
+    field : str
+        Name of the field, for the message.
+    value : float
+        The value to check.
+
+    Returns
+    -------
+    float
+        ``value`` unchanged.
+
+    Raises
+    ------
+    ValueError
+        If ``value`` is negative or not finite.
+    """
+    if not (math.isfinite(value) and value >= 0):
+        raise ValueError(f"{field} is a magnitude in A and must be finite and not negative, got {value!r}.")
+    return value
+
+
+class IsolatedNeutral(_Neutral):
+    r"""
+    An isolated neutral: nothing flows through the neutral point.
+
+    The earth-fault current of the system is the charging current of its
+    phase-to-earth capacitances,
+
+    $$
+    I_{CE} = \sqrt{3}\,\omega\,C_E\,U_n ,
+    $$
+
+    with ``U_n`` the ``voltage_level`` of this element. Each branch of the
+    supply area contributes ``j*sqrt(3)*omega*C'*l*U_n``, half at each of its
+    ends (see :func:`groundinsight.supply_areas`).
+
+    Attributes
+    ----------
+    name : str
+        The name of the element.
+    description : str, optional
+        A brief description.
+    bus : str
+        The bus at which the neutral of the system is (the substation).
+    voltage_level : float
+        Nominal line-to-line voltage of the system in kV.
+    nominal_frequency : float
+        The frequency of the system in Hz, default 50. The capacitances are
+        charged at this frequency.
+    remaining_capacitive_current : float
+        Capacitive earth-fault current in A of the part of the system that
+        is not modelled (other feeders). It is taken at ``bus``, where the
+        screens of those feeders end.
+    harmonic_currents : dict of float to ComplexNumber
+        Fault current in A at other frequencies, default none. In an isolated
+        system it is capacitive as well: it is distributed over the branches
+        like the charging current at the nominal frequency.
+    active : bool
+        ``False`` takes the element out of every solve.
+    kind : {'isolated'}
+        Tag of the class in files.
+
+    Examples
+    --------
+    >>> import groundinsight as gi
+    >>> neutral = gi.IsolatedNeutral(name="20 kV", bus="UW", voltage_level=20.0)
+    >>> neutral.kind, neutral.remaining_capacitive_current
+    ('isolated', 0.0)
+    """
+
+    kind: Literal["isolated"] = "isolated"
+
+
+class ResonantNeutral(_Neutral):
+    r"""
+    An arc-suppression coil (resonant earthing).
+
+    The coil carries ``coil_current`` lagging the driving voltage by 90° and
+    the watt residual in phase with it; both are taken from the earthing
+    network **at the bus of the coil**. The capacitive currents of the
+    branches are those of an isolated neutral. Coil and capacitances cancel
+    in the fault current, not in the earthing network -- see the explanation
+    "Capacitive currents" in the documentation.
+
+    Attributes
+    ----------
+    name : str
+        The name of the element.
+    description : str, optional
+        A brief description.
+    bus : str
+        The bus at which the coil is connected.
+    voltage_level : float
+        Nominal line-to-line voltage of the system in kV.
+    nominal_frequency : float
+        The frequency of the system in Hz, default 50.
+    coil_current : float
+        Current of the coil in A at ``voltage_level/sqrt(3)`` and the nominal
+        frequency -- the value the coil is set to. The detuning follows from
+        it and the capacitive current of the supply area
+        (:func:`groundinsight.supply_areas`).
+    active_residual_current : float
+        Watt residual current in A (losses of coil and network), default 0.
+    remaining_capacitive_current : float
+        Capacitive earth-fault current in A of the part of the system that
+        is not modelled; taken at ``bus``.
+    harmonic_currents : dict of float to ComplexNumber
+        Residual current in A at other frequencies, default none. It is
+        capacitive current that the coil compensates with ``1/h**2`` of its
+        share at the nominal frequency (``h`` the harmonic order); the
+        capacitive part is distributed over the branches, the coil's part
+        taken at ``bus``.
+    active : bool
+        ``False`` takes the element out of every solve.
+    kind : {'resonant'}
+        Tag of the class in files.
+
+    Examples
+    --------
+    >>> import groundinsight as gi
+    >>> coil = gi.ResonantNeutral(name="coil", bus="UW", voltage_level=20.0, coil_current=28.6,
+    ...                           active_residual_current=0.8)
+    >>> coil.kind, coil.coil_current
+    ('resonant', 28.6)
+    """
+
+    kind: Literal["resonant"] = "resonant"
+    coil_current: float
+    active_residual_current: float = 0.0
+
+    @field_validator("coil_current", "active_residual_current")
+    def _validate_magnitudes(cls, value, info: ValidationInfo):
+        """Reject a negative or non-finite magnitude."""
+        return _magnitude(info.field_name, value)
+
+
+class LowImpedanceNeutral(_Neutral):
+    r"""
+    A neutral earthed through a resistor or reactor (low-impedance earthing).
+
+    Attributes
+    ----------
+    name : str
+        The name of the element.
+    description : str, optional
+        A brief description.
+    bus : str
+        The bus at which the neutral is earthed.
+    voltage_level : float
+        Nominal line-to-line voltage of the system in kV.
+    nominal_frequency : float
+        The frequency of the system in Hz, default 50.
+    current : ComplexNumber
+        Current through the neutral in A at the nominal frequency for a fault
+        at the busbar, e.g. the rated current of the resistor. Real for a
+        resistor; a reactor gives a lagging (negative imaginary) part. The
+        scaling of the fault (``Fault.scalings``) applies to it.
+    remaining_capacitive_current : float
+        Capacitive earth-fault current in A of the part of the system that
+        is not modelled; taken at ``bus``.
+    harmonic_currents : dict of float to ComplexNumber
+        Current through the neutral in A at other frequencies, default none;
+        scaled with the fault like ``current``.
+    active : bool
+        ``False`` takes the element out of every solve.
+    kind : {'low_impedance'}
+        Tag of the class in files.
+
+    Notes
+    -----
+    The capacitances of the supply area are charged with the full
+    displacement voltage ``voltage_level/sqrt(3)``, also where the fault
+    scaling reduces the current through the neutral. That is an upper bound
+    of a share that is small next to the current of the neutral.
+
+    Examples
+    --------
+    >>> import groundinsight as gi
+    >>> neutral = gi.LowImpedanceNeutral(name="R", bus="UW", voltage_level=20.0, current=1000.0)
+    >>> neutral.kind, complex(neutral.current)
+    ('low_impedance', (1000+0j))
+    """
+
+    kind: Literal["low_impedance"] = "low_impedance"
+    current: ComplexNumber
+
+
+#: The neutral-point elements a network keeps, told apart by ``kind``.
+NeutralElement = Annotated[
+    Union[IsolatedNeutral, ResonantNeutral, LowImpedanceNeutral], Field(discriminator="kind")
+]
+
+
 class ResultBus(BaseModel):
     """
     Result data for a bus after running a fault calculation.
@@ -2691,6 +3261,28 @@ class ResultBus(BaseModel):
     i_inj_freq : dict of float to ComplexNumber
         Mapping of frequency to complex injection values. Defaults to an
         empty mapping for backwards compatibility.
+    u_touch : float, optional
+        RMS prospective touch voltage ``U_vT`` at the bus, in volts:
+        ``k_touch(f) * |uepr(f)|`` summed as an RMS over the frequencies.
+        ``None`` when the bus has no tabulated touch factor.
+    u_touch_freq : dict of float to float
+        ``U_vT`` per frequency (a magnitude: the touch factor relates
+        magnitudes, not phasors); empty without a touch factor.
+    u_transfer : float, optional
+        RMS largest transferred potential ``U_transfer`` at the bus, in
+        volts, from ``k_transfer``; as ``u_touch``.
+    u_transfer_freq : dict of float to float
+        ``U_transfer`` per frequency; empty without a transfer factor.
+
+    Notes
+    -----
+    ``U_vT`` and ``U_transfer`` scale the factors of the bus's earthing
+    characteristic with the EPR the network solve gives this bus. The
+    factors describe the surface potential an electrode produces *on its
+    own*; the potential funnels of neighbouring electrodes are not
+    superposed. Where electrodes of different buses are close enough to
+    overlap, a field computation of the coupled arrangement is the
+    reference.
 
     Examples
     --------
@@ -2710,6 +3302,10 @@ class ResultBus(BaseModel):
     uepr_freq: Dict[float, ComplexNumber]  # {frequency: voltage}
     ia_freq: Dict[float, ComplexNumber]  # {frequency: current}
     i_inj_freq: Dict[float, ComplexNumber] = {}  # {frequency: injection}
+    u_touch: Optional[float] = None  # RMS prospective touch voltage U_vT
+    u_touch_freq: Dict[float, float] = {}
+    u_transfer: Optional[float] = None  # RMS transferred potential
+    u_transfer_freq: Dict[float, float] = {}
 
     def __str__(self):
         return f"ResultBus(name={self.name}, uepr={self.uepr})"
@@ -2749,8 +3345,19 @@ class ResultBranch(BaseModel):
 
 
 class ResultReductionFactor(BaseModel):
-    """
-    Reduction-factor result at the fault bus.
+    r"""
+    Reduction factor, earth current and earthing quantities at the fault bus.
+
+    One definition, the one of the norm's chain ``U_E = r * Z_E * I_F``:
+
+    $$
+    I_E = \frac{U_E}{Z_E}, \qquad r = \frac{|I_E|}{|I_F|}
+    $$
+
+    By Norton's theorem ``I_E`` is the current into the fault bus's earthing
+    when that earthing is ideal (``Z -> 0``): the part of the fault current
+    that does not return to the sources through shields and conductors. See
+    :meth:`groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors`.
 
     Attributes
     ----------
@@ -2759,54 +3366,26 @@ class ResultReductionFactor(BaseModel):
     fault_bus : str
         The bus where the fault occurred.
     value : dict of float to float, optional
-        Mapping from frequency to the **EPR-based** reduction factor
-        ``r(f) = |u_fault with mutual| / |u_fault without mutual|``. This is
-        the quantity that reproduces the familiar closed form
-        ``r = |1 - Z_mutual / Z_self|`` for a single shielded line. It is
-        structurally independent of the impedance *at* the fault bus. ``None``
-        where the denominator is rounding noise -- below ``1e-9`` of the EPR
-        the fault current alone would cause at the fault bus,
-        ``|I_F| * |Z_FF|`` -- with a ``ModelAssumptionWarning``
-        ``REDUCTION_FACTOR_UNDEFINED`` (P9).
-    value_current : dict of float to float, optional
-        Mapping from frequency to the **current-based** reduction factor
-        ``r_I(f) = |I_E| / |I_F|`` -- the measured definition. ``I_E`` is the
-        **sum of the electrode currents of every bus that feeds the soil**, not
-        the electrode current at the faulted station: where the stations are
-        bonded through continuous cable shields the current spreads along them
-        and leaks into the soil at every one of them. Taking only the faulted
-        station understates it by a factor of 1.8 to 4.7 on the verification
-        feeder, depending on where the fault sits. Unlike ``value`` this factor
-        responds to the fault-bus characteristic, which is what makes it usable
-        as the ordinate of a rho-f sensitivity study. ``None`` per frequency
-        where the frequency carries no fault current, and where no electrode
-        carries more than ``1e-9`` of the fault current -- the current then
-        returns through the shields and ``I_E`` is zero to within rounding;
-        the latter comes with a ``ModelAssumptionWarning``
-        ``EARTH_GROUP_UNDEFINED`` (P9).
-    i_earth : dict of float to complex, optional
-        The earth-return current ``I_E`` itself, per frequency, so a study can
-        read the ampere value rather than only the ratio. Electrode currents
-        at or below ``1e-9`` of the largest one are rounding noise and join
-        neither group; ``None`` where ``value_current`` is ``None``.
-    earth_buses : dict of float to list of str, optional
-        The buses counted as feeding the soil at each frequency -- from the
-        fault outwards, in every direction, up to where the potential profile
-        turns. Reported because the split is a modelling statement and should
-        be inspectable; see :mod:`groundinsight.utils.earth_current`.
+        The reduction factor ``r(f) = |I_E| / |I_F|`` per frequency. It does
+        not depend on the electrode of the fault bus; for a long line it
+        tends to ``|1 - Z_m/Z_s|``, for one cable from a source earthed with
+        ``Z_A`` it is ``|(Z_s - Z_m)/(Z_s + Z_A)|``. ``None`` where the
+        frequency carries no fault current or ``Z_E`` is undefined; ``0``
+        for a fault on the bus of every source that feeds it.
     i_fault : dict of float to complex, optional
-        The fault current ``I_F = 3*I_0`` the current-based factor divides by:
-        ``sum(scaling * I_src)`` over the sources that reach the fault, a
-        source on the fault bus included. For a Thevenin source this is its
-        Norton current ``E / Z_src``. ``None`` where no
-        source has a value.
+        The fault current ``I_F = 3*I_0``: ``sum(scaling * I_src)`` over the
+        sources that reach the fault, a source on the fault bus included. For
+        a Thevenin source this is its Norton current ``E / Z_src``. ``None``
+        where no source has a value.
+    i_earth : dict of float to complex, optional
+        The earth current ``I_E = U_E / Z_E`` per frequency, in the package's
+        sign convention (that of ``u_earthing``). ``None`` where ``Z_E`` is
+        undefined or no source has a value; where the fault current is zero
+        it is a number (0 A where nothing excites the network), although
+        ``value`` is ``None`` there.
     u_earthing : dict of float to complex, optional
         The earthing voltage ``U_E`` of EN 50522: the **EPR at the fault bus**,
-        in the package's sign convention -- the same complex number as
-        ``ResultBus.uepr_freq`` of the fault bus. This is the voltage the
-        touch-voltage assessment starts from; in the norm's ideal case (a
-        fault far from the infeed on a long bonded run) it equals
-        ``r * |I_F| * |Z_E|`` with ``r = |1 - Z_m/Z_s|`` (``value``).
+        the same complex number as ``ResultBus.uepr_freq`` of the fault bus.
     z_earthing : dict of float to complex, optional
         The earthing impedance ``Z_E`` of EN 50522: the **driving-point
         impedance of the earthing network at the fault bus** -- the voltage one
@@ -2823,31 +3402,19 @@ class ResultReductionFactor(BaseModel):
         connected to it through shields carries an electrode -- which is
         decided by that structure, not by the solver
         (``EARTHING_IMPEDANCE_UNDEFINED``).
-    u_earthing_group : dict of float to complex, optional
-        Diagnostic: the current-weighted mean potential of the earth group
-        ``earth_buses``. On a long bonded run it lies 43 % below the fault-bus
-        EPR, because the group reaches into the decaying tail of the potential
-        profile.
-    z_earthing_group : dict of float to complex, optional
-        Diagnostic: ``u_earthing_group / i_earth``. The chain
-        ``u_earthing_group = I_F * z_earthing_group * value_current`` closes
-        on it by construction, which is why it is no check of anything.
 
     Notes
     -----
-    **Fault-bus quantities, not group means.** ``u_earthing`` and
-    ``z_earthing`` are taken at the fault bus. The group means come out
-    43 % / 45 % below the EPR and the driving-point impedance at the fault in
-    the norm's ideal case -- unconservative if taken as ``U_E`` for a
-    touch-voltage assessment -- and are kept as the ``*_group`` diagnostics
-    only.
-
-    **Stored results in the group format.** A record without ``i_fault``,
-    ``u_earthing_group`` and ``z_earthing_group`` holds the group means in
-    ``u_earthing`` / ``z_earthing``. It still loads: its values are moved to
-    the ``*_group`` fields and ``u_earthing`` / ``z_earthing`` stay empty
-    until the fault is solved again, so no stored number claims a meaning it
-    was not computed with.
+    **Stored results of earlier versions.** A record that still carries
+    ``value_current`` was computed with the earlier definitions (``value`` the
+    ratio of the fault-bus EPR with and without coupling, ``i_earth`` a sum of
+    electrode currents over a group of buses). Where it holds ``U_E``, ``Z_E``
+    and ``I_F`` -- every record of 2026.11 -- ``value`` and ``i_earth`` are
+    recomputed from them on reading, exactly; the group quantities are
+    dropped. A record in the group format of 0.6.0, whose ``u_earthing`` /
+    ``z_earthing`` held group means, keeps no earthing quantities and no
+    reduction factor until the fault is solved again. :class:`Result` records
+    which case applied as an ``info`` diagnostic.
     """
 
     model_config = ConfigDict(ser_json_inf_nan="constants")
@@ -2855,41 +3422,66 @@ class ResultReductionFactor(BaseModel):
     name: Optional[str] = None  # Make name optional with a default value
     fault_bus: str
     value: Dict[float, Optional[float]]  # Mapping from frequency to reduction factor
-    value_current: Dict[float, Optional[float]] = {}
     i_fault: Dict[float, Optional[ComplexNumber]] = {}
     i_earth: Dict[float, Optional[ComplexNumber]] = {}
-    earth_buses: Dict[float, List[str]] = {}
     u_earthing: Dict[float, Optional[ComplexNumber]] = {}
     z_earthing: Dict[float, Optional[ComplexNumber]] = {}
-    u_earthing_group: Dict[float, Optional[ComplexNumber]] = {}
-    z_earthing_group: Dict[float, Optional[ComplexNumber]] = {}
 
     @model_validator(mode="before")
     @classmethod
-    def _relocate_pre_f4_earthing(cls, data):
+    def _read_earlier_definitions(cls, data):
         """
-        Move the group quantities of a group-format record to the ``*_group`` fields.
+        Bring a record of the earlier definitions to the current one.
 
         Parameters
         ----------
         data : Any
-            The raw input. Only a mapping without any of ``i_fault``,
-            ``u_earthing_group`` and ``z_earthing_group`` is touched: the group
-            format, in which ``u_earthing`` / ``z_earthing`` held the group
-            mean. A model dump of this version always carries all three.
+            The raw input. Only a mapping that carries one of the keys of
+            the earlier format (:data:`_EARLIER_REDUCTION_KEYS`) is touched.
 
         Returns
         -------
         Any
-            The input, with ``u_earthing`` / ``z_earthing`` renamed to
-            ``u_earthing_group`` / ``z_earthing_group`` for a group-format
-            record.
+            The input without the earlier keys; ``value`` and ``i_earth``
+            recomputed from ``u_earthing``, ``z_earthing`` and ``i_fault``, or
+            emptied for a record in the group format.
         """
-        if isinstance(data, dict) and _is_pre_f4_reduction_factor(data):
-            data = dict(data)
-            data["u_earthing_group"] = data.pop("u_earthing", None) or {}
-            data["z_earthing_group"] = data.pop("z_earthing", None) or {}
+        if not (isinstance(data, dict) and _is_earlier_reduction_factor(data)):
+            return data
+        group_format = _is_pre_f4_reduction_factor(data)
+        data = {k: v for k, v in data.items() if k not in _EARLIER_REDUCTION_KEYS}
+        if group_format:
+            frequencies = list(data.get("value") or {})
+            data.update(u_earthing={}, z_earthing={}, i_earth={}, value=dict.fromkeys(frequencies))
+            return data
+        data["i_earth"], data["value"] = _recomputed_factor(data)
         return data
+
+    @property
+    def value_current(self) -> Dict[float, Optional[float]]:
+        """
+        Deprecated: the reduction factor, now the same as :attr:`value`.
+
+        Returns
+        -------
+        dict of float to float
+            :attr:`value`.
+
+        Warns
+        -----
+        DeprecationWarning
+            On every access; the name goes no earlier than two releases and
+            six months after the release that deprecated it.
+        """
+        warnings.warn(
+            "ResultReductionFactor.value_current is deprecated: there is one "
+            "reduction factor, r = |U_E / (Z_E * I_F)|, in "
+            "ResultReductionFactor.value. The group sum of electrode currents "
+            "it used to hold is no longer computed.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.value
 
     def __str__(self):
         # The field is called ``value``. A wrong attribute name here would
@@ -2898,9 +3490,99 @@ class ResultReductionFactor(BaseModel):
         # would look fine.
         return (
             f"ResultReductionFactor(name={self.name}, "
-            f"fault_bus={self.fault_bus}, value={self.value}, "
-            f"value_current={self.value_current})"
+            f"fault_bus={self.fault_bus}, value={self.value})"
         )
+
+
+#: Keys only a record of the earlier reduction-factor definitions carries.
+_EARLIER_REDUCTION_KEYS = ("value_current", "earth_buses", "u_earthing_group", "z_earthing_group")
+
+
+def _is_earlier_reduction_factor(data: dict) -> bool:
+    """
+    Recognise a stored reduction-factor record of the earlier definitions.
+
+    Parameters
+    ----------
+    data : dict
+        Raw input of :class:`ResultReductionFactor`.
+
+    Returns
+    -------
+    bool
+        ``True`` if one of :data:`_EARLIER_REDUCTION_KEYS` is present; every
+        dump of an earlier version carries ``value_current``.
+    """
+    return any(key in data for key in _EARLIER_REDUCTION_KEYS)
+
+
+def _recomputed_factor(data: dict) -> Tuple[Dict[Any, Optional[complex]], Dict[Any, Optional[float]]]:
+    """
+    ``I_E`` and ``r`` of a stored record from its ``U_E``, ``Z_E`` and ``I_F``.
+
+    Parameters
+    ----------
+    data : dict
+        Raw input of :class:`ResultReductionFactor` with ``u_earthing``,
+        ``z_earthing`` and ``i_fault``.
+
+    Returns
+    -------
+    tuple of (dict, dict)
+        ``i_earth`` and ``value`` per stored frequency key; ``None`` where a
+        quantity is missing or ``Z_E`` is zero, ``value`` also where the
+        fault current is zero.
+    """
+    earth_currents: Dict[Any, Optional[complex]] = {}
+    factors: Dict[Any, Optional[float]] = {}
+    z_map = data.get("z_earthing") or {}
+    i_map = data.get("i_fault") or {}
+    for f, raw_u in (data.get("u_earthing") or {}).items():
+        earth = _earth_current(raw_u, z_map.get(f))
+        i_fault = _stored_complex(i_map.get(f))
+        earth_currents[f] = earth if i_fault is not None else None
+        factors[f] = abs(earth) / abs(i_fault) if earth is not None and i_fault else None
+    return earth_currents, factors
+
+
+def _earth_current(raw_u: Any, raw_z: Any) -> Optional[complex]:
+    """
+    ``U_E / Z_E`` of two stored phasors.
+
+    Parameters
+    ----------
+    raw_u, raw_z : Any
+        The stored ``U_E`` and ``Z_E`` (see :func:`_stored_complex`).
+
+    Returns
+    -------
+    complex or None
+        ``None`` where either is missing or ``Z_E`` is zero.
+    """
+    u, z = _stored_complex(raw_u), _stored_complex(raw_z)
+    if u is None or not z:
+        return None
+    return u / z
+
+
+def _stored_complex(raw: Any) -> Optional[complex]:
+    """
+    A stored phasor as ``complex``.
+
+    Parameters
+    ----------
+    raw : Any
+        ``None``, a ``ComplexNumber``, a mapping with ``real``/``imag`` or
+        anything ``ComplexNumber`` reads.
+
+    Returns
+    -------
+    complex or None
+        ``None`` for ``None``.
+    """
+    if raw is None:
+        return None
+    return complex(ComplexNumber.model_validate(raw))
 
 
 class ResultGroundingImpedance(BaseModel):
@@ -2976,8 +3658,8 @@ class Result(BaseModel):
     >>> result = gi.run_fault(build_minimal(), "fault")
     >>> [bus.name for bus in result.buses], result.diagnostics
     (['bus1', 'bus2', 'bus3'], [])
-    >>> round(result.reduction_factor.value_current[50.0], 4)
-    0.1803
+    >>> round(result.reduction_factor.value[50.0], 4)
+    0.3236
     """
 
     model_config = ConfigDict(ser_json_inf_nan="constants")
@@ -2992,19 +3674,18 @@ class Result(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _flag_pre_f4_result(cls, data):
+    def _flag_earlier_definitions(cls, data):
         """
-        Keep a result in the group format from claiming the fault-bus meaning.
+        Say how a result of the earlier reduction-factor definitions was read.
 
-        In that format the grounding impedance is the group quantity that
-        :class:`ResultReductionFactor` reports as ``z_earthing_group``. For
-        such a record --
-        recognised on its stored reduction factor, see
-        :meth:`ResultReductionFactor._relocate_pre_f4_earthing` -- the stored
-        grounding impedance is dropped (its value survives in
-        ``z_earthing_group``) and an ``info`` diagnostic
-        ``LEGACY_EARTHING_DEFINITION`` says why ``U_E``, ``Z_E`` and ``Z_G``
-        are empty until the fault is solved again.
+        Recognised on its stored reduction factor
+        (:meth:`ResultReductionFactor._read_earlier_definitions`). A record of
+        2026.11 gets the ``info`` diagnostic ``LEGACY_REDUCTION_FACTOR``: its
+        ``r`` and ``I_E`` were recomputed from the stored ``U_E``, ``Z_E`` and
+        ``I_F``. A record in the group format of 0.6.0, whose grounding
+        impedance was the group quantity, loses that impedance as well and
+        gets ``LEGACY_EARTHING_DEFINITION``: ``U_E``, ``Z_E``, ``Z_G`` and
+        ``r`` are empty until the fault is solved again.
 
         Parameters
         ----------
@@ -3014,42 +3695,49 @@ class Result(BaseModel):
         Returns
         -------
         Any
-            The input, adjusted for a group-format record.
+            The input, with the diagnostic added and, for a group-format
+            record, without the stored grounding impedance.
         """
         if not isinstance(data, dict):
             return data
         factor = data.get("reduction_factor")
-        if not (isinstance(factor, dict) and _is_pre_f4_reduction_factor(factor)):
-            return data
-        grounding = data.get("grounding_impedance")
-        stored_group = bool(factor.get("u_earthing") or factor.get("z_earthing"))
-        stored_impedance = isinstance(grounding, dict) and bool(grounding.get("value"))
-        if not (stored_group or stored_impedance):
+        if not (isinstance(factor, dict) and _is_earlier_reduction_factor(factor)):
             return data
         data = dict(data)
-        if stored_impedance:
-            grounding = dict(grounding)
-            grounding["value"] = {}
-            data["grounding_impedance"] = grounding
-        diagnostics = list(data.get("diagnostics") or [])
-        diagnostics.append(
-            {
+        elements = [("fault", str(data.get("fault") or ""))]
+        if _is_pre_f4_reduction_factor(factor):
+            grounding = data.get("grounding_impedance")
+            if isinstance(grounding, dict) and grounding.get("value"):
+                data["grounding_impedance"] = dict(grounding, value={})
+            diagnostic = {
                 "code": "LEGACY_EARTHING_DEFINITION",
                 "severity": "info",
                 "category": "InputWarning",
                 "message": (
-                    "This result was stored before U_E and Z_E were redefined "
-                    "as the EN 50522 quantities at the fault bus (U_E = EPR of "
-                    "the fault bus, Z_E = driving-point impedance of the "
-                    "earthing network there). Its stored group quantities were "
-                    "moved to u_earthing_group / z_earthing_group; u_earthing, "
-                    "z_earthing and the grounding impedance stay empty until "
-                    "the fault is solved again with run_fault."
+                    "This result was stored before U_E and Z_E were defined "
+                    "as the EN 50522 quantities at the fault bus; its stored "
+                    "values were group means. U_E, Z_E, the grounding "
+                    "impedance, the earth current and the reduction factor "
+                    "stay empty until the fault is solved again with run_fault."
                 ),
-                "elements": [("fault", str(data.get("fault") or ""))],
+                "elements": elements,
             }
-        )
-        data["diagnostics"] = diagnostics
+        else:
+            diagnostic = {
+                "code": "LEGACY_REDUCTION_FACTOR",
+                "severity": "info",
+                "category": "InputWarning",
+                "message": (
+                    "This result was stored with the earlier reduction factors "
+                    "(the EPR ratio with and without coupling, and a group sum "
+                    "of electrode currents). Its reduction factor and earth "
+                    "current were recomputed from the stored U_E, Z_E and I_F "
+                    "as r = |U_E / (Z_E * I_F)|; the group quantities were "
+                    "dropped."
+                ),
+                "elements": elements,
+            }
+        data["diagnostics"] = list(data.get("diagnostics") or []) + [diagnostic]
         return data
 
     def __str__(self):
@@ -3069,8 +3757,8 @@ def _is_pre_f4_reduction_factor(data: dict) -> bool:
     -------
     bool
         ``True`` if none of ``i_fault``, ``u_earthing_group`` and
-        ``z_earthing_group`` is present -- a model dump of this version always
-        carries all three.
+        ``z_earthing_group`` is present -- every dump of 2026.11 carries all
+        three.
     """
     return not any(
         key in data for key in ("i_fault", "u_earthing_group", "z_earthing_group")
@@ -3127,15 +3815,22 @@ _DIGEST_SCHEME = "gi1"
 #: read. ``type`` of a branch stands for ``type.grounding_conductor``, the only
 #: type attribute the solver reads directly.
 _DIGEST_FIELDS: Dict[str, Tuple[str, ...]] = {
-    "Bus": ("name", "active", "impedance"),
+    "Bus": ("name", "active", "impedance", "k_touch", "k_transfer"),
     "Branch": (
         "name", "active", "from_bus", "to_bus", "type", "parallel_coefficient",
         "self_impedance", "mutual_impedance", "phase_impedance",
     ),
-    "Source": ("name", "bus", "source_type", "values", "voltage", "source_impedance"),
-    "Fault": ("name", "bus", "scalings"),
-    "Network": ("frequencies", "buses", "branches", "sources", "faults"),
+    "Source": ("name", "bus", "source_type", "values", "voltage", "source_impedance", "voltage_level"),
+    "Fault": ("name", "bus", "scalings", "voltage_level"),
+    "Network": ("frequencies", "buses", "branches", "sources", "faults", "neutrals"),
 }
+
+#: The fields of a neutral-point element the solver reads, per class; the
+#: common ones first. ``description`` is the only field outside it.
+_NEUTRAL_DIGEST_FIELDS: Tuple[str, ...] = (
+    "bus", "kind", "voltage_level", "nominal_frequency", "remaining_capacitive_current", "active",
+    "coil_current", "active_residual_current",
+)
 
 #: The fields a stored result does *not* read, with the reason. A test keeps
 #: the two tables complete, so a new field has to be classified before it
@@ -3146,13 +3841,14 @@ _DIGEST_EXEMPT_FIELDS: Dict[str, Dict[str, str]] = {
         "description": "metadata",
         "type": "enters through the derived impedance",
         "specific_earth_resistance": "enters through the derived impedance",
+        "characteristic": "enters through the derived impedance and touch factors",
         "R": "transient solvers only",
         "L": "transient solvers only",
         "C": "transient solvers only",
     },
     "Branch": {
         "description": "metadata",
-        "length": "enters through the derived impedances",
+        "length": "enters through the derived impedances, and with a capacitance of the type directly",
         "specific_earth_resistance": "enters through the derived impedances",
         "R_self": "transient solvers only",
         "L_self": "transient solvers only",
@@ -3208,6 +3904,58 @@ def _impedance_record(
             floats.extend((freq + 0.0, value.real + 0.0, value.imag + 0.0))
         else:
             floats.extend((freq + 0.0, float(value) + 0.0, 0.0))
+
+
+def _charging_record(branch: "Branch", strings: List[str]) -> None:
+    """
+    Append capacitance, voltage level and length of a branch to a digest record.
+
+    Only where the type carries one of them: a branch without adds nothing,
+    so the digest of every result computed before these fields existed stays
+    current.
+
+    Parameters
+    ----------
+    branch : Branch
+        The branch.
+    strings : List[str]
+        Receives the marker and the four values.
+    """
+    charging = (branch.type.c_shield_nf_per_km, branch.type.c_earth_nf_per_km, branch.type.voltage_level)
+    if any(value is not None for value in charging):
+        strings.append("C")
+        strings.extend(repr(value) for value in (*charging, branch.length))
+
+
+def _level_record(voltage_level: Optional[float], strings: List[str]) -> None:
+    """Append the voltage level of a source or fault to a digest record, if it has one."""
+    if voltage_level is not None:
+        strings.extend(("U", repr(voltage_level)))
+
+
+def _neutral_records(neutrals: Dict[str, Any], strings: List[str], floats: List[float]) -> None:
+    """
+    Append the neutral-point elements to a digest record, if there are any.
+
+    Parameters
+    ----------
+    neutrals : dict
+        ``Network.neutrals``.
+    strings : List[str]
+        Receives names and scalar fields (``_NEUTRAL_DIGEST_FIELDS``).
+    floats : List[float]
+        Receives the phasors.
+    """
+    if not neutrals:
+        return
+    strings.append("|neutrals")
+    for name in sorted(neutrals):
+        neutral = neutrals[name]
+        strings.append(name)
+        strings.extend(repr(getattr(neutral, field, None)) for field in _NEUTRAL_DIGEST_FIELDS)
+        current = getattr(neutral, "current", None)
+        _impedance_record(None if current is None else {0.0: current}, strings, floats)
+        _impedance_record(neutral.harmonic_currents, strings, floats)
 
 
 def _digest_update(digest: "hashlib._Hash", strings: List[str], floats: List[float]) -> None:
@@ -3353,6 +4101,9 @@ class Network(ValidatedAssignmentModel):
         Faults keyed by name.
     sources : dict of str to Source
         Sources keyed by name.
+    neutrals : dict of str to IsolatedNeutral or ResonantNeutral or LowImpedanceNeutral
+        Neutral-point elements keyed by name; they give their system its
+        voltage and charge the capacitances of its branches.
     results : dict of str to Result
         Per-fault calculation results keyed by fault name.
     paths : dict of str to Path
@@ -3410,6 +4161,7 @@ class Network(ValidatedAssignmentModel):
     branches: Dict[str, Branch] = {}
     faults: Dict[str, Fault] = {}
     sources: Dict[str, Source] = {}
+    neutrals: Dict[str, NeutralElement] = {}
     results: Dict[str, Result] = {}  # Stores results per fault
     paths: Dict[str, Path] = {}
     active_fault: Optional[str] = None  # Name of the active fault
@@ -3516,7 +4268,7 @@ class Network(ValidatedAssignmentModel):
     def _link_elements(self) -> None:
         """Point every element held by this network at it."""
         link = _NetworkLink(self)
-        for collection in (self.buses, self.branches, self.sources, self.faults):
+        for collection in (self.buses, self.branches, self.sources, self.faults, self.neutrals):
             for element in collection.values():
                 private = getattr(element, "__pydantic_private__", None)
                 if private is not None:
@@ -3569,7 +4321,7 @@ class Network(ValidatedAssignmentModel):
         """
         if name == "frequencies":
             self._rederive_all()
-        elif name in ("buses", "branches", "sources", "faults"):
+        elif name in ("buses", "branches", "sources", "faults", "neutrals"):
             self._link_elements()
 
     def _rederive_all(self) -> None:
@@ -3979,8 +4731,8 @@ class Network(ValidatedAssignmentModel):
         ------
         ValueError
             If a branch with the same name already exists, if the connected
-            buses are not in the network, or if the impedances cannot be
-            derived from the branch type. In every case neither the network
+            buses are not in the network or are one and the same, or if the
+            impedances cannot be derived from the branch type. In every case neither the network
             nor ``branch`` is changed.
         """
         replacing = branch.name in self.branches
@@ -3999,6 +4751,7 @@ class Network(ValidatedAssignmentModel):
             raise ValueError(
                 f"to_bus '{branch.to_bus}' is not in the network '{self.name}'"
             )
+        branch._check_ends()
         # Derive first, insert second -- see add_bus (ARC9).
         derived = branch._derive(self.frequencies)
         branch._apply_derived(derived)
@@ -4087,6 +4840,68 @@ class Network(ValidatedAssignmentModel):
                 source.name,
             )
 
+    def add_neutral(self, neutral: "_Neutral", overwrite: bool = False):
+        """
+        Add a neutral-point element to the network.
+
+        Parameters
+        ----------
+        neutral : IsolatedNeutral or ResonantNeutral or LowImpedanceNeutral
+            The element to add.
+        overwrite : bool, optional
+            If True, replaces an element of the same name. Defaults to False.
+
+        Raises
+        ------
+        ValueError
+            If an element of the same name exists and ``overwrite`` is false,
+            or if its bus is not in the network.
+
+        Examples
+        --------
+        >>> net.add_neutral(gi.IsolatedNeutral(name="20 kV", bus="UW", voltage_level=20.0))  # doctest: +SKIP
+        """
+        if neutral.bus not in self.buses:
+            raise ValueError(f"bus '{neutral.bus}' is not in the network '{self.name}'")
+        replacing = neutral.name in self.neutrals
+        if replacing and not overwrite:
+            raise ValueError(
+                f"Neutral with name '{neutral.name}' already exists in the network '{self.name}'. "
+                "If you want to overwrite, set overwrite=True."
+            )
+        self._claim(neutral)
+        self.neutrals[neutral.name] = neutral
+        self._adopt(neutral)
+        if replacing:
+            logger.warning("Neutral '%s' already exists in the network. Overwriting.", neutral.name)
+
+    def remove_neutral(self, name: str) -> "_Neutral":
+        """
+        Remove a neutral-point element.
+
+        Parameters
+        ----------
+        name : str
+            Name of the element.
+
+        Returns
+        -------
+        IsolatedNeutral or ResonantNeutral or LowImpedanceNeutral
+            The removed element; it no longer belongs to the network.
+
+        Raises
+        ------
+        ValueError
+            If the element does not exist.
+
+        Examples
+        --------
+        >>> net.remove_neutral("20 kV")  # doctest: +SKIP
+        """
+        neutral = self._lookup("neutrals", name)
+        del self.neutrals[name]
+        return neutral
+
     def _warn_source_frequencies_outside(self, source: "Source") -> None:
         """
         Announce source values at frequencies the network is not solved at.
@@ -4152,6 +4967,13 @@ class Network(ValidatedAssignmentModel):
             bus = self.buses[name]
             strings.extend((name, "1" if bus.active else "0"))
             _impedance_record(bus.impedance, strings, floats)
+            # The touch factors only where a characteristic tabulates them:
+            # a bus without one adds nothing, so the digest of every result
+            # computed before characteristics existed stays current.
+            for marker, factors in (("kT", bus.k_touch), ("kX", bus.k_transfer)):
+                if factors is not None:
+                    strings.append(marker)
+                    _impedance_record(factors, strings, floats)
         strings.append("|branches")
         for name in sorted(self.branches):
             branch = self.branches[name]
@@ -4164,6 +4986,7 @@ class Network(ValidatedAssignmentModel):
             _impedance_record(branch.self_impedance, strings, floats)
             _impedance_record(branch.mutual_impedance, strings, floats)
             _impedance_record(branch.phase_impedance, strings, floats)
+            _charging_record(branch, strings)
         strings.append("|sources")
         for name in sorted(self.sources):
             source = self.sources[name]
@@ -4171,6 +4994,8 @@ class Network(ValidatedAssignmentModel):
             _impedance_record(source.values, strings, floats)
             _impedance_record(source.voltage, strings, floats)
             _impedance_record(source.source_impedance, strings, floats)
+            _level_record(source.voltage_level, strings)
+        _neutral_records(self.neutrals, strings, floats)
         digest = hashlib.blake2b(digest_size=16)
         _digest_update(digest, strings, floats)
         return digest.digest()
@@ -4204,6 +5029,7 @@ class Network(ValidatedAssignmentModel):
         strings = [definition.name, definition.bus]
         floats: List[float] = []
         _impedance_record(definition.scalings, strings, floats)
+        _level_record(definition.voltage_level, strings)
         digest = hashlib.blake2b(common, digest_size=16)
         _digest_update(digest, strings, floats)
         return f"{_DIGEST_SCHEME}:{digest.hexdigest()}"
@@ -4327,7 +5153,8 @@ class Network(ValidatedAssignmentModel):
         """
         elements = getattr(self, collection)
         if name not in elements:
-            kind = {"buses": "Bus", "branches": "Branch", "sources": "Source", "faults": "Fault"}[collection]
+            kind = {"buses": "Bus", "branches": "Branch", "sources": "Source", "faults": "Fault",
+                    "neutrals": "Neutral"}[collection]
             raise ValueError(
                 f"{kind} '{name}' does not exist in the network '{self.name}'."
             )
@@ -4395,6 +5222,7 @@ class Network(ValidatedAssignmentModel):
                     f"{cls.__name__} '{name}': {field} '{getattr(scratch, field)}' "
                     f"is not a bus of network '{self.name}'."
                 )
+        scratch._check_ends(fields)
         derived_values = (
             scratch._derive(self.frequencies)
             if set(fields) & set(cls._DERIVATION_INPUTS)
@@ -4472,7 +5300,8 @@ class Network(ValidatedAssignmentModel):
         ValueError
             If the branch does not exist, a field is unknown, derived or
             ``name``, a value is invalid, a bus reference names no bus of
-            the network, or the impedances cannot be derived. The branch is
+            the network, both ends are the same bus, or the impedances cannot
+            be derived. The branch is
             unchanged then.
 
         Examples
@@ -4506,16 +5335,14 @@ class Network(ValidatedAssignmentModel):
         >>> net.remove_bus("spare")  # doctest: +SKIP
         """
         bus = self._lookup("buses", name)
-        users = (
-            [f"branch '{n}'" for n, b in self.branches.items() if name in (b.from_bus, b.to_bus)]
-            + [f"source '{n}'" for n, src in self.sources.items() if src.bus == name]
-            + [f"fault '{n}'" for n, flt in self.faults.items() if flt.bus == name]
-        )
+        users = [f"branch '{n}'" for n, b in self.branches.items() if name in (b.from_bus, b.to_bus)]
+        for kind, collection in (("source", self.sources), ("neutral", self.neutrals), ("fault", self.faults)):
+            users += [f"{kind} '{n}'" for n, element in collection.items() if element.bus == name]
         if users:
             raise ValueError(
                 f"Bus '{name}' cannot be removed: {', '.join(users)} still "
                 f"refer{'s' if len(users) == 1 else ''} to it. Remove them first "
-                "(remove_branch, remove_source, remove_fault) or reconnect them "
+                "(remove_branch, remove_source, remove_neutral, remove_fault) or reconnect them "
                 "(update_branch(..., from_bus=..., to_bus=...))."
             )
         del self.buses[name]
@@ -4639,7 +5466,7 @@ class Network(ValidatedAssignmentModel):
             ``bus_name``, ``fault``, ``frequency_Hz`` (``Float64``, ``null``
             on the RMS row), ``is_rms`` (``Boolean``), ``EPR_V``,
             ``EPR_degree``, ``I_bus_A``, ``I_bus_degree``, ``I_inj_A``,
-            ``I_inj_degree``.
+            ``I_inj_degree``, ``U_vT_V``, ``U_transfer_V``.
 
         Raises
         ------
@@ -4661,6 +5488,12 @@ class Network(ValidatedAssignmentModel):
         earthing conductor has to be sized for. It is a different current from
         ``I_bus_A`` (the share dissipated into the soil through the electrode);
         see :class:`ResultBus`.
+
+        ``U_vT_V`` and ``U_transfer_V`` are the prospective touch voltage and
+        the largest transferred potential, the touch factors of the bus's
+        earthing characteristic times ``|EPR|`` (magnitudes, no angle); null
+        for a bus whose characteristic tabulates no factor. See
+        :class:`ResultBus` for the assumption behind them.
         """
         if fault is None:
             fault = self.active_fault
@@ -4679,21 +5512,29 @@ class Network(ValidatedAssignmentModel):
         frequencies: List[float] = []
         rms_rows: List[int] = []
         epr, current, injection = _PhasorColumn(), _PhasorColumn(), _PhasorColumn()
+        touch: List[Optional[float]] = []
+        transfer: List[Optional[float]] = []
         for result_bus in result.buses:
             ia_freq = result_bus.ia_freq
             inj_freq = result_bus.i_inj_freq
+            touch_freq = result_bus.u_touch_freq
+            transfer_freq = result_bus.u_transfer_freq
             for freq, voltage in result_bus.uepr_freq.items():
                 names.append(result_bus.name)
                 frequencies.append(float(freq))
                 epr.phasor(voltage)
                 current.phasor(ia_freq.get(freq))
                 injection.phasor(inj_freq.get(freq))
+                touch.append(touch_freq.get(freq))
+                transfer.append(transfer_freq.get(freq))
             rms_rows.append(len(names))
             names.append(result_bus.name)
             frequencies.append(0.0)
             epr.rms(result_bus.uepr)
             current.rms(result_bus.ia)
             injection.rms(result_bus.i_inj)
+            touch.append(result_bus.u_touch)
+            transfer.append(result_bus.u_transfer)
 
         is_rms = np.zeros(len(names), dtype=bool)
         is_rms[rms_rows] = True
@@ -4705,6 +5546,8 @@ class Network(ValidatedAssignmentModel):
             *epr.series("EPR_V", "EPR_degree"),
             *current.series("I_bus_A", "I_bus_degree"),
             *injection.series("I_inj_A", "I_inj_degree"),
+            pl.Series("U_vT_V", touch, dtype=pl.Float64),
+            pl.Series("U_transfer_V", transfer, dtype=pl.Float64),
         ]
         return pl.DataFrame(columns, schema=RES_BUSES_SCHEMA)
 
@@ -4782,8 +5625,8 @@ class Network(ValidatedAssignmentModel):
         Reads the stored result of ``fault`` -- nothing is solved -- and puts
         the numbers an assessment starts from side by side: the fault current,
         the earth potential rise at the fault bus and the largest one in the
-        network, both reduction factors, the earth-return current and the
-        earthing voltage and impedance of EN 50522. Without it they are spread
+        network, the reduction factor, the earth current and the earthing
+        voltage and impedance of EN 50522. Without it they are spread
         over ``ResultBus``, ``ResultReductionFactor``,
         ``ResultGroundingImpedance`` and ``Network.faults``.
 
@@ -4808,11 +5651,10 @@ class Network(ValidatedAssignmentModel):
             ``EPR_max_V``, ``EPR_max_bus``
                 The largest EPR in the network and its bus (the first one in
                 result order on a tie).
-            ``r_epr``, ``r_current``
-                The EPR-based reduction factor ``value`` and the
-                current-based one ``value_current`` (``|I_E| / |I_F|``).
+            ``r``
+                The reduction factor ``|I_E| / |I_F|`` (``value``).
             ``I_E_A``
-                The earth-return current ``|I_E|`` (``i_earth``).
+                The earth current ``|I_E| = |U_E / Z_E|`` (``i_earth``).
             ``U_E_V``
                 The earthing voltage ``|U_E|`` of EN 50522, the EPR at the
                 fault bus (``u_earthing``).
@@ -4823,11 +5665,19 @@ class Network(ValidatedAssignmentModel):
             ``n_diagnostics``
                 The number of records in ``Result.diagnostics``, the same on
                 every row: anything above zero qualifies how the row is read.
+            ``U_vT_max_V``, ``U_vT_max_bus``
+                The largest prospective touch voltage ``U_vT`` over the buses
+                and its bus (``ResultBus.u_touch_freq``; ties as for the
+                EPR). Null when no bus has a tabulated touch factor.
+            ``U_transfer_max_V``, ``U_transfer_max_bus``
+                The same for the transferred potential
+                (``ResultBus.u_transfer_freq``).
 
             A value the result marks as undefined (``None``) is null. The RMS
             row holds the stored RMS EPR of the fault bus and the largest one
             of any bus, and the root sum of squares over the frequencies of
-            ``I_F``, ``I_E`` and ``U_E``; ratios, impedances and angles have
+            ``I_F``, ``I_E`` and ``U_E``, and the largest RMS ``U_vT`` and
+            ``U_transfer`` of any bus; ratios, impedances and angles have
             no RMS value and are null there.
 
         Raises
@@ -4867,7 +5717,7 @@ class Network(ValidatedAssignmentModel):
         >>> _ = gi.run_fault(net, "ef")
         >>> table = net.res_fault("ef")
         >>> table.shape, table["is_rms"].to_list()
-        ((3, 17), [False, False, True])
+        ((3, 20), [False, False, True])
         """
         if fault not in self.faults:
             raise ValueError(
@@ -4900,7 +5750,7 @@ class Network(ValidatedAssignmentModel):
             ``grounding_impedance_Ohm`` / ``_deg`` are ``Z_E``, the
             driving-point impedance of the earthing network at the fault bus
             (``ResultReductionFactor.z_earthing``); ``reduction_factor`` is
-            ``value`` and ``reduction_factor_current`` is ``value_current``.
+            ``r = |U_E / (Z_E * I_F)|`` (``ResultReductionFactor.value``).
 
         Notes
         -----
@@ -4943,7 +5793,6 @@ class Network(ValidatedAssignmentModel):
             for freq in self.frequencies:
                 gi = grounding_impedance.value.get(freq)
                 rf = reduction_factor.value.get(freq)
-                rf_current = reduction_factor.value_current.get(freq)
                 if gi:
                     gi_magnitude = abs(complex(gi.real, gi.imag))
                     gi_angle = np.degrees(np.angle(complex(gi.real, gi.imag)))
@@ -4959,7 +5808,6 @@ class Network(ValidatedAssignmentModel):
                         "grounding_impedance_Ohm": gi_magnitude,
                         "grounding_impedance_deg": gi_angle,
                         "reduction_factor": rf,
-                        "reduction_factor_current": rf_current,
                     }
                 )
         return pl.DataFrame(data, schema=RES_ALL_IMPEDANCES_SCHEMA)

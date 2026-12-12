@@ -151,9 +151,13 @@ def test_the_schema_is_pinned_and_exported():
     assert list(frame.columns) == list(gi.RES_FAULT_SCHEMA)
     assert list(gi.RES_FAULT_SCHEMA) == [
         "fault", "fault_bus", "frequency_Hz", "is_rms", "I_F_A", "I_F_degree",
-        "EPR_fault_V", "EPR_fault_degree", "EPR_max_V", "EPR_max_bus", "r_epr",
-        "r_current", "I_E_A", "U_E_V", "Z_E_Ohm", "Z_E_degree", "n_diagnostics",
+        "EPR_fault_V", "EPR_fault_degree", "EPR_max_V", "EPR_max_bus", "r",
+        "I_E_A", "U_E_V", "Z_E_Ohm", "Z_E_degree", "n_diagnostics",
+        # schema version 2 appends the touch-voltage columns and has one
+        # reduction factor r in place of r_epr and r_current
+        "U_vT_max_V", "U_vT_max_bus", "U_transfer_max_V", "U_transfer_max_bus",
     ]
+    assert gi.RES_FAULT_SCHEMA_VERSION == 2
     assert gi.RES_FAULT_SCHEMA["n_diagnostics"] == pl.Int64
     assert gi.RES_FAULT_SCHEMA["EPR_max_bus"] == pl.Utf8
     assert gi.RES_FAULT_SCHEMA["is_rms"] == pl.Boolean
@@ -195,8 +199,7 @@ def test_every_column_is_the_result_field_it_names(kind):
         top = max(magnitudes.values())
         assert row["EPR_max_V"] == top
         assert magnitudes[row["EPR_max_bus"]] == top
-        assert row["r_epr"] == factor.value[f]
-        assert row["r_current"] == factor.value_current[f]
+        assert row["r"] == factor.value[f]
         assert row["I_E_A"] == abs(complex(factor.i_earth[f]))
         assert row["U_E_V"] == abs(complex(factor.u_earthing[f]))
         z_e = complex(factor.z_earthing[f])
@@ -221,7 +224,7 @@ def test_every_column_agrees_with_the_reference_solver(kind):
     i_f_squares, i_e_squares = 0.0, 0.0
     for f, row in per_frequency.items():
         rd = ref.reference_network(net, f, "F1")
-        solution = ref.solve_oneway(rd, thevenin_phase="norton")
+        solution = ref.solve_package(rd)  # the coupled model of run_fault
         mapped = ref.to_package_frame(solution)
         u_f = mapped["u"][rd["fault_bus"]]
         i_f = solution["I_F"]
@@ -232,14 +235,12 @@ def test_every_column_agrees_with_the_reference_solver(kind):
         top_bus = max(mapped["u"], key=lambda b: abs(mapped["u"][b]))
         assert row["EPR_max_bus"] == top_bus
         assert row["EPR_max_V"] == pytest.approx(abs(mapped["u"][top_bus]), rel=TOL)
-        assert row["r_epr"] == pytest.approx(
-            ref.reduction_factor_epr(rd, thevenin_phase="norton"), rel=TOL
-        )
-        i_earth, _ = ref.half_plane_split(mapped["ia"], rd["fault_bus"])
-        assert row["I_E_A"] == pytest.approx(abs(i_earth), rel=TOL)
-        assert row["r_current"] == pytest.approx(abs(i_earth) / abs(i_f), rel=TOL)
-        assert row["U_E_V"] == pytest.approx(abs(u_f), rel=TOL)
+        # I_E = U_E / Z_E from the reference's own potential and driving point.
         z_e = ref.driving_point_impedance(rd, rd["fault_bus"])
+        i_earth = u_f / z_e
+        assert row["I_E_A"] == pytest.approx(abs(i_earth), rel=TOL)
+        assert row["r"] == pytest.approx(abs(i_earth) / abs(i_f), rel=TOL)
+        assert row["U_E_V"] == pytest.approx(abs(u_f), rel=TOL)
         assert row["Z_E_Ohm"] == pytest.approx(abs(z_e), rel=TOL)
         assert row["Z_E_degree"] == pytest.approx(_degrees(z_e), abs=1e-9)
         for bus, value in mapped["u"].items():
@@ -275,8 +276,7 @@ def test_the_rms_row_is_the_root_sum_of_squares_and_matches_res_buses(kind):
     assert rms["EPR_fault_V"] == by_bus[net.faults["F1"].bus]
     assert rms["EPR_max_V"] == max(by_bus.values())
     assert by_bus[rms["EPR_max_bus"]] == rms["EPR_max_V"]
-    for column in ("I_F_degree", "EPR_fault_degree", "r_epr", "r_current", "Z_E_Ohm",
-                   "Z_E_degree"):
+    for column in ("I_F_degree", "EPR_fault_degree", "r", "Z_E_Ohm", "Z_E_degree"):
         assert rms[column] is None, column
 
 
@@ -286,9 +286,9 @@ def test_the_rms_row_is_the_root_sum_of_squares_and_matches_res_buses(kind):
 
 
 def test_a_frequency_without_fault_current_has_no_ratio():
-    """Scaling 0 at 250 Hz: no fault current there, so ``r_I`` and ``I_E``
-    are undefined (``None`` in the result) and null in the table, while the
-    EPR of that frequency is a number."""
+    """Scaling 0 at 250 Hz: no fault current there, so ``r`` is undefined
+    (``None`` in the result) and null in the table, while the EPR and the
+    earth current ``U_E / Z_E`` of that frequency are the number 0."""
     net = _ring()
     net.faults["F1"].scalings = {50.0: 1.0, 250.0: 0.0}
     with warnings.catch_warnings():
@@ -296,8 +296,8 @@ def test_a_frequency_without_fault_current_has_no_ratio():
         result = gi.run_fault(net, "F1")
     per_frequency, rms = _rows(net.res_fault("F1"))
     row = per_frequency[250.0]
-    assert result.reduction_factor.value_current[250.0] is None
-    assert row["r_current"] is None and row["I_E_A"] is None
+    assert result.reduction_factor.value[250.0] is None
+    assert row["r"] is None and row["I_E_A"] == 0.0
     assert row["I_F_A"] == abs(complex(result.reduction_factor.i_fault[250.0]))
     assert row["EPR_fault_V"] is not None
     # A frequency without an earth current adds nothing to the RMS sum.
@@ -329,15 +329,15 @@ def test_a_result_stored_before_decision_f4_reports_no_earthing_quantities():
     net = _solved("chain")
     stored = json.loads(net.results["F1"].model_dump_json())
     old = stored["reduction_factor"]
-    for key in ("i_fault", "u_earthing_group", "z_earthing_group"):
-        old.pop(key)
+    old.pop("i_fault")
+    old["value_current"] = dict(old["value"])  # the group format carried it
     net.results["F1"] = Result.model_validate(stored)
     assert net.results["F1"].reduction_factor.u_earthing == {}
     per_frequency, rms = _rows(net.res_fault("F1"))
     for row in per_frequency.values():
         assert row["U_E_V"] is None and row["Z_E_Ohm"] is None
-        assert row["I_F_A"] is None
-        assert row["EPR_fault_V"] is not None and row["r_epr"] is not None
+        assert row["I_F_A"] is None and row["r"] is None
+        assert row["EPR_fault_V"] is not None
     assert rms["U_E_V"] is None and rms["I_F_A"] is None
     assert rms["EPR_fault_V"] is not None
 
@@ -350,7 +350,7 @@ def test_a_result_without_reduction_factor_still_has_its_epr_columns():
     frame = net.res_fault("F1")
     assert frame["fault_bus"].to_list() == ["F"] * 4
     assert frame["EPR_fault_V"].null_count() == 0
-    for column in ("I_F_A", "r_epr", "r_current", "I_E_A", "U_E_V", "Z_E_Ohm"):
+    for column in ("I_F_A", "r", "I_E_A", "U_E_V", "Z_E_Ohm"):
         assert frame[column].null_count() == 4, column
 
 
@@ -421,8 +421,7 @@ def test_the_quickstart_network_reads_the_same_numbers_as_the_single_fields():
     assert dict(frame.schema) == gi.RES_FAULT_SCHEMA
     row = frame.filter(pl.col("frequency_Hz") == 50.0).row(0, named=True)
     factor = result.reduction_factor
-    assert row["r_epr"] == factor.value[50.0]
-    assert row["r_current"] == factor.value_current[50.0]
+    assert row["r"] == factor.value[50.0]
     assert row["Z_E_Ohm"] == abs(complex(result.grounding_impedance.value[50.0]))
     assert row["n_diagnostics"] == 1  # SCALINGS_INCOMPLETE, once
 

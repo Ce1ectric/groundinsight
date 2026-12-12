@@ -658,6 +658,9 @@ INTERNAL_API = (
     ("groundinsight.utils.impedance_calculator", "non_passive_mask"),
     ("groundinsight.analysis.shortcircuit", "sources_feeding"),
     ("groundinsight.io.pandapower_import", "bus_index_to_name"),
+    ("groundinsight.library.earth_return", "earth_term"),
+    ("groundinsight.library.earth_return", "loop_term"),
+    ("groundinsight.library.earth_return", "earth_value"),
     ("groundinsight.io.pandapower_import", "require_pandapower"),
 )
 

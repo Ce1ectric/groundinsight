@@ -42,8 +42,653 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+### Breaking
+
+- **Project files are written in schema version 2, an envelope.** The
+  network now sits in a `network` section next to `diagram`, `views` and `types`
+  instead of at the top level, so `gi.Network.model_validate_json(text)` no
+  longer reads a project file written by this release (it fails on the
+  missing network fields), and neither does groundinsight 0.6.0; 2026.11.x
+  refuses the newer schema version. This is deliberate: version 2 carries
+  earthing characteristics, which change the bus impedances, and a reader
+  that dropped them would compute other numbers without a word.
+  *Migration:* read project files with `gi.load_network_from_json(path)` or
+  `gi.load_project(path)`, which read every version; for a network embedded
+  in your own JSON keep using `Network.model_dump_json` /
+  `model_validate_json`. Files of version 1 and without a version still
+  load unchanged.
+
+- **One reduction factor: `r = |U_E / (Z_E · I_F)|`.** `ResultReductionFactor.value`
+  is now the reduction factor of EN 50522 in the form of the norm's chain
+  `U_E = r · Z_E · I_F`, with `U_E` the EPR and `Z_E` the driving-point
+  impedance of the earthing network at the fault bus. By Norton's theorem
+  `I_E = U_E / Z_E` (`i_earth`) is the current into an ideal electrode at the
+  fault bus: the part of the fault current that does not return through
+  shields and conductors to the sources, induced or galvanic. The chain holds
+  exactly, needs no balanced state far from the fault, and `r` does not depend
+  on the fault-bus electrode; on a long line it is `|1 − Z_m/Z_s|`, for one
+  cable from a source earthed with `Z_A` it is `|(Z_s − Z_m)/(Z_s + Z_A)|`.
+  Before, `value` was the ratio of the fault-bus EPR with and without the
+  coupling (which counted the galvanic return to a source station bonded
+  through the shields as earth current) and `value_current` / `i_earth` a sum
+  of electrode currents over a group of buses (a modelling choice that moved
+  with the fault location). On a meshed 20 kV network with both infeeds bonded
+  through the shields the EPR ratio gave 0.34, the group sum 0.10 and the new
+  `r` 0.23 — the value that reproduces `U_E` with the measured `Z_E`.
+  *Migration:* read `value` (or the column `r`); `value_current` still works
+  as a deprecated alias of `value`. In `res_fault` the columns `r_epr` and
+  `r_current` are replaced by `r` (`RES_FAULT_SCHEMA_VERSION` 2), in
+  `res_all_impedances` `reduction_factor` is `r` and
+  `reduction_factor_current` is gone, in `bus_response` frames `r_epr` and
+  `r_current` are replaced by `r` and `BusResponse.r_epr` by `BusResponse.r`,
+  and the key-figure DTO and the command line carry `r`. Stored results of
+  2026.11 are read with `r` and `I_E` recomputed exactly from their `U_E`,
+  `Z_E` and `I_F` (info diagnostic `LEGACY_REDUCTION_FACTOR`).
+
+- **A branch from a bus to itself is refused.** `create_branch`,
+  `Network.add_branch`, `update_branch`, the table import and the commands of
+  `groundinsight.api` raise a `ValueError`: such a branch carries nothing and
+  is a slip of the input. *Migration:* leave it out, or give it the second
+  bus it was meant for. A stored network that holds one still loads, and
+  `check_network` reports it as `BRANCH_SELF_LOOP`.
+
+### Added
+
+- **Type designer: a branch type from a few accessible values.**
+  `gi.design_branch_type(design)` makes the type of a cable system or an
+  overhead line that has no data sheet at hand. A `gi.CableDesign` states
+  conductor and screen (material, cross-section), the voltage level, the
+  construction (three single-core cables or a three-core cable with a common
+  screen), the laying (trefoil or flat, with the axis distance), the bonding
+  of the screens (both ends or one end) and the temperature; a
+  `gi.OverheadLineDesign` names the conductors of the library, the voltage
+  level, one or two earth wires or a PEN, and any distance that differs from
+  the typical geometry. Resistances come from EN 60228 or from the
+  resistivity, missing diameters are estimated from cross-section and voltage
+  level (10, 20 and 30 kV; over the 20 kV cables of the library the estimate
+  moves the reduction factor by at most 0.22 %), and every data-sheet value
+  that is known replaces its estimate -- with all of them the designer writes
+  the type of `gi.cable_system_type` character for character. The result
+  (`gi.BranchTypeDesign`) carries the type, its per-km figures (impedances,
+  reduction factor; for a flat formation also the exact reduction of the
+  three screens, mean and least favourable core) and one sentence per
+  assumption; `gi.branch_design_options()` lists the choices for a form.
+  The formulas are those of the library: Carson's earth-return term in the
+  form of IEC 60909-3, the three screens as one conductor of the radius
+  `(r_S d_m²)^(1/3)`, two earth wires as one conductor of half the resistance
+  and the radius `sqrt(GMR d)`. How-to "Bus and branch types from data
+  sheets", section "Without a data sheet: the type designer".
+- **GUI: dialog "Design a type".** *Design …* under the table of branch types
+  and *Design from key data …* in the dialog of the standard library open a
+  form for the type designer: cable or overhead line, the fields of the
+  design, and next to them the name, the figures and the assumptions, which
+  follow every keystroke. A value the library refuses is reported at its
+  field and blocks *Apply*; adding the type is one undo step.
+- **Standard library: overhead lines from 0.4 to 380 kV.**
+  `gi.standard_branch_types()` has 25 more types, 91 in all, built from the
+  aluminium-steel conductors of EN 50182 and the mean distances of typical
+  lines:
+  - **10 and 20 kV without an earth wire** (`"94-AL1/15-ST1A 20 kV overhead
+    line, no earth wire"`, 14 types). No earthing conductor joins the ends of
+    such a line (`grounding_conductor=False`, open self impedance `"nan"`,
+    no coupling): the fault current it carries enters the soil through the
+    electrodes at the fault, and the reduction factor of the line is 1. The
+    types carry the loop of a phase conductor with earth return as phase
+    impedance (for rings of lines and cables) and the capacitance of a
+    conductor to earth, `c_earth_nf_per_km` (4.5 to 5.3 nF/km). The 20 kV
+    geometry is the worked example of Oeding and Oswald, *Elektrische
+    Kraftwerke und Netze* (5 m, 1.6 m: 4.92 nF/km for Al/St 50/8); the phase
+    distance at 10 kV is that of the reactance of the pandapower standard
+    types.
+  - **0.4 kV with a PEN** (`"94-AL1/15-ST1A 0.4 kV overhead line, PEN"`,
+    4 types): the fourth conductor is the earthing conductor.
+  - **110, 220 and 380 kV with an earth wire** (`"243-AL1/39-ST1A 110 kV
+    overhead line, earth wire St 50"`, 7 types): the single circuits of
+    Oeding and Oswald, Table 9.7 -- Donau tower, conductors Al/St 240/40,
+    single or in bundles of two and four, earth wires of steel, Al/St 44/32
+    and Al/St 240/40. Their positive- and zero-sequence impedances are those
+    of the table within 0.002 Ohm/km. These types carry no capacitance.
+
+  `gi.overhead_line_type(...)` with `groundinsight.library.OverheadLineData`
+  (conductor, `LineGeometry`, earth wire or PEN, bundle) makes the type of
+  another line; `CONDUCTORS` and `LINE_GEOMETRIES` hold the library's.
+  Reference page "Standard types".
+
+- **Capacitive currents: neutral-point elements, charging currents of cables
+  and lines, voltage levels.** A system with an isolated, resonant-earthed or
+  low-impedance-earthed neutral is described by the capacitance per kilometre
+  of its branches (`BranchType.c_shield_nf_per_km` to the earthing conductor
+  of the branch, `c_earth_nf_per_km` to earth) and a neutral-point element at
+  the bus of the neutral: `gi.IsolatedNeutral`, `gi.ResonantNeutral` (coil
+  current, watt residual), `gi.LowImpedanceNeutral` (current through the
+  neutral), created with `gi.create_isolated_neutral`,
+  `gi.create_resonant_neutral`, `gi.create_low_impedance_neutral` and kept in
+  `Network.neutrals`. Each carries the voltage of its system, the capacitive
+  current of the part that is not modelled and a current spectrum in A for
+  the other frequencies (`harmonic_currents`). `run_fault` derives the
+  charging current of every branch, `j*sqrt(3)*omega*C'*l*U_n`, puts half of
+  it at each end as a current that the phase conductors carry to the fault
+  (exact for a uniform charging current; from remote earth for
+  `c_earth_nf_per_km`), and adds what flows through the neutral. A fault
+  needs no `Source` when an element feeds it. The capacitive part is the same
+  for every neutral treatment. The scaling of a fault applies to sources and
+  to the current of a low-impedance neutral, not to charging and coil
+  currents.
+
+  Several voltage levels on one earthing network: `BranchType.voltage_level`,
+  `Source.voltage_level` and `Fault.voltage_level`. A fault belongs to one
+  level; only the branches of that level carry its phase current and are
+  charged, the others are earthing conductors. `gi.supply_areas(network)`
+  lists which feeding element reaches which branches, with the capacitive
+  earth-fault current, the sum of the coil currents and the detuning. Levels
+  come into play only when a feeding element carries one: a network without
+  neutral-point elements and without a source with a voltage level solves
+  bit for bit as before and keeps the digest of its results.
+
+  `gi.earth_current_contributions(network, fault)` breaks the earth current
+  down by the buses the current returns to: every such bus has a reduction
+  factor of its own, `I_E = sum r_S I_S`. In a resonant-earthed system the
+  factor of the fault exceeds 1, because coil current and charging currents
+  cancel in the fault current but return to different buses; the result then
+  carries the info diagnostic `EARTH_CURRENT_EXCEEDS_FAULT_CURRENT`. The
+  derivation, step by step and checked three ways, is on the new page
+  "Capacitive currents and the reduction factor".
+
+  Persistence and service layer: tables `neutrals` and `neutral_harmonics`
+  and the new columns of `branch_types`, `sources` and `faults`; SQLite
+  columns added in place by the migration; the commands `AddNeutral`,
+  `UpdateNeutral`, `RenameNeutral`, `RemoveNeutral` and `voltage_level` on
+  `AddSource` and `AddFault`. `check_network` reports
+  `FAULT_VOLTAGE_LEVEL_AMBIGUOUS`, `NEUTRAL_FREQUENCY_MISMATCH`,
+  `NEUTRAL_FREQUENCY_NOT_SOLVED` and `NEUTRAL_UNKNOWN_BUS`. The path-based
+  phase-current mode refuses a network with neutral-point elements or
+  voltage levels, and a transient study says that it leaves the elements
+  out (`TRANSIENT_WITHOUT_NEUTRALS`).
+
+- **Standard library: every cable of three NKT data sheets, with capacitance
+  and voltage level.** `gi.standard_branch_types()` has 66 types instead of
+  16: all cross-sections of "NA2XS(F)2Y 12/20 kV" (50 to 1000 mm²) and
+  "N2XS(F)2Y 12/20" (35 to 500 mm²), and of "NAYY 1 kV" the four-core cables,
+  the cables with a reduced PEN (3x150+70) and the five-core cables, whose
+  protective conductor is the earthing conductor. The 20 kV types carry the
+  capacitance of the data sheet and the level 20 kV, the LV types 0.4 kV. The
+  sixteen types of the first library keep their formulas; results with them
+  do not move.
+
+- **Standard library: six more earth electrodes.** `gi.standard_bus_types()`
+  has ten presets instead of four, each with its groundfield characteristic:
+  a house ring electrode 15 m x 5 m, a cable distribution cabinet with a rod
+  of 3 m, a transformer station with a ring 5 m x 5 m and a rod of 6 m, the
+  same ring with two rods of 12 m at 5 m joined by bare earth conductors,
+  and substation meshes of 50 m x 100 m and 200 m x 200 m with meshes of
+  10 m x 10 m. The integration builds them with a new electrode kind
+  `"mesh"` (`add_electrode`, `electrode_world`, the characteristic job of the
+  service layer); `scripts/build_standard_bus_types.py` keeps the presets that
+  exist and computes only the missing ones.
+
+- **GUI: neutral points, supply areas, earth current by source location.**
+  The bus dialog has a tab *Neutral point*: isolated, resonant (coil current,
+  watt residual) or low impedance (current through the neutral), with the
+  voltage of the system, the charging current of the part that is not drawn
+  and a current spectrum for the other frequencies. The plan writes the
+  treatment at the bus; the properties of the bus and the dialog show the
+  supply area with its capacitive earth-fault current, the sum of the coil
+  currents, the detuning and the residual current. The *Network* tab lists
+  the neutral points (editable) and the supply areas; the plan colours by
+  supply area. The results show the earth current by source location. Sources and faults take
+  a voltage level, the type dialog the capacitances and the voltage level of
+  a branch type.
+
+- **Service layer: edits of several elements, and the derived tables.**
+  `groundinsight.api.removal(session, items)` and
+  `duplication(session, items, at=None)` build the one command that deletes
+  a selection with everything that refers to it, or copies it;
+  `ProjectSession.remove_elements` and `duplicate_elements` apply them. The
+  GUI built these sequences itself until now; a script and the GUI now do the
+  same thing. `ProjectSession.supply_areas()` and `earth_current(fault)` give
+  the two tables as DTOs.
+
+- **pandapower import: capacitance and voltage level.**
+  `ImportDefaults(derive_capacitance=True)` gives every imported line the
+  capacitance of a phase to earth (`c0_nf_per_km`; for a cable the operating
+  capacitance otherwise; nothing for an overhead line without `c0`) and the
+  imported voltage level.
+
+- **GUI: a file manager for opening and saving.** *Open* and *Save as* show
+  the folders and project files (`*.json`) of a folder, walk into a folder
+  on a click and up with the breadcrumb or the *up* button, open the file
+  clicked or save under the name typed (`.json` added, a file to be replaced
+  is pointed out); the dialog opens in the project's folder or the last one
+  used, and a pasted path still works. The start page has *Browse …* next
+  to the path field.
+
+- **Statistics of transient signals over a window.**
+  `ResultTransient.statistics(t_start=None, t_end=None)` gives per signal the
+  minimum, maximum, peak magnitude and RMS over the window (both ends
+  included). The transient request of the service layer can return the
+  shield currents of chosen branches (`TransientRequestDTO.observe_branches`),
+  `api.table_dto` turns a frame into a table DTO, `api.series_statistics`
+  gives the window statistics of a transient table, and the GUI's transient
+  result lets the user choose the signals of the chart (potentials on the V
+  axis, currents on the A axis) and shows the statistics of a window.
+
+- **GUI: assessment criteria.** *Assessment criteria …* on the network tab
+  sets the limits of the project; the results tab shows the utilisation of
+  the last result in percent of its limit in the assessment tables -- EPR
+  against `U_E`, `U_vT` against `U_T`, and the thermally equivalent short-time
+  current of shields, earthing conductors and electrodes against the
+  admissible one. The type dialog edits the initial and final conductor
+  temperature of a branch type (20 °C by default).
+
+- **Assessment criteria of a project, and the utilisation of a fault.**
+  `api.CriteriaDTO` holds the user's limits -- earth potential rise `U_E`,
+  touch voltage (a value or the curve `t_F : U` of the standard, with a
+  fallback `t_F`), R/X for the thermal check, and an admissible short-time
+  current per branch type that replaces the adiabatic limit computed from
+  material and cross-section. `api.SetCriteria` sets them (undoable), the
+  project file keeps them in a new optional section `criteria`, and
+  `ProjectSession.assessment(fault)` holds the stored result to them in
+  percent per bus and branch (`api.AssessmentDTO`), from the library's own
+  touch-voltage and thermal checks; what cannot be assessed is named in
+  `notes`, never guessed.
+
+- **Earthing characteristics (`gi.EarthingCharacteristic`).** A table of the
+  earthing impedance over a grid of specific earth resistances and
+  frequencies -- what a field solver such as groundfield computes for a
+  station -- together with the touch factor `k_touch = U_vT / U_E` and the
+  transfer factor `k_transfer = U_transfer / U_E`, an optional formula and
+  its provenance (`gi.CharacteristicProvenance`). It hangs at
+  `BusType.characteristic` or, overriding the type, at `Bus.characteristic`;
+  `Bus.resolved_characteristic()` names the one that applies. With
+  `impedance_source="table"` the bus impedance is interpolated from the
+  table (log-log for `|Z|`, linear in `ln rho`, `ln f` for the angle and the
+  factors; the stored value at a grid point), with `"formula"` it comes from
+  the characteristic's formula or the type's. Outside the grid the edge cell
+  is continued, and `run_fault` and `check_network` record
+  `CHARACTERISTIC_EXTRAPOLATED` for the bus. The evaluated factors are the
+  new derived bus fields `k_touch` and `k_transfer`. A network without
+  characteristics computes exactly what 2026.11.1 computed and keeps the
+  input digest of its stored results (both tested against frozen results of
+  that release). Characteristics survive JSON, the SQLite store (new JSON
+  columns, added to existing files by the migration on open) and the tables
+  of `network_to_tables` (a `characteristic` column with the JSON).
+- **Touch voltage and transferred potential in the results.** `res_buses`
+  gains `U_vT_V = k_touch · |EPR|` and `U_transfer_V = k_transfer · |EPR|`
+  per bus and frequency, with the RMS on the RMS row (new `ResultBus` fields
+  `u_touch`, `u_touch_freq`, `u_transfer`, `u_transfer_freq`); `res_fault`
+  gains the largest of each with its bus (`U_vT_max_V`, `U_vT_max_bus`,
+  `U_transfer_max_V`, `U_transfer_max_bus`), appended to the pinned schema,
+  whose version is now `gi.RES_FAULT_SCHEMA_VERSION = 2`. The key-figure
+  DTO of the service layer carries the four columns. The factors describe
+  each electrode on its own; overlapping potential funnels of neighbouring
+  electrodes are not superposed.
+- **`gi.check_touch_voltages(network, fault, u_limit, t_k_s=None)`**, the
+  touch-voltage assessment of EN 50522 per bus: the RMS `U_vT` of the stored
+  result against a limit, with utilisation and verdict
+  (`gi.TOUCH_VOLTAGE_SCHEMA`). The library carries no table of admissible
+  values; the caller passes the limit as one value or as the curve
+  `[(t_F, U), ...]`, read at the fault duration (default `Fault.t_k_s`) on
+  log-log axes and never extrapolated. Without any touch factor the frame is
+  all null and the warning `TOUCH_FACTORS_MISSING` says so.
+- **Network diagrams and project files with diagram and views.**
+  `gi.Diagram` places buses (`gi.DiagramNode`: position, symbol `bus`,
+  `source_bus` or `busbar`, label offset), routes branches
+  (`gi.DiagramEdge`: waypoints) and attaches fault and source symbols
+  (`gi.DiagramMarker`), by element name and apart from the network, so a
+  moved bus does not change the network or its input digest.
+  `Diagram.renamed` / `Diagram.without` follow a rename or a removal;
+  `Diagram.check(network)` reports `DIAGRAM_UNKNOWN_ELEMENT` and
+  `DIAGRAM_ELEMENT_NOT_PLACED`. `gi.save_project(path, network, diagram,
+  views)` and `gi.load_project(path)` (a `gi.Project`) write and read the
+  network together with its diagram and the evaluation tabs of a front end,
+  atomically and as UTF-8 like `save_network_to_json`.
+  `gi.project_to_json` / `gi.project_from_json` give and read the same text
+  without a file. `Diagram.with_layout(network)` lays a network out
+  automatically -- columns by graph distance from the infeed, deterministic
+  and on the raster -- either completely or only the elements without an
+  entry (`only_unplaced=True`).
+- **Editing network and diagram through the service layer
+  (`groundinsight.api`).** Rename commands for every element and both type
+  catalogues (`RenameBus`, `RenameBranch`, `RenameSource`, `RenameFault`,
+  `RenameBusType`, `RenameBranchType`) rewire every reference through the
+  library and move the diagram entry with the element; stored results go
+  stale and are current again after undo. Diagram commands -- `PlaceBus`
+  (a bus with its symbol), `MoveNodes` (several symbols, one undo step),
+  `RouteBranch`, `UpdateDiagramNode`, `AutoLayout` (the library's layout, or
+  the positions a front end computed) -- change no input of a result.
+  `SetCharacteristic`, `ClearCharacteristic` and `ImportCharacteristic`
+  attach earthing characteristics to a bus or a bus type. Removing an
+  element removes its diagram entry. `ProjectSession` keeps the diagram and
+  the evaluation tabs (`diagram()`, `diagram_model`, `views`), saves them
+  in the project file, lays out a network opened without a diagram, and
+  shows a characteristic with `characteristic("bus" | "bus_type", name)`.
+  New DTOs: `DiagramDTO` (with `DiagramNodeDTO`, `DiagramEdgeDTO`,
+  `DiagramMarkerDTO`) and `CharacteristicDTO`.
+- **groundfield BusType documents as earthing characteristics
+  (`groundinsight.integrations.groundfield`).**
+  `characteristic_from_bustype_spec(document)` and `read_bustype_json(path)`
+  read the JSON that groundfield's `save_bustype_json` writes (schema
+  `groundfield.bustype`, version 1) without groundfield installed: the
+  samples become the table (they must form a full `rho x f` grid), the
+  formula and the provenance -- groundfield version, date, resistivity
+  preset, electrode, soil, a SHA-256 of the document -- are kept.
+- **Earthing characteristics computed with groundfield
+  (`groundinsight.integrations.groundfield.characterize`).** For an
+  electrode built by a function of the soil, one field solution per soil --
+  a resistivity for homogeneous soil, or layered soils with every layer
+  scaled (`scaled_soils`) -- fills the table at the soil's effective
+  resistivity: the cluster impedance, `k_touch` as the largest touch
+  voltage of groundfield's envelope (1 m, optionally inside the meshes)
+  over the electrode potential, and `k_transfer` as the largest
+  `|U_E - phi(P)| / |U_E|` over target points such as house connections.
+  groundfield's k0..k5 standard form is kept as the formula, and the
+  provenance records the groundfield version, backend, soils, preset and a
+  SHA-256 of the input. `bustype_document` / `write_bustype_json` write a
+  characteristic as a groundfield BusType document, which groundfield reads
+  and groundinsight reads back without loss (the factors travel in the
+  metadata). groundfield is imported only by `characterize` and is not a
+  dependency; its tests carry the marker `groundfield` and are skipped
+  without it.
+- **`groundinsight.api.Batch`: several commands as one undo step.** The
+  commands are applied in order; when one is rejected the ones before it are
+  reverted and nothing has changed. Front ends use it for gestures that are
+  more than one edit (a bus with its infeed, a bus deleted with its branches,
+  an element dialog).
+- **GUI: the network plan.** A drawing canvas (Vue Flow, served from the
+  package) becomes the first tab of `groundinsight-gui`: a palette (select,
+  bus, source bus, branch, fault), symbols on a raster, minimap and zoom, an
+  element dialog on double-click with tabs for the general fields, the
+  source, the fault and the earthing characteristic (import of a groundfield
+  BusType JSON) or, for a branch, the type parameters and the switch state,
+  a properties panel, and a selection shared with the tables. The toolbar
+  gains *Open*, *Colouring* (with a legend) and *Auto layout* (groundinsight's
+  layout, or elkjs in the browser). The colouring offers what an earthing
+  engineer reads off a plan and no more: the types, the topology (earthing
+  groups, supply areas), the EPR, and the currents -- the current into the
+  earth electrode of every bus and the shield current of every branch on one
+  scale, so the fault current is seen dividing. Every gesture is a command of the service
+  layer; the browser decides nothing about the network.
+- **GUI: the plan is edited like a drawing.** Several elements are selected
+  with Shift, Ctrl or Cmd and a click or with Shift and a dragged frame, and
+  moved or deleted as one undo step; Ctrl/Cmd+C and +V (or +D) copy buses
+  with their fields, their own characteristic and their infeed, and
+  branches (a branch copied alone is a parallel branch); a right click opens
+  a context menu on a bus, a branch, a selection and the pane; Ctrl/Cmd+Z,
+  Shift+Ctrl/Cmd+Z, Ctrl/Cmd+S, Escape and Ctrl/Cmd+A work as expected.
+  Parallel branches are drawn side by side.
+- **GUI: results on the plan.** A numerical colouring writes its value
+  after the name of each bus or branch, greyed and marked *stale* in the
+  legend once an input has changed; fault marks carry the fault's name and
+  tooltips name type, value, faults and sources. The fault is chosen and
+  solved from the plan, which then shows the EPR without a change of tab.
+  Names keep their size on screen while the plan is zoomed out and are
+  hidden only where they would overlap; the fit leaves room for them.
+- **GUI: the plan is the main view.** A flat toolbar and tab row, and a
+  page as high as the window: the plan starts at 150 px instead of 264 and
+  ends at the bottom edge, at 1280 x 800 too. The title names the project
+  file, its tooltip the path.
+- **GUI: finding an element.** *Show in the plan* under the tables (the
+  element selected and moved into the middle), *Show in the table* in the
+  properties and the context menu, a search field over the tables and one
+  in the plan.
+- **GUI: dialogs.** The name has the focus, Enter applies; a wrong number,
+  a missing name and a name that is taken are reported at their field in
+  the language of the page. The fault and the infeed of a bus are named and
+  renamed in the bus dialog; evaluation tabs are renamed; every dialog has
+  *Cancel*. Properties and type parameters carry their units.
+- **GUI: unsaved changes.** A template, *Open* and an import ask before
+  they replace a project with unsaved changes (cancel, discard, save and go
+  on); the browser asks before the page is left or reloaded.
+- **More study jobs in the service layer.** `CutsRequestDTO`
+  (`analyze_cuts`), `BusResponseRequestDTO` (`bus_response`, with an
+  electrode sweep), `ThermalRequestDTO` (`check_conductor_limits` /
+  `check_node_limits`), `TouchCheckRequestDTO` (`check_touch_voltages`),
+  `TransientRequestDTO` (`TransientStudy`: a current step or a sine with a
+  decaying DC offset, optionally switched off) and
+  `ReferenceCasesRequestDTO` (`run_reference_cases`); the analyses that read
+  a solved fault solve it on the job's copy first. A sweep also returns the
+  statistics of `summary_value` per bus (`summarize`).
+- **Evaluation tabs and the colouring in the project.** `AddView`,
+  `UpdateView` and `RemoveView` edit the `views` of a project (`ViewDTO`,
+  `ViewBlockDTO`: one result quantity of chosen elements at one frequency or
+  RMS, as chart or table), undoably; `ProjectSession.view_table` returns a
+  block's numbers from the stored result. `SetColourScheme` keeps
+  `Diagram.color_scheme`.
+- **Tables and pandapower through the session.**
+  `ProjectSession.export_tables(directory)`, `ProjectSession.from_tables` and
+  `ProjectSession.import_pandapower(path, ...)` (frequencies and types from
+  the session's catalogue); `~` and environment variables are expanded.
+  `ProjectSession.import_diagnostics` keeps what the importer reported
+  (skipped transformers and switches, open line switches); the GUI shows
+  them when the imported project opens.
+- **GUI: every function of groundinsight.** A *Calculation* menu runs single
+  and all faults, the check, outage study, rho-f variation with statistics,
+  cuts, bus response, the largest admissible rho scaling, the thermal check,
+  the EN 50522 touch-voltage check, a transient and the reference cases as
+  jobs with progress and cancel; their tables (the library frames) and charts
+  appear in the results tab. Evaluation tabs with chart and table blocks are
+  saved in the project. An *Import/Export* menu exports and imports the
+  tables (CSV) and imports a pandapower net. The chosen colouring is kept in
+  the project.
+- **Earthing characteristics of typical electrodes, also from the GUI.**
+  `integrations.groundfield.add_electrode` builds a station ring with rods,
+  a house foundation or a rod in a groundfield world (the same geometry alone
+  and in a larger world), `electrode_world` turns it into a `build_world`,
+  and `characterize(..., quantity="input")` characterises a whole system --
+  a station with the houses on its PEN -- by the driving-point impedance at
+  its feed. The job `CharacterizeRequestDTO` (result `CharacterizeResultDTO`)
+  runs it for the service layer; the bus dialog of the GUI computes a
+  characteristic with groundfield and attaches it to the bus or its type as
+  one undoable command (`groundfield_available()` tells whether it can).
+- **Example: a station and five houses** (`docs/examples/ortsnetzstation_5_haeuser.json`).
+  Drawn in the GUI, with characteristics computed by groundfield in
+  two-layer soil. Against groundfield's full field solution of the coupled
+  arrangement, the node model -- one characteristic per electrode -- gives
+  an earthing impedance 43 % too low at 25 m house spacing (1.9 % at 800 m),
+  because it ignores the mutual resistance of the electrodes; the
+  characteristic of the whole LV network attached to the station reproduces
+  the field solution.
+- **Standard library of types** (`gi.standard_branch_types()`,
+  `gi.standard_bus_types()`, module `groundinsight.library`). Sixteen cables
+  from data sheets: 20 kV systems NA2XS(F)2Y 1x95 ... 1x500 and N2XS(F)2Y
+  1x95 ... 1x300 as three single-core cables in trefoil with the screens
+  bonded at both ends, and NAYY 4x50 ... 4x240 with the PEN as earthing
+  conductor and the phase-PEN coupling; every type cites its source. Four
+  earth electrodes (substation ring with rods, house foundation, rods of 2.5
+  and 5 m) with characteristics computed by groundfield in homogeneous soil,
+  stored as data so the library needs no groundfield. The builders
+  `gi.cable_system_type(...)` and `gi.lv_cable_type(...)` make the type of
+  any other cable from its data sheet. Documented on the new reference page
+  "Standard types".
+- **The type catalogue is kept in the project file.** The new `types`
+  section holds the types no element uses (`save_project(...,
+  bus_types=..., branch_types=...)`, `Project.bus_types` /
+  `Project.branch_types`); a session saves and reopens its whole catalogue,
+  so a project can start empty and a type survives deleting its last
+  element. The section is optional when reading.
+  `ProjectSession.type_definition(kind, name)` returns a type's fields as
+  `AddBusType`/`AddBranchType` take them.
+- **GUI: the type catalogue.** Under the type tables: *New …*, *Edit …*
+  (every field, a rename included), *Copy* and *From the standard library …*;
+  the same library dialog from a **+** next to the palette's type fields. A
+  new template *Empty project*, and the network's frequencies can be changed
+  above the tables. Every action is one undo step.
+
+- **Tables for and from a German Excel.** `write_tables(..., csv_format="excel")`
+  and `ProjectSession.export_tables(..., csv_format="excel")` write CSV files
+  with semicolons and decimal commas that Excel opens as a table in a German
+  setting; `network_from_tables` reads them back, also with `WAHR`/`FALSCH`
+  and in the Windows code page. The standard form stays the default of the
+  library; the export dialog of the GUI offers both.
+
+- **GUI: dark appearance and narrow windows.** *Appearance* in the toolbar
+  switches between light, dark and the setting of the system (the default);
+  plan, tables and charts follow. Below a window width of 1024 px the tools
+  and the properties beside the plan are folded, so that the plan keeps the
+  width; the arrows beside the plan fold and unfold them at any width.
+
+### Changed
+
+- **One calculation method: phase conductors, shields and earth are solved
+  together.** `phase_current_mode="auto"` (the default) solves one linear
+  system per frequency: per branch the 2×2 impedance matrix of shield and
+  phase conductor, both loops with earth return, with
+  `Z_pp = Z_red + Z_m²/Z_s` from the type's `phase_impedance_formula` (types
+  are unchanged), every electrode, the sources and the fault bond. Before,
+  the phase current was split on a phase-only network with `Z_red`, which
+  ignores what the shields carry; with one cable type per mesh and in every
+  radial network both give the same numbers (radial networks bit for bit),
+  in a 20 kV ring with two cable types the EPR moves by up to 1.2 % at a bus, in a ring of
+  cable and overhead line by 7 %. A Thevenin source is now its EMF in series
+  with `source_impedance`, the phase conductor in the branches: its loop
+  current is solved, the EPR is no longer 6–38 % low, and
+  `THEVENIN_COUPLING` is raised only in the deprecated path mode. Checked
+  against the coupled multi-conductor solvers of both test oracles. The
+  study sessions of the ρ searches re-solve the coupled system with the
+  trial's electrodes, so a search on a meshed network stays as fast and gives
+  the numbers of `run_fault`. The GUI has no choice of method any more.
+- **`SCHEMA_VERSION` of the project file is 2** (see *Breaking*).
+  `save_network_to_json` writes a version-2 file without diagram and views;
+  `load_network_from_json` reads every version and returns the network.
+- **DTO schema version 2 (`groundinsight.api.DTO_SCHEMA_VERSION`).** DTOs
+  are written as version 2 and versions 1 and 2 are read
+  (`READABLE_DTO_SCHEMA_VERSIONS`): version 2 adds fields with defaults
+  only, so requests written for version 1 still parse; a key-figure row of
+  version 1 is read without its `r_epr` and `r_current`, whose definitions
+  are gone (see *Breaking*).
+- **`MemoryStore` keeps the text of a project file** (diagram and views
+  included) instead of the network's JSON; `ProjectStore` gains
+  `load_project` / `save_project`, which default to the network alone, as
+  `DatabaseStore` keeps it.
+
+- **The summary of a sweep covers the RMS values only.** The statistics of a
+  rho-f sweep in `groundinsight.api` counted every frequency and the RMS value
+  of a point as samples of one quantity.
+
+- **GUI: one spelling for units, one message for an import, tiles at mains
+  frequency.** Every label writes its unit in brackets (`Length [km]`). An
+  import reports in one message, its details are in the tab *Check*. The
+  tiles of the results show impedance, earth current and reduction factor at
+  mains frequency instead of at the lowest frequency.
+
+### Deprecated
+
+- **`phase_current_mode="paths"`.** The path-based phase split with
+  `Branch.parallel_coefficient` is wrong for rings and meshes; it works for
+  the deprecation period with a `DeprecationWarning` (removal no earlier
+  than two releases and six months after this release).
+- **`ResultReductionFactor.value_current`.** An alias of `value` with a
+  `DeprecationWarning`; removal no earlier than two releases and six months
+  after this release.
+
+### Removed
+
+- **The group quantities of the earth current**: `ResultReductionFactor.earth_buses`,
+  `u_earthing_group` and `z_earthing_group`, the module
+  `groundinsight.utils.earth_current`, and the diagnostics
+  `EARTH_GROUP_SPREAD`, `EARTH_GROUP_UNDEFINED` and
+  `REDUCTION_FACTOR_UNDEFINED` (see *Breaking*). `BusResponse.voltages_no_mutual`
+  and the solve without coupling behind the EPR ratio
+  (`ElectricalNetwork.u_vectors_no_mutual`, `i_vectors_no_mutual`) went with
+  it; `run_fault` saves that back substitution per frequency.
+
+### Fixed
+
+- **A formula that divides by zero is refused where it is typed.** `1/0`,
+  `rho/0` or `log(0)` passed as the formula of a `BusType` or `BranchType`
+  and failed only when an element was built from the type ("Error compiling
+  impedance formula '1/0': 'ComplexInfinity'"). The formula check now refuses
+  an expression that is complex infinity for every `f` and `rho`. A pole at
+  one frequency (`1/(f - 50)`) stays a matter of the evaluation.
+
+- **GUI: a branch at a bus out of service is drawn as out of service.** The
+  plan drew it like a branch in service, although it carries no current; it
+  is now dotted like an open branch and its tooltip names the bus. The
+  branch's own switch and its menu are unchanged.
+
+- **GUI: the dialog of a bus type says when a characteristic table decides.**
+  The types of the standard library carry a table from groundfield, and the
+  table wins over the formula: a changed formula had no effect and nothing
+  said so. The dialog now shows a hint at such a type. An empty formula is
+  refused with the name of its field instead of the parser's message.
+
+- **`Database.save_network` on a file of the legacy schema names the schema.**
+  With `migrate=False` the method queried the network before it checked the
+  layout of the file, so a file that lacked a newer column failed with the
+  SQL error of that column instead of the message that names
+  `migrate_database`. The check now runs first.
+
+- **`~` and environment variables in project paths.** `ProjectSession`
+  (`from_file`, `save`), and with it the GUI's *Open* and *Save as* and the
+  command line, expand `~/projekt.json` and `$HOME/projekt.json`; before,
+  the path was taken literally and failed with "No such file or directory".
+- **GUI: the tile of the reduction factor read "R = IE / IF".** The tile
+  titles were set in upper case by style, which turned the reduction factor
+  `r` into an `R`; they are shown as written.
+- **GUI: a column header named its unit twice** (the initial short-circuit
+  current of the sources table carried `[A]` two times).
+- **Changing the frequencies keeps the fault scalings complete.**
+  `api.SetFrequencies` gives a fault with scalings the scaling 1.0 at every
+  new frequency and drops the scaling of a removed one (undo restores
+  them); before, a fault drawn at 50 Hz kept `{50: 1.0}`, and every solve
+  at the added frequencies warned `SCALINGS_INCOMPLETE`. In the GUI the
+  fault tab of the bus dialog edits the scaling per frequency and the fault
+  duration.
+
+- **The earth current is 0 A where no fault current flows.** `i_earth` and
+  `I_E_A` were undefined at a frequency with `I_F = 0`, although
+  `I_E = U_E / Z_E` has a value there. The reduction factor stays undefined.
+
+- The message of `PHASE_PROXY` names five branches and their number instead
+  of every branch of the network; its `elements` stay complete.
+
+### Docs
+
+- **Formulas are typeset on every page.** MathJax now processes exactly the
+  formulas of the Markdown pages and docstrings (pymdownx.arithmatex) and the
+  markdown cells of the example notebooks, and typesets again after each page
+  change of Material's instant loading. Before, the notebook formulas stayed
+  TeX source -- the configuration ignored every paragraph inside a notebook
+  cell -- and docstrings written with reST math (`.. math::`, `:math:`)
+  showed it raw; they use `$$ ... $$` and `\( ... \)` now. A `$` outside a
+  formula or a notebook cell stays a dollar sign.
+- **New pages.** The tutorial *Draw and solve a network* takes the first
+  network through `groundinsight-gui` and computes the same numbers with the
+  library; the how-to *Earthing characteristic from groundfield* reads,
+  computes and attaches characteristics (in the GUI and in Python) and says
+  which ρ, grid and backend they need; the explanation *Touch voltage and
+  transferred potential* derives `U_vT = k_touch · |U_E|`, and shows with the
+  example of a station and five houses why closely spaced electrodes need one
+  characteristic of the whole system. *Result tables* documents the frames of
+  `check_touch_voltages` and `EarthingCharacteristic.to_frame()`, the glossary
+  the new symbols, and the EN 50522 how-to maps `U_vT` and the transferred
+  potential to the result fields instead of calling them not computed.
+- **The GUI's README** describes the installation from the repository: the
+  GUI is not on PyPI yet and needs the library of the same checkout.
+
 ### Internal
 
+- **The regression tests against release 2026.11.1 run on Linux and
+  Windows.** Pinned results are compared bit for bit on the platform that
+  wrote them and to a relative 1e-12 elsewhere, where BLAS may round the last
+  place differently; the angle of a phasor that is zero but for rounding is
+  compared on the reference platform only. Two tests found their files by
+  splitting a path at `/`, which Windows does not use.
+- **Vendored files are checked out byte for byte** (`.gitattributes`): on
+  Windows the conversion of line endings changed three files of MathJax and
+  with them their checksums.
+- **The two search timing tests tolerate a stalled runner as well**
+  (`tests/test_audit_pass19_studies_session.py`): a timing over its limit is
+  measured once more on a freshly built network and the faster attempt
+  counts.
+- **MathJax is served with the documentation, and a browser checks every
+  formula.** MathJax 3.2.2 is vendored under `docs/javascripts/mathjax/`
+  (`scripts/vendor_mathjax.py build` fetches the pinned npm tarball, checks
+  its sha512 and writes `SHA256SUMS`; a test compares the files offline), so
+  the site loads nothing from a CDN. `tests/test_docs_math_gate.py` opens every
+  page of the built site in Chromium and fails on a MathJax error and on TeX
+  source left visible outside code; the docs job of CI runs it after the
+  build (`GI_DOCS_GATE=1`), and a probe page shows that the gate catches both.
 - **Documentation deploys queue instead of racing
   (`.github/workflows/docs.yml`).** The merge before 2026.11.1 and its release
   commit started two deploys within seconds. The second one built on the
@@ -61,6 +706,17 @@ version section when a release is cut.
   solve of the large networks is 5 s -- still a quarter of what the dense
   kernel needs. The structural tests that fail on any dense solve are
   unchanged.
+- **The GUI ships the browser libraries of its coming network canvas
+  (`gui/groundinsight_gui/static/vueflow/`).** Vue Flow 1.48.2 (core,
+  minimap, controls, background) and elkjs 0.12.1 for the automatic layout,
+  bundled into one ES module with Vue left to NiceGUI's import map; elkjs is
+  a chunk of its own, loaded on the first layout. Nothing is fetched from a
+  CDN at run time. `gui/scripts/bundle_vendor.py build` reproduces the bundle
+  from exact versions and a lock file with the sha512 of every tarball,
+  resolved as of two weeks before the pin; `check` (part of the GUI tests,
+  no Node.js needed) compares the shipped files with their SHA-256 sums and
+  the manifest with the pins. The licence texts of all 19 bundled packages
+  ship next to the bundle; elkjs is taken under EPL-2.0.
 
 ---
 
@@ -3383,16 +4039,20 @@ Carried forward:
 
 **Model fidelity.**
 
-- Thévenin sources with the loop current as an unknown of a bordered
-  system; until then `THEVENIN_COUPLING` warns.
-- A fully coupled `phase_current_mode="coupled"` (2×2 branch blocks, twice
-  the nodes, still sparse) that removes the one-way-coupling approximation
-  and the phase proxy together; `ImportDefaults.derive_phase_impedance`
-  then derives `Z_red = Z_pp − Z_m²/Z_s` instead of `R₁ + jX₁`.
+- The pandapower import derives the phase impedance as `Z_red = Z_pp −
+  Z_m²/Z_s` (`ImportDefaults.derive_phase_impedance`) instead of `R₁ + jX₁`,
+  now that the coupled solve rebuilds `Z_pp` from it. (Thévenin loop current
+  and the coupled solve: done, see `[Unreleased]`.)
 - Eight further reference cases through `run_fault`: uniform and asymmetric
   ring split, long feeder against the ladder limit, Thévenin single line,
   superposition of two sources, resistive DC chain, the ladder cases through
   the solver, a coupled uniform ring.
+- Capacitances as shunt admittances with a voltage-driven fault: the voltage
+  profile along long lines and the resonance of harmonics in the residual
+  current of an isolated or resonant-earthed system (today the charging
+  currents are impressed, and the current spectrum of a neutral-point
+  element is an input), with the zero-sequence data of transformer and coil
+  that this needs. Neutral-point elements in the transient solvers.
 - Phase-conductor dynamics as states of the state-space transient (the split
   taken from the fundamental leaves about 1 % in rings of mixed
   construction, `TRANSIENT_PHASE_SPLIT`), and an FFT path that couples per
@@ -3413,6 +4073,22 @@ Carried forward:
   `Z_G_Ohm`; rename it to `Z_E_Ohm` with a deprecation period, as
   `res_fault` names it.
 - The frequency rules exist a second time in `io/defaults.py`.
+
+**Earthing characteristics.**
+
+- Mutual resistance between the electrodes of different buses. A network of
+  single-electrode characteristics connects the electrodes in parallel and
+  misses how closely spaced electrodes raise each other's potential (43 % low
+  on `Z_E` for a station and five houses 25 m apart, 8 % at 200 m); today the
+  remedy is one characteristic of the whole system at the feed, which does
+  not follow an outage of a single electrode. A coupling impedance between
+  bus electrodes, from groundfield's multi-port solution, would close it --
+  a model extension of the nodal kernel, planned as a work package of its own.
+- Recompute the characteristics of the example project
+  `docs/examples/ortsnetzstation_5_haeuser.json` and the electrode presets of
+  the standard library (`scripts/build_standard_bus_types.py`) with the
+  released groundfield 2026.11.0; their provenance names the pre-release
+  0.15.0.
 
 **Graphical interface.**
 

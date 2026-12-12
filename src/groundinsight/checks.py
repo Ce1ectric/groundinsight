@@ -58,6 +58,7 @@ import math
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .diagnostics import Diagnostic, collecting, unique
+from .models.characteristic import extrapolation_findings
 from .models.core_models import (
     Branch,
     Bus,
@@ -66,6 +67,7 @@ from .models.core_models import (
     Source,
     validate_frequencies,
 )
+from .supply import fault_level, supply_areas
 from .utils.impedance_calculator import check_passive_impedance
 
 logger = logging.getLogger(__name__)
@@ -101,11 +103,35 @@ CHECK_CODES: Dict[str, Tuple[str, str]] = {
         "A branch end names a bus that does not exist; the solver would drop "
         "the branch.",
     ),
+    "BRANCH_SELF_LOOP": (
+        _WARNING,
+        "A branch joins a bus to itself; it carries nothing. New ones are "
+        "refused, a stored network may hold one.",
+    ),
     "SOURCE_UNKNOWN_BUS": (
         _ERROR,
         "A source names a bus that does not exist; the solver would ignore it.",
     ),
     "FAULT_UNKNOWN_BUS": (_ERROR, "A fault names a bus that does not exist."),
+    "NEUTRAL_UNKNOWN_BUS": (
+        _ERROR,
+        "A neutral-point element names a bus that does not exist.",
+    ),
+    "NEUTRAL_FREQUENCY_MISMATCH": (
+        _ERROR,
+        "The neutral-point elements of one supply area name different nominal "
+        "frequencies.",
+    ),
+    "NEUTRAL_FREQUENCY_NOT_SOLVED": (
+        _WARNING,
+        "The nominal frequency of a neutral-point element is not a network "
+        "frequency; its capacitances are not charged.",
+    ),
+    "FAULT_VOLTAGE_LEVEL_AMBIGUOUS": (
+        _ERROR,
+        "The feeding elements of several voltage levels reach the fault bus "
+        "and the fault does not say which level it is in.",
+    ),
     "FAULT_BUS_INACTIVE": (_ERROR, "A fault sits on an inactive bus."),
     "SOURCE_BUS_INACTIVE": (
         _WARNING,
@@ -167,7 +193,8 @@ CHECK_CODES: Dict[str, Tuple[str, str]] = {
 }
 """Every code :func:`check_network` produces itself, mapped to its severity
 (``"error"`` or ``"warning"``) and meaning. Package warnings collected during
-the check (``FREQUENCY_ORDER``, ``DC_LIMIT``) keep their own codes. Programs
+the check (``FREQUENCY_ORDER``, ``DC_LIMIT``, ``CHARACTERISTIC_EXTRAPOLATED``)
+keep their own codes. Programs
 branch on the code, never on the message text."""
 
 ElementRef = Tuple[str, str]
@@ -344,6 +371,22 @@ def _check_frequencies(report: _Report) -> None:
     report.frequencies = usable
 
 
+def _feeding_neutrals(network) -> bool:
+    """Whether a network has an active neutral-point element (it feeds a fault like a source does)."""
+    neutrals = getattr(network, "neutrals", None) or {}
+    return any(getattr(neutral, "active", False) for neutral in neutrals.values())
+
+
+def _nothing_reaches(report: "_Report", fault: str) -> bool:
+    """Whether a network with sources (and no neutral-point element) has none that reaches ``fault``."""
+    return bool(
+        report.sources
+        and report.consistent
+        and not _feeding_neutrals(report.network)
+        and not report.network.sources_reaching(fault)
+    )
+
+
 def _check_excitation(report: _Report) -> None:
     """The network-level conditions ``run_fault`` rejects outright."""
     if not any(bus.active for bus in report.buses.values()):
@@ -353,7 +396,7 @@ def _check_excitation(report: _Report) -> None:
             "system to solve.",
             [("network", report.name)],
         )
-    if not report.sources:
+    if not report.sources and not _feeding_neutrals(report.network):
         report.add(
             "NO_SOURCE",
             f"Network '{report.name}' defines no source; every potential would "
@@ -370,6 +413,72 @@ def _check_excitation(report: _Report) -> None:
         )
 
 
+def _check_neutrals(report: _Report) -> bool:
+    """
+    Every neutral-point element stands on a bus, at a frequency the network solves.
+
+    Parameters
+    ----------
+    report : _Report
+        Receives ``NEUTRAL_UNKNOWN_BUS`` and ``NEUTRAL_FREQUENCY_NOT_SOLVED``.
+
+    Returns
+    -------
+    bool
+        ``False`` if an element names a bus that does not exist.
+    """
+    sound = True
+    for name, neutral in (getattr(report.network, "neutrals", None) or {}).items():
+        if neutral.bus not in report.buses:
+            report.add(
+                "NEUTRAL_UNKNOWN_BUS",
+                f"Neutral '{name}' sits on bus '{neutral.bus}', which is not in "
+                f"network '{report.name}'.",
+                [("neutral", name), ("bus", neutral.bus)],
+            )
+            sound = False
+        elif neutral.active and not any(
+            math.isclose(neutral.nominal_frequency, f, rel_tol=1e-9) for f in report.frequencies
+        ):
+            report.add(
+                "NEUTRAL_FREQUENCY_NOT_SOLVED",
+                f"Neutral '{name}' has the nominal frequency "
+                f"{neutral.nominal_frequency:g} Hz, which the network does not solve "
+                f"({_render(report.frequencies)}): the capacitances of its supply area "
+                "are not charged and only its harmonic currents feed a fault.",
+                [("neutral", name)],
+            )
+    return sound
+
+
+def _check_supply(report: _Report) -> None:
+    """
+    Neutral-point elements and voltage levels: what ``run_fault`` refuses or passes over.
+
+    Parameters
+    ----------
+    report : _Report
+        Receives the findings of :func:`_check_neutrals`,
+        ``NEUTRAL_FREQUENCY_MISMATCH`` and ``FAULT_VOLTAGE_LEVEL_AMBIGUOUS``.
+    """
+    network = report.network
+    if not (_check_neutrals(report) and report.consistent):
+        return
+    try:
+        supply_areas(network)
+    except ValueError as exc:
+        report.add("NEUTRAL_FREQUENCY_MISMATCH", str(exc), [("network", report.name)])
+        return
+    for name in report.checked_faults:
+        fault = report.faults[name]
+        if fault.bus not in report.buses:
+            continue
+        try:
+            fault_level(network, name)
+        except ValueError as exc:
+            report.add("FAULT_VOLTAGE_LEVEL_AMBIGUOUS", str(exc), [("fault", name), ("bus", fault.bus)])
+
+
 def _check_references(report: _Report) -> None:
     """Every bus name an element refers to has to exist."""
     for name, branch in report.branches.items():
@@ -383,6 +492,13 @@ def _check_references(report: _Report) -> None:
                     [("branch", name), ("bus", end)],
                 )
                 report.consistent = False
+        if branch.from_bus == branch.to_bus and branch.from_bus in report.buses:
+            report.add(
+                "BRANCH_SELF_LOOP",
+                f"Branch '{name}' joins bus '{branch.from_bus}' to itself and "
+                "carries nothing. Move one end or remove the branch.",
+                [("branch", name), ("bus", branch.from_bus)],
+            )
     for name, source in report.sources.items():
         if source.bus not in report.buses:
             report.add(
@@ -560,6 +676,20 @@ def _check_impedances(report: _Report) -> None:
         )
 
 
+def _check_characteristics(report: _Report) -> None:
+    """Buses whose earthing characteristic does not cover rho or the frequencies.
+
+    Records the solve's own ``CHARACTERISTIC_EXTRAPOLATED`` with its category,
+    as a record rather than a raised warning, so a strict warnings filter does
+    not turn the finding into a failed check.
+    """
+    for message, elements in extrapolation_findings(report.buses, report.frequencies):
+        report.records.append(Diagnostic(
+            code="CHARACTERISTIC_EXTRAPOLATED", severity="warning",
+            category="ModelAssumptionWarning", message=message, elements=elements,
+        ))
+
+
 def _check_sources(report: _Report) -> None:
     """
     Frequency coverage and finiteness of every source's injection.
@@ -657,11 +787,7 @@ def _check_faults(report: _Report) -> None:
                     "scaling, or none at all (factor 1.0 everywhere).",
                     [("fault", name)],
                 )
-        if (
-            report.sources
-            and report.consistent
-            and not report.network.sources_reaching(name)
-        ):
+        if _nothing_reaches(report, name):
             report.add(
                 "FAULT_NOT_REACHED",
                 f"No source reaches fault '{name}' over active buses and "
@@ -872,7 +998,9 @@ def check_network(network: Network, *, fault: Optional[str] = None) -> List[Diag
             [("fault", fault)],
         )
     report.run("impedance", _check_impedances)
+    report.run("characteristic", _check_characteristics)
     report.run("source", _check_sources)
     report.run("fault", _check_faults)
+    report.run("supply", _check_supply)
     report.run("topology", _check_topology)
     return unique(report.records)

@@ -48,8 +48,15 @@ public name with its page.
   (`Cut`, `analyze_cuts`).
 - [Location response](response.md) — a station characterised without its own
   electrode (`bus_response`).
+- [Neutral-point elements and supply areas](supply.md) — isolated, resonant and
+  low-impedance neutrals, the charging currents of cables and lines
+  (`supply_areas`) and the earth current by source location
+  (`earth_current_contributions`).
 - [Reference cases](reference.md) — the closed-form cases the solver is
   checked against (`run_reference_cases`).
+- [Standard library of types](library.md) — cables and earth electrodes
+  ready to use (`standard_branch_types`, `standard_bus_types`) and the cable
+  builders.
 - [Statistics](statistics.md) — `summarize` and `classify` on long-format
   frames.
 - [Transient simulations](transient.md) — `TransientStudy`, `ResultTransient`
@@ -83,7 +90,8 @@ Some functions and methods are shared between modules of the package but are
 not meant for application code: the matrix helpers of `ElectricalNetwork`
 that the response and decomposition analyses reuse (`resolved_impedance`,
 `grounding_shunts`, `earthed_buses`, `remove_loop_closures`,
-`compute_phase_currents`), the frequency rules that `gi.check_network`
+`compute_phase_currents`, `coupled_solution` for the study sessions), the
+window statistics of a transient frame (`window_statistics`), the frequency rules that `gi.check_network`
 applies again (`validate_frequencies`), the bookkeeping of a network
 (`Fault.mark_active`, `Network.needs_path_rebuild`, `Network.input_digest`,
 `Network.path_cache`) and a few helpers of the importers and of the

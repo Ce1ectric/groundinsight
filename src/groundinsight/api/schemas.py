@@ -21,8 +21,13 @@ what a front end gets instead, and they are deliberately plain:
   ``None`` cannot be mistaken for a number by a template either.
 * **Versioned.** Every DTO carries ``dto_schema_version``
   (:data:`DTO_SCHEMA_VERSION`). A change that a reader of the previous
-  version would misread increments it; a validator refuses a DTO of another
-  version instead of guessing.
+  version would misread increments it; a validator refuses a DTO of a
+  version it does not know (:data:`READABLE_DTO_SCHEMA_VERSIONS`) instead of
+  guessing. Version 2 added fields only -- the diagram and characteristic
+  DTOs, the touch-voltage columns of the key figures, the rename, diagram
+  and characteristic commands -- each with a default, so a DTO or a request
+  of version 1 reads unchanged; a reader of version 1 would refuse the new
+  fields, hence the new number.
 * **Schemas of a REST API.** The DTOs are pydantic models, so they are the
   request and response schemas of a future HTTP layer as they stand:
   :func:`json_schemas` returns the JSON schema of every DTO, of the edit
@@ -60,12 +65,25 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "DTO_SCHEMA_VERSION",
+    "READABLE_DTO_SCHEMA_VERSIONS",
     "Cell",
+    "CharacteristicDTO",
+    "CharacterizeRequestDTO",
+    "CharacterizeResultDTO",
+    "BusResponseRequestDTO",
     "ColumnDTO",
     "CheckReportDTO",
     "CommandResultDTO",
     "ComplexDTO",
+    "CriteriaDTO",
+    "AssessmentDTO",
+    "CutDTO",
+    "CutsRequestDTO",
     "DiagnosticDTO",
+    "DiagramDTO",
+    "DiagramEdgeDTO",
+    "DiagramMarkerDTO",
+    "DiagramNodeDTO",
     "ElementRefDTO",
     "FaultResultDTO",
     "FaultResultsDTO",
@@ -80,6 +98,7 @@ __all__ = [
     "OutageScenarioDTO",
     "OutageStudyRequestDTO",
     "ProgressDTO",
+    "ReferenceCasesRequestDTO",
     "SessionLimitsDTO",
     "SolveAllRequestDTO",
     "SolveRequestDTO",
@@ -87,15 +106,24 @@ __all__ = [
     "SweepPointDTO",
     "SweepRequestDTO",
     "TableDTO",
+    "ThermalRequestDTO",
+    "TouchCheckRequestDTO",
+    "TransientRequestDTO",
+    "ViewBlockDTO",
+    "ViewDTO",
     "finite_or_none",
     "json_schemas",
     "parse_job_request",
 ]
 
-DTO_SCHEMA_VERSION = 1
-"""Version of the DTO layout. Incremented when a field changes its meaning or
-shape, or a required field is added -- whenever a reader of the previous
-version would misread a DTO of this one."""
+DTO_SCHEMA_VERSION = 2
+"""Version of the DTO layout this release writes. Incremented when a field
+changes its meaning or shape, or a field is added -- whenever a reader of the
+previous version would misread or refuse a DTO of this one."""
+
+READABLE_DTO_SCHEMA_VERSIONS = (1, 2)
+"""Versions of the DTO layout this release reads. Version 1 lacks the fields
+version 2 added, which take their defaults."""
 
 
 def finite_or_none(value: Any) -> Optional[float]:
@@ -196,12 +224,15 @@ class BaseDTO(BaseModel):
     Attributes
     ----------
     dto_schema_version : int
-        :data:`DTO_SCHEMA_VERSION`; a DTO of another version is refused.
+        The version the DTO was written with: :data:`DTO_SCHEMA_VERSION` for
+        a DTO built here, an earlier one of
+        :data:`READABLE_DTO_SCHEMA_VERSIONS` for one read from an older
+        writer; any other version is refused.
     """
 
     model_config = ConfigDict(extra="forbid", ser_json_inf_nan="null")
 
-    dto_schema_version: Literal[DTO_SCHEMA_VERSION] = DTO_SCHEMA_VERSION  # type: ignore[valid-type]
+    dto_schema_version: Literal[READABLE_DTO_SCHEMA_VERSIONS] = DTO_SCHEMA_VERSION  # type: ignore[valid-type]
 
 
 # ---------------------------------------------------------------------------
@@ -355,7 +386,7 @@ class TableDTO(BaseDTO):
 
 class NetworkTablesDTO(BaseDTO):
     """
-    The input of a network as ten tables.
+    The input of a network as twelve tables.
 
     The tables are those of :meth:`Network.to_tables
     <groundinsight.Network.to_tables>`.
@@ -367,7 +398,7 @@ class NetworkTablesDTO(BaseDTO):
     tables : dict of str to TableDTO
         ``network``, ``frequencies``, ``bus_types``, ``branch_types``,
         ``buses``, ``branches``, ``sources``, ``source_values``, ``faults``,
-        ``fault_scalings`` -- in that order and with the pinned schema of
+        ``fault_scalings``, ``neutrals``, ``neutral_harmonics`` -- in that order and with the pinned schema of
         :data:`groundinsight.io.TABLE_SCHEMAS`. The type tables also list the
         session's catalogue types that no element uses yet.
     """
@@ -526,11 +557,10 @@ class KeyFigureRowDTO(BaseDTO):
         The largest EPR in the network, in V.
     EPR_max_bus : str or None
         The bus it occurs at.
-    r_epr, r_current : float or None
-        The EPR-based reduction factor and the current-based one,
-        ``|I_E| / |I_F|``.
+    r : float or None
+        The reduction factor ``|I_E| / |I_F|``.
     I_E_A : float or None
-        The earth-return current ``|I_E|``, in A.
+        The earth current ``|I_E| = |U_E / Z_E|``, in A.
     U_E_V : float or None
         The earthing voltage ``|U_E|`` of EN 50522 (the EPR at the fault
         bus), in V.
@@ -540,6 +570,15 @@ class KeyFigureRowDTO(BaseDTO):
         degrees.
     n_diagnostics : int
         The number of diagnostics of the result, the same on every row.
+    U_vT_max_V : float or None
+        The largest prospective touch voltage ``U_vT`` over the buses with
+        an earthing characteristic, in V.
+    U_vT_max_bus : str or None
+        The bus it occurs at.
+    U_transfer_max_V : float or None
+        The largest transferred potential, in V.
+    U_transfer_max_bus : str or None
+        The bus it occurs at.
     """
 
     fault: str
@@ -552,13 +591,38 @@ class KeyFigureRowDTO(BaseDTO):
     EPR_fault_degree: FiniteFloat = None
     EPR_max_V: FiniteFloat = None
     EPR_max_bus: Optional[str] = None
-    r_epr: FiniteFloat = None
-    r_current: FiniteFloat = None
+    r: FiniteFloat = None
     I_E_A: FiniteFloat = None
     U_E_V: FiniteFloat = None
     Z_E_Ohm: FiniteFloat = None
     Z_E_degree: FiniteFloat = None
     n_diagnostics: int = 0
+    U_vT_max_V: FiniteFloat = None
+    U_vT_max_bus: Optional[str] = None
+    U_transfer_max_V: FiniteFloat = None
+    U_transfer_max_bus: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_earlier_factors(cls, data: Any) -> Any:
+        """
+        Read a row written before there was one reduction factor.
+
+        Parameters
+        ----------
+        data : Any
+            The raw row.
+
+        Returns
+        -------
+        Any
+            The row without ``r_epr`` and ``r_current``, whose definitions no
+            longer exist; ``r`` stays empty, as the row carries no value of
+            the current definition.
+        """
+        if isinstance(data, dict) and ("r_epr" in data or "r_current" in data):
+            data = {k: v for k, v in data.items() if k not in ("r_epr", "r_current")}
+        return data
 
 
 class KeyFiguresDTO(BaseDTO):
@@ -667,6 +731,79 @@ class FaultResultsDTO(BaseDTO):
     results: List[FaultResultDTO]
 
 
+class CriteriaDTO(BaseDTO):
+    """
+    The assessment criteria of a project: the limits its results are held to.
+
+    Stored with the project (section ``criteria`` of the project file) and
+    set with :class:`~groundinsight.api.SetCriteria`. Every limit is the
+    user's, cited from the standard or the operator's rules; the package
+    keeps no limit table of its own.
+
+    Attributes
+    ----------
+    u_e_limit_V : float, optional
+        Limit of the earth potential rise ``U_E`` in V (for every bus).
+    u_touch_limit : float or list of (float, float), optional
+        Limit of the prospective touch voltage in V, or the curve
+        ``[(t_F in s, U in V), ...]`` of the standard
+        (:func:`groundinsight.check_touch_voltages`).
+    t_f_s : float, optional
+        Fault duration for the curve where the fault has none
+        (``Fault.t_k_s``).
+    r_to_x : float, optional
+        R/X of the fault loop for the thermal check (IEC 60909 ``kappa``)
+        where the sources carry no short-circuit data.
+    branch_current_limits_A : dict of str to float
+        Admissible short-time current in A per branch type name, at the fault
+        duration; it replaces the adiabatic limit computed from material and
+        cross-section for the branches of that type.
+    """
+
+    u_e_limit_V: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    u_touch_limit: Optional[Union[float, List[Tuple[float, float]]]] = None
+    t_f_s: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    r_to_x: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    branch_current_limits_A: Dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("branch_current_limits_A")
+    @classmethod
+    def _positive_limits(cls, limits: Dict[str, float]) -> Dict[str, float]:
+        """Every current limit is a positive, finite number."""
+        for name, value in limits.items():
+            if not (math.isfinite(value) and value > 0):
+                raise ValueError(f"the current limit of type '{name}' must be positive, got {value!r}")
+        return limits
+
+
+class AssessmentDTO(BaseDTO):
+    """
+    The results of one fault held to the project's criteria, in percent.
+
+    Attributes
+    ----------
+    fault : str
+        The fault.
+    buses : TableDTO
+        Per bus: ``bus_name``, ``EPR_V`` (RMS), ``U_E_limit_V``,
+        ``epr_utilisation_pct``, ``U_vT_V``, ``U_T_limit_V``,
+        ``touch_utilisation_pct``, ``thermal_utilisation_pct`` (the largest of
+        the bus's earthing conductor and electrode).
+    branches : TableDTO
+        Per branch: ``branch_name``, ``branch_type``, ``I_th_A``,
+        ``I_limit_A``, ``limit_source`` (``"criteria"`` or ``"thermal"``),
+        ``thermal_utilisation_pct``.
+    notes : list of str
+        Why a part could not be assessed (no limit given, thermal data
+        missing, the R/X needed for ``kappa``).
+    """
+
+    fault: str
+    buses: TableDTO
+    branches: TableDTO
+    notes: List[str] = Field(default_factory=list)
+
+
 class StudyResultDTO(BaseDTO):
     """
     The result of a study (sweep, outage study, rho search).
@@ -711,6 +848,262 @@ class StudyResultDTO(BaseDTO):
         if not isinstance(values, dict):
             return values
         return {key: _cell(value) for key, value in values.items()}
+
+
+# ---------------------------------------------------------------------------
+# diagram
+# ---------------------------------------------------------------------------
+
+#: A point of the drawing area, ``[x, y]`` in JSON.
+PointDTO = Tuple[float, float]
+
+
+class DiagramNodeDTO(BaseDTO):
+    """
+    The symbol of one bus, with what a front end needs to draw and colour it.
+
+    Attributes
+    ----------
+    name : str
+        The bus.
+    x, y : float
+        Centre of the symbol.
+    symbol : {"bus", "source_bus", "busbar"}
+        The symbol.
+    label_offset : tuple of float
+        Position of the name relative to the centre.
+    length : float
+        Length of a busbar; 0 for the default.
+    placed : bool
+        ``False`` for a bus without an entry in the diagram yet: the position
+        is the automatic layout's, not stored (a :class:`MoveNodes
+        <groundinsight.api.MoveNodes>` stores it).
+    bus_type : str
+        Name of the bus type.
+    voltage_level : float or None
+        Voltage level of the bus type, in kV.
+    active : bool
+        Whether the bus takes part in the solve.
+    has_source, has_fault : bool
+        Whether a source feeds the bus, a fault sits at it.
+    characteristic : {"bus", "bus_type"} or None
+        Where the bus's earthing characteristic comes from, if it has one.
+    """
+
+    name: str
+    x: float
+    y: float
+    symbol: Literal["bus", "source_bus", "busbar"] = "bus"
+    label_offset: PointDTO = (0.0, 0.0)
+    length: float = 0.0
+    placed: bool = True
+    bus_type: str
+    voltage_level: FiniteFloat = None
+    active: bool = True
+    has_source: bool = False
+    has_fault: bool = False
+    characteristic: Optional[Literal["bus", "bus_type"]] = None
+
+
+class DiagramEdgeDTO(BaseDTO):
+    """
+    The line of one branch.
+
+    Attributes
+    ----------
+    name : str
+        The branch.
+    from_bus, to_bus : str
+        Its buses.
+    waypoints : list of tuple of float
+        Intermediate points; empty for a straight line.
+    label_offset : tuple of float
+        Position of the label relative to the middle of the line.
+    placed : bool
+        ``False`` for a branch without an entry in the diagram yet.
+    branch_type : str
+        Name of the branch type.
+    active : bool
+        Whether the branch takes part in the solve (a switch).
+    grounding_conductor : bool
+        Whether the branch connects the earthing systems of its buses.
+    """
+
+    name: str
+    from_bus: str
+    to_bus: str
+    waypoints: List[PointDTO] = Field(default_factory=list)
+    label_offset: PointDTO = (0.0, 0.0)
+    placed: bool = True
+    branch_type: str
+    active: bool = True
+    grounding_conductor: bool = True
+
+
+class DiagramMarkerDTO(BaseDTO):
+    """
+    The symbol of a fault or a source at its bus.
+
+    Attributes
+    ----------
+    kind : {"fault", "source"}
+        What it marks.
+    name : str
+        The fault or source.
+    bus : str
+        The bus it is drawn at.
+    offset : tuple of float
+        Position relative to the bus symbol.
+    """
+
+    kind: Literal["fault", "source"]
+    name: str
+    bus: str
+    offset: PointDTO = (0.0, 0.0)
+
+
+class DiagramDTO(BaseDTO):
+    """
+    The diagram of the network as a front end draws it.
+
+    Every bus and branch of the network is listed, in network order -- a
+    bus without a stored place at the position the automatic layout gives it
+    (``placed`` false) -- and nothing else: entries of elements the network
+    no longer has are reported in ``diagnostics``, not drawn.
+
+    Attributes
+    ----------
+    revision : int
+        Session revision the diagram describes.
+    nodes : list of DiagramNodeDTO
+        One per bus.
+    edges : list of DiagramEdgeDTO
+        One per branch.
+    markers : list of DiagramMarkerDTO
+        One per fault and source.
+    color_scheme : str
+        The colouring the diagram was last shown with.
+    grid_size : float
+        The snapping raster.
+    diagnostics : list of DiagnosticDTO
+        :meth:`Diagram.check <groundinsight.Diagram.check>` of the stored
+        diagram.
+    """
+
+    revision: int
+    nodes: List[DiagramNodeDTO] = Field(default_factory=list)
+    edges: List[DiagramEdgeDTO] = Field(default_factory=list)
+    markers: List[DiagramMarkerDTO] = Field(default_factory=list)
+    color_scheme: str = "default"
+    grid_size: float = 20.0
+    diagnostics: List[DiagnosticDTO] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# earthing characteristics
+# ---------------------------------------------------------------------------
+
+
+class CharacteristicDTO(BaseDTO):
+    """
+    An earthing characteristic, as the characteristic tab of a bus shows it.
+
+    Attributes
+    ----------
+    owner_kind : {"bus", "bus_type"}
+        What was asked for: a bus or a bus type.
+    owner : str
+        Its name.
+    origin : {"bus", "bus_type"}
+        Where the characteristic hangs: at the bus itself or at its type.
+        For a bus type, always ``"bus_type"``.
+    name : str, optional
+        Name of the characteristic.
+    impedance_source : {"table", "formula"}
+        Where the bus impedance comes from.
+    impedance_formula : str, optional
+        The characteristic's own formula.
+    rho_Ohm_m, frequency_Hz : list of float
+        The grid.
+    table : TableDTO
+        :meth:`EarthingCharacteristic.to_frame
+        <groundinsight.EarthingCharacteristic.to_frame>`, one row per grid
+        point.
+    extrapolated : bool or None
+        For a bus: whether its ``rho`` or a network frequency lies outside
+        the grid (the diagnostic ``CHARACTERISTIC_EXTRAPOLATED``); ``None``
+        for a bus type.
+    provenance : dict
+        :class:`groundinsight.CharacteristicProvenance` as JSON; empty
+        without one.
+    """
+
+    owner_kind: Literal["bus", "bus_type"]
+    owner: str
+    origin: Literal["bus", "bus_type"]
+    name: Optional[str] = None
+    impedance_source: Literal["table", "formula"] = "table"
+    impedance_formula: Optional[str] = None
+    rho_Ohm_m: List[float]
+    frequency_Hz: List[float]
+    table: TableDTO
+    extrapolated: Optional[bool] = None
+    provenance: Dict[str, Any] = Field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# evaluation tabs (views)
+# ---------------------------------------------------------------------------
+
+
+class ViewBlockDTO(BaseDTO):
+    """
+    One block of an evaluation tab: a chart or a table of one result quantity.
+
+    Attributes
+    ----------
+    kind : {"chart", "table"}
+        How it is shown.
+    source : {"buses", "branches", "key_figures"}
+        The result table it reads: ``res_buses``, ``res_branches`` or
+        ``res_fault``.
+    quantity : str
+        A column of that table (``EPR_V``, ``U_vT_V``, ``I_branch_A``,
+        ``U_E_V``, ...).
+    elements : list of str
+        Buses or branches to show; empty for all.
+    frequency_Hz : float, optional
+        The frequency; ``None`` for the RMS row.
+    fault : str, optional
+        The fault whose stored result is read; ``None`` for the fault the
+        front end has selected.
+    """
+
+    kind: Literal["chart", "table"] = "chart"
+    source: Literal["buses", "branches", "key_figures"] = "buses"
+    quantity: str
+    elements: List[str] = Field(default_factory=list)
+    frequency_Hz: Optional[float] = Field(default=None, allow_inf_nan=False)
+    fault: Optional[str] = None
+
+
+class ViewDTO(BaseDTO):
+    """
+    An evaluation tab of a project, stored in the project file's ``views``.
+
+    Attributes
+    ----------
+    id : str
+        Unique identifier within the project.
+    title : str
+        The tab's title.
+    blocks : list of ViewBlockDTO
+        Its blocks, top to bottom.
+    """
+
+    id: str = Field(min_length=1)
+    title: str
+    blocks: List[ViewBlockDTO] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -917,6 +1310,12 @@ class SweepRequestDTO(BaseDTO):
         As in :func:`groundinsight.run_fault`.
     collect_branches : bool
         Also collect the branch results.
+    summary_value : str, optional
+        A column of the ``buses`` table whose RMS value is summarised per bus
+        over the points (:func:`groundinsight.summarize`: count, mean,
+        extremes, quantiles) into the table ``summary``; ``None`` for none.
+        A statistic of one frequency is ``gi.summarize`` of the rows of that
+        frequency.
     """
 
     task: Literal["sweep"] = "sweep"
@@ -924,6 +1323,7 @@ class SweepRequestDTO(BaseDTO):
     points: List[SweepPointDTO]
     phase_current_mode: PhaseCurrentMode = "auto"
     collect_branches: bool = False
+    summary_value: Optional[str] = "EPR_V"
 
 
 class OutageScenarioDTO(BaseDTO):
@@ -1015,6 +1415,314 @@ class MaxRhoRequestDTO(BaseDTO):
     phase_current_mode: PhaseCurrentMode = "auto"
 
 
+class CutDTO(BaseDTO):
+    """
+    One cut of a cut analysis (:class:`groundinsight.Cut`).
+
+    Attributes
+    ----------
+    name : str
+        Unique label.
+    branches : list of str
+        The branches cut, at least one.
+    description : str, optional
+        Free text.
+    """
+
+    name: str
+    branches: List[str] = Field(min_length=1)
+    description: Optional[str] = None
+
+
+class CutsRequestDTO(BaseDTO):
+    """
+    Split the fault location at cuts (:func:`groundinsight.analyze_cuts`).
+
+    The fault is solved first; the result's table ``cuts`` is
+    ``CutAnalysis.to_polars()``.
+
+    Attributes
+    ----------
+    task : "cuts"
+        Discriminator.
+    fault : str
+        The fault.
+    cuts : list of CutDTO
+        The cuts.
+    phase_current_mode : {"auto", "paths"}
+        As in :func:`groundinsight.run_fault`.
+    """
+
+    task: Literal["cuts"] = "cuts"
+    fault: str
+    cuts: List[CutDTO] = Field(min_length=1)
+    phase_current_mode: PhaseCurrentMode = "auto"
+
+
+class BusResponseRequestDTO(BaseDTO):
+    """
+    The response of the network at a bus (:func:`groundinsight.bus_response`).
+
+    The fault is solved first. The result's tables are ``extremes``
+    (``BusResponse.extremes()``) and, with ``electrodes``, ``sweep``
+    (``BusResponse.sweep``).
+
+    Attributes
+    ----------
+    task : "bus_response"
+        Discriminator.
+    fault : str
+        The fault.
+    bus : str, optional
+        The bus; default the fault's bus.
+    electrodes : dict of str to Phasor
+        Label to an electrode impedance in ohms (the same at every
+        frequency) to evaluate the bus with.
+    phase_current_mode : {"auto", "paths"}
+        As in :func:`groundinsight.run_fault`.
+    """
+
+    task: Literal["bus_response"] = "bus_response"
+    fault: str
+    bus: Optional[str] = None
+    electrodes: Dict[str, Phasor] = Field(default_factory=dict)
+    phase_current_mode: PhaseCurrentMode = "auto"
+
+
+class ThermalRequestDTO(BaseDTO):
+    """
+    The thermal check of conductors or nodes.
+
+    :func:`groundinsight.check_conductor_limits` or
+    :func:`groundinsight.check_node_limits` after a solve of the fault; the
+    result's table ``limits`` is the library's frame.
+
+    Attributes
+    ----------
+    task : "thermal"
+        Discriminator.
+    fault : str
+        The fault.
+    scope : {"conductors", "nodes"}
+        Branch conductors, or the earthing conductors and electrodes of the
+        buses.
+    t_k_s : float, optional
+        Fault duration in s; default ``Fault.t_k_s``.
+    kappa, r_to_x : float, optional
+        Peak factor or R/X ratio of IEC 60909 (one of them, unless the
+        sources carry them).
+    phase_current_mode : {"auto", "paths"}
+        As in :func:`groundinsight.run_fault`.
+    """
+
+    task: Literal["thermal"] = "thermal"
+    fault: str
+    scope: Literal["conductors", "nodes"] = "conductors"
+    t_k_s: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    kappa: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    r_to_x: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    phase_current_mode: PhaseCurrentMode = "auto"
+
+
+class TouchCheckRequestDTO(BaseDTO):
+    """
+    The EN 50522 touch-voltage check (:func:`groundinsight.check_touch_voltages`).
+
+    The fault is solved first; the result's table ``touch`` is the
+    library's frame.
+
+    Attributes
+    ----------
+    task : "touch"
+        Discriminator.
+    fault : str
+        The fault.
+    u_limit : float or list of (float, float)
+        The limit in volts, or the curve ``[(t_F in s, U in V), ...]``.
+    t_k_s : float, optional
+        Fault duration in s; default ``Fault.t_k_s``.
+    phase_current_mode : {"auto", "paths"}
+        As in :func:`groundinsight.run_fault`.
+    """
+
+    task: Literal["touch"] = "touch"
+    fault: str
+    u_limit: Union[float, List[Tuple[float, float]]]
+    t_k_s: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    phase_current_mode: PhaseCurrentMode = "auto"
+
+
+class TransientRequestDTO(BaseDTO):
+    """
+    A transient simulation (:class:`groundinsight.TransientStudy`).
+
+    Every source of the network gets the same waveform; the result's table
+    ``series`` is ``ResultTransient.to_polars()`` of the observed buses.
+
+    Attributes
+    ----------
+    task : "transient"
+        Discriminator.
+    fault : str
+        The fault.
+    t_end, dt : float
+        End time and step in s.
+    solver : {"fft", "state_space"}
+        As in :meth:`groundinsight.TransientStudy.solve`.
+    waveform : {"step", "sine"}
+        A current step, or a sine with a decaying DC offset
+        (:mod:`groundinsight.simulation.waveforms`).
+    amplitude : float
+        Peak current in A.
+    frequency_Hz : float
+        Frequency of the sine.
+    dc_decay_tau : float, optional
+        Time constant of the DC offset of the sine in s; ``None`` for none.
+    t_off : float, optional
+        The source is switched off at ``t_off`` (a pulse); ``None`` keeps it
+        on. The FFT solver needs a response that has decayed by ``t_end``.
+    zero_pad : bool
+        Solve the FFT on a window twice as long (see
+        :meth:`groundinsight.TransientStudy.solve`).
+    observe_buses : list of str
+        Buses whose potential is returned; empty for every bus.
+    observe_branches : list of str
+        Branches whose shield current is returned; empty for none.
+    """
+
+    task: Literal["transient"] = "transient"
+    fault: str
+    t_end: float = Field(gt=0, allow_inf_nan=False)
+    dt: float = Field(gt=0, allow_inf_nan=False)
+    solver: Literal["fft", "state_space"] = "fft"
+    waveform: Literal["step", "sine"] = "step"
+    amplitude: float = Field(default=1000.0, allow_inf_nan=False)
+    frequency_Hz: float = Field(default=50.0, gt=0, allow_inf_nan=False)
+    dc_decay_tau: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    t_off: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    zero_pad: bool = False
+    observe_buses: List[str] = Field(default_factory=list)
+    observe_branches: List[str] = Field(default_factory=list)
+
+
+class ReferenceCasesRequestDTO(BaseDTO):
+    """
+    The closed-form reference cases (:func:`groundinsight.run_reference_cases`).
+
+    The result's table ``cases`` is the library's frame; the session's
+    network is not used.
+
+    Attributes
+    ----------
+    task : "reference_cases"
+        Discriminator.
+    """
+
+    task: Literal["reference_cases"] = "reference_cases"
+
+
+class CharacterizeRequestDTO(BaseDTO):
+    """
+    An earthing characteristic computed with groundfield.
+
+    :func:`groundinsight.integrations.groundfield.characterize` of a typical
+    electrode (:func:`~groundinsight.integrations.groundfield.add_electrode`)
+    over scaled soils. The result is a :class:`CharacterizeResultDTO`; the
+    front end attaches it with ``SetCharacteristic``. Needs groundfield.
+
+    Attributes
+    ----------
+    task : "characterize"
+        Discriminator.
+    electrode : {"ring", "foundation", "rod", "mesh"}
+        The electrode kind.
+    dimensions : dict of str to float
+        Overrides of its dimensions (``radius_m``, ``size_m``, ...).
+    soil : {"homogeneous", "two_layer"}
+        The soil model.
+    rho_1 : float
+        Resistivity of the (upper) layer in Ohm*m.
+    rho_2, h_1 : float, optional
+        Lower half-space resistivity and upper layer thickness of a
+        two-layer soil.
+    factors : list of float
+        Scale factors applied to every layer, one row of the table each.
+    frequencies : list of float
+        Positive frequencies in Hz.
+    rho_preset : str, optional
+        Preset of the effective resistivity of a layered soil.
+    backend : str
+        groundfield backend; ``"image"`` (fast, impedance-grade surface
+        potential) or ``"mom"`` (field-grade touch voltages).
+    segment_length : float
+        Segment length in m.
+    touch_distance : float, optional
+        Reach of ``k_touch`` in m; ``None`` for none.
+    transfer_distances : list of float
+        Distances in m from the electrode centre (along +x, on the surface)
+        of the target points of ``k_transfer``; empty for none.
+    target : {"bus", "bus_type"}
+        What the result is for (returned unchanged).
+    owner : str
+        The bus or bus type (returned unchanged).
+    name : str, optional
+        Name of the characteristic.
+    """
+
+    task: Literal["characterize"] = "characterize"
+    electrode: Literal["ring", "foundation", "rod", "mesh"] = "ring"
+    dimensions: Dict[str, float] = Field(default_factory=dict)
+    soil: Literal["homogeneous", "two_layer"] = "homogeneous"
+    rho_1: float = Field(default=100.0, gt=0, allow_inf_nan=False)
+    rho_2: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    h_1: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    factors: List[float] = Field(default_factory=lambda: [0.5, 1.0, 2.0, 4.0], min_length=1)
+    frequencies: List[float] = Field(default_factory=lambda: [50.0], min_length=1)
+    rho_preset: Optional[str] = None
+    backend: str = "image"
+    segment_length: float = Field(default=0.5, gt=0, allow_inf_nan=False)
+    touch_distance: Optional[float] = Field(default=1.0, gt=0, allow_inf_nan=False)
+    transfer_distances: List[float] = Field(default_factory=list)
+    target: Literal["bus", "bus_type"] = "bus"
+    owner: str = ""
+    name: Optional[str] = None
+
+
+class CharacterizeResultDTO(BaseDTO):
+    """
+    An earthing characteristic computed by a job.
+
+    Attributes
+    ----------
+    characteristic : dict
+        The :class:`groundinsight.EarthingCharacteristic` in its JSON form,
+        ready for ``SetCharacteristic``.
+    table : TableDTO
+        Its ``to_frame()``.
+    target : {"bus", "bus_type"}
+        From the request.
+    owner : str
+        From the request.
+    revision : int, optional
+        Session revision when the job was submitted.
+    diagnostics : list of DiagnosticDTO
+        Warnings of the computation (groundfield's included, by class name).
+    groundinsight_version : str
+        Library version.
+    duration_s : float, optional
+        Wall time.
+    """
+
+    characteristic: Dict[str, Any]
+    table: TableDTO
+    target: Literal["bus", "bus_type"] = "bus"
+    owner: str = ""
+    revision: Optional[int] = None
+    diagnostics: List[DiagnosticDTO] = Field(default_factory=list)
+    groundinsight_version: str
+    duration_s: FiniteFloat = None
+
+
 #: Any job request, discriminated by ``task``.
 JobRequest = Annotated[
     Union[
@@ -1023,6 +1731,13 @@ JobRequest = Annotated[
         SweepRequestDTO,
         OutageStudyRequestDTO,
         MaxRhoRequestDTO,
+        CutsRequestDTO,
+        BusResponseRequestDTO,
+        ThermalRequestDTO,
+        TouchCheckRequestDTO,
+        TransientRequestDTO,
+        ReferenceCasesRequestDTO,
+        CharacterizeRequestDTO,
     ],
     Field(discriminator="task"),
 ]
@@ -1038,8 +1753,10 @@ def parse_job_request(data: Any) -> BaseModel:
     ----------
     data : dict or BaseModel
         A mapping with a ``task`` key (``"solve"``, ``"solve_all"``,
-        ``"sweep"``, ``"outage"``, ``"max_rho"``), or a request DTO, which is
-        returned unchanged.
+        ``"sweep"``, ``"outage"``, ``"max_rho"``, ``"cuts"``,
+        ``"bus_response"``, ``"thermal"``, ``"touch"``, ``"transient"``,
+        ``"reference_cases"``, ``"characterize"``), or a request DTO, which
+        is returned unchanged.
 
     Returns
     -------

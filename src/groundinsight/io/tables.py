@@ -6,7 +6,7 @@ Networks as tables: build one from spreadsheet-style tables, export one.
 The people who use groundinsight keep their networks in spreadsheets and in
 exports of network-planning tools; one ``create_*`` call per element is no
 way to bring such a network in. This module maps a
-network onto ten tables with a pinned schema each -- :data:`TABLE_SCHEMAS`,
+network onto twelve tables with a pinned schema each -- :data:`TABLE_SCHEMAS`,
 the same schema a GUI table editor works on -- and back:
 
 * :func:`network_from_tables` builds a :class:`Network` from Polars frames,
@@ -45,22 +45,35 @@ reports afterwards.
 
 Excel
 -----
+A folder of CSV files is read as Excel saves it, too: with a German Excel
+that is semicolons, decimal commas, ``WAHR``/``FALSCH`` and UTF-8 with a
+byte-order mark or the Windows code page. :func:`write_tables` writes the
+standard files (comma, decimal point, UTF-8) or, with
+``csv_format="excel"``, files a German Excel opens with a double click.
+
 Polars reads ``.xlsx`` through an optional engine (``fastexcel``) that
 groundinsight does not depend on. With the engine installed,
 ``pl.read_excel(path, sheet_id=0)`` returns a dict of sheet name to frame --
 exactly the shape :func:`network_from_tables` takes, one sheet per table.
 """
 
+import csv
+import io
 import logging
+import math
 import os
 import typing
 from pathlib import Path as _FilePath
-from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import polars as pl
 from pydantic import BaseModel, ValidationError
 
-from ..models.core_models import Branch, BranchType, Bus, BusType, Fault, Network, Source
+from ..models.characteristic import EarthingCharacteristic
+from ..models.core_models import (
+    Branch, BranchType, Bus, BusType, Fault, IsolatedNeutral, LowImpedanceNeutral, Network,
+    ResonantNeutral, Source,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +83,7 @@ __all__ = [
     "TABLE_SCHEMAS",
     "network_from_tables",
     "network_to_tables",
+    "write_tables",
 ]
 
 TableSource = Union[pl.DataFrame, str, "os.PathLike[str]"]
@@ -100,6 +114,7 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "electrode_theta_initial_C": _FLOAT,
         "electrode_theta_final_C": _FLOAT,
         "electrode_current_split": _FLOAT,
+        "characteristic": _TEXT,
     },
     "branch_types": {
         "name": _TEXT,
@@ -117,6 +132,9 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "cross_section_mm2": _FLOAT,
         "theta_initial_C": _FLOAT,
         "theta_final_C": _FLOAT,
+        "c_shield_nf_per_km": _FLOAT,
+        "c_earth_nf_per_km": _FLOAT,
+        "voltage_level": _FLOAT,
     },
     "buses": {
         "name": _TEXT,
@@ -124,6 +142,7 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "specific_earth_resistance": _FLOAT,
         "active": _BOOL,
         "description": _TEXT,
+        "characteristic": _TEXT,
     },
     "branches": {
         "name": _TEXT,
@@ -143,6 +162,7 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "i_k_a": _FLOAT,
         "r_to_x": _FLOAT,
         "kappa": _FLOAT,
+        "voltage_level": _FLOAT,
         "description": _TEXT,
     },
     "source_values": {
@@ -157,9 +177,25 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "bus": _TEXT,
         "t_k_s": _FLOAT,
         "n_factor": _FLOAT,
+        "voltage_level": _FLOAT,
         "description": _TEXT,
     },
     "fault_scalings": {"fault": _TEXT, "frequency_Hz": _FLOAT, "scaling": _FLOAT},
+    "neutrals": {
+        "name": _TEXT,
+        "kind": _TEXT,
+        "bus": _TEXT,
+        "voltage_level": _FLOAT,
+        "nominal_frequency": _FLOAT,
+        "coil_current": _FLOAT,
+        "active_residual_current": _FLOAT,
+        "current_real": _FLOAT,
+        "current_imag": _FLOAT,
+        "remaining_capacitive_current": _FLOAT,
+        "active": _BOOL,
+        "description": _TEXT,
+    },
+    "neutral_harmonics": {"neutral": _TEXT, "frequency_Hz": _FLOAT, "real": _FLOAT, "imag": _FLOAT},
 }
 """Column layout of every table, in output order, with its Polars dtype.
 
@@ -170,7 +206,14 @@ model fields (``specific_earth_resistance``, ``length`` in km, ``t_k_s``);
 frequency columns are ``frequency_Hz``. In ``source_values`` the column
 ``quantity`` is ``"current"`` for a current source and ``"voltage"`` or
 ``"impedance"`` for a Thevenin source; ``real``/``imag`` are the RMS phasor
-(A, V or Ohm)."""
+(A, V or Ohm). The ``characteristic`` column of ``bus_types`` and ``buses``
+holds an :class:`~groundinsight.EarthingCharacteristic` as its JSON
+(``model_dump_json``) -- a grid over ``rho`` and ``f`` is not a cell value --
+and is empty for none. A row of ``neutrals`` is a neutral-point element:
+``kind`` is ``"isolated"``, ``"resonant"`` or ``"low_impedance"``, the columns
+of the other kinds stay empty, ``current_real``/``current_imag`` are the
+current of a low-impedance neutral in A; ``neutral_harmonics`` holds the
+``harmonic_currents`` of the elements."""
 
 REQUIRED_COLUMNS: Dict[str, Tuple[str, ...]] = {
     "network": ("name",),
@@ -188,6 +231,8 @@ REQUIRED_COLUMNS: Dict[str, Tuple[str, ...]] = {
     "source_values": ("source", "quantity", "frequency_Hz", "real"),
     "faults": ("name", "bus"),
     "fault_scalings": ("fault", "frequency_Hz", "scaling"),
+    "neutrals": ("name", "kind", "bus", "voltage_level"),
+    "neutral_harmonics": ("neutral", "frequency_Hz", "real"),
 }
 """Columns a table must have. A missing optional column, and an empty cell in
 one, mean the model default -- or ``None`` where the model field accepts
@@ -198,8 +243,11 @@ REQUIRED_TABLES: Tuple[str, ...] = ("frequencies", "bus_types", "buses")
 empty (and the network name to ``"network"``)."""
 
 _QUANTITIES = {"current": ("current",), "voltage": ("voltage", "impedance")}
-_TRUE = {"true", "1", "yes"}
-_FALSE = {"false", "0", "no"}
+_NEUTRAL_KINDS = {"isolated": IsolatedNeutral, "resonant": ResonantNeutral, "low_impedance": LowImpedanceNeutral}
+_TRUE = {"true", "1", "yes", "wahr", "ja"}
+_FALSE = {"false", "0", "no", "falsch", "nein"}
+CSV_FORMATS: Tuple[str, ...] = ("standard", "excel")
+"""The formats of :func:`write_tables`."""
 _MAX_LISTED = 50
 
 
@@ -291,7 +339,8 @@ def _read(source: Any, table: str, problems: _Problems) -> Optional[pl.DataFrame
     -------
     polars.DataFrame or None
         ``None`` if the table could not be read. A CSV file is read with every
-        column as text (UTF-8); :func:`_coerce` converts and reports per cell.
+        column as text (:func:`_read_csv`); :func:`_coerce` converts and
+        reports per cell.
     """
     if isinstance(source, pl.DataFrame):
         return source
@@ -306,7 +355,7 @@ def _read(source: Any, table: str, problems: _Problems) -> Optional[pl.DataFrame
             )
             return None
         try:
-            return pl.read_csv(path, infer_schema=False, encoding="utf8")
+            return _read_csv(path, table, problems)
         except Exception as exc:  # noqa: BLE001 -- reported with the table name
             problems.add(table, f"cannot read {path}: {exc}")
             return None
@@ -315,6 +364,175 @@ def _read(source: Any, table: str, problems: _Problems) -> Optional[pl.DataFrame
         f"expected a polars DataFrame or a CSV path, got {type(source).__name__}.",
     )
     return None
+
+
+def _read_csv(path: _FilePath, table: str, problems: _Problems) -> pl.DataFrame:
+    """
+    One CSV file with every cell as text: the standard one, or as Excel saves it.
+
+    The header tells them apart, since no column name holds a comma or a
+    semicolon. A header without either is a table of one column, in which a
+    comma can only be a decimal comma.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The file. UTF-8 with or without byte-order mark; bytes that are not
+        UTF-8 are read in the Windows code page 1252 (Excel's plain "CSV").
+    table : str
+        The table's name, for messages and its schema.
+    problems : _Problems
+        Receives rows with more cells than the header and numbers with a
+        decimal point beside numbers with a decimal comma.
+
+    Returns
+    -------
+    polars.DataFrame
+        The cells as text, an empty cell as null; numbers of a file with
+        semicolons with a decimal point. Blank rows at the end are left out.
+    """
+    text = _decode(path.read_bytes())
+    separator = _separator(text)
+    if separator == ",":
+        return pl.read_csv(io.BytesIO(text.encode("utf-8")), infer_schema=False, encoding="utf8")
+    columns, cells = _split(text, separator)
+    width = len(columns)
+    for number, row in enumerate(cells, start=1):
+        if any(cell.strip() for cell in row[width:]):
+            problems.add(table, f"has more cells than the header has columns ({width}).", number)
+    filled = [row + [""] * (width - len(row)) for row in cells]
+    data = {name: [row[i] or None for row in filled] for i, name in enumerate(columns)}
+    _read_decimal_commas(data, table, problems)
+    return pl.DataFrame({name: pl.Series(name, values, dtype=_TEXT) for name, values in data.items()})
+
+
+def _decode(raw: bytes) -> str:
+    """The text of a CSV file: UTF-8 with or without byte-order mark, else Windows 1252."""
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252")
+
+
+def _separator(text: str) -> str:
+    """
+    The separator of a CSV file, from its header.
+
+    Parameters
+    ----------
+    text : str
+        The file.
+
+    Returns
+    -------
+    str
+        The most frequent one of semicolon, tab and comma in the first line;
+        a semicolon for a header of one column. A comma for an empty file,
+        which the standard reader then reports.
+    """
+    header = text.partition("\n")[0]
+    if not header.strip():
+        return ","
+    return max(";\t,", key=header.count)
+
+
+def _split(text: str, separator: str) -> Tuple[List[str], List[List[str]]]:
+    """
+    Header and rows of a CSV file, without empty columns and rows at the end.
+
+    Parameters
+    ----------
+    text : str
+        The file.
+    separator : str
+        Its separator.
+
+    Returns
+    -------
+    tuple of (list of str, list of list of str)
+        The column names and the cells of every row.
+
+    Raises
+    ------
+    ValueError
+        If the header is empty or names a column twice.
+    """
+    rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=separator))
+    while not any(cell.strip() for cell in rows[-1]):
+        rows.pop()
+    columns = [name.strip() for name in rows[0]]
+    while columns and not columns[-1]:
+        columns.pop()
+    if not columns or len(set(columns)) < len(columns):
+        raise ValueError(f"the header is empty or names a column twice: {columns}")
+    return columns, rows[1:]
+
+
+def _decimal_comma(text: Optional[str]) -> Optional[str]:
+    """
+    A number written with a decimal comma, with a decimal point.
+
+    Parameters
+    ----------
+    text : str or None
+        The cell.
+
+    Returns
+    -------
+    str or None
+        The number with a point; ``None`` if the cell is anything else.
+    """
+    if text is None or text.count(",") != 1 or "." in text:
+        return None
+    changed = text.strip().replace(",", ".")
+    try:
+        return changed if math.isfinite(float(changed)) else None
+    except ValueError:
+        return None
+
+
+def _read_decimal_commas(
+    data: Dict[str, List[Optional[str]]], table: str, problems: _Problems
+) -> None:
+    """
+    Replace decimal commas in the numeric columns of a file with semicolons.
+
+    A formula that is nothing but a number is one too. Where a file has
+    numbers with a comma, a point in another number may be a thousands
+    separator -- ``1.234`` is 1234 to a German spreadsheet -- and is reported
+    instead of guessed.
+
+    Parameters
+    ----------
+    data : dict of str to list of str or None
+        The columns as read; changed in place.
+    table : str
+        The table's name.
+    problems : _Problems
+        Receives the numbers with a point.
+    """
+    schema = TABLE_SCHEMAS[table]
+    numeric = [name for name in data if schema.get(name) == _FLOAT]
+    formulas = [name for name in data if name.endswith("_formula")]
+    points = [(name, row) for name in numeric for row, value in enumerate(data[name]) if "." in str(value)]
+    _replace_decimal_commas(data, formulas)
+    if not _replace_decimal_commas(data, numeric):
+        return  # no decimal comma anywhere: a point is the decimal point
+    for name, row in points:
+        problems.add(table, f"{data[name][row]!r} has a point, while other numbers of the file have a decimal "
+                     "comma; write it with a decimal comma and without a thousands separator.", row + 1, name)
+        problems.bad_rows.add((table, row + 1))
+        data[name][row] = None
+
+
+def _replace_decimal_commas(data: Dict[str, List[Optional[str]]], names: List[str]) -> bool:
+    """Write the numbers of some columns with a point; whether one had a comma."""
+    found = False
+    for name in names:
+        changed = [_decimal_comma(value) or value for value in data[name]]
+        found = found or changed != data[name]
+        data[name] = changed
+    return found
 
 
 def _cast(
@@ -528,7 +746,7 @@ def _model(
         names one.
     **fixed
         Keyword arguments that override the row (resolved references, the
-        frequency-dependent dictionaries).
+        frequency-dependent dictionaries, parsed cells).
 
     Returns
     -------
@@ -554,6 +772,89 @@ def _model(
     except (ValueError, TypeError) as exc:
         problems.add(table, str(exc), row)
     return None
+
+
+def _characteristic_cell(
+    record: Dict[str, Any], table: str, row: int, problems: _Problems
+) -> Optional[EarthingCharacteristic]:
+    """
+    Parse the ``characteristic`` cell of a type or bus row.
+
+    The earthing characteristic is a grid, not a value, so its cell holds
+    the characteristic's JSON (``EarthingCharacteristic.model_dump_json``),
+    the same text a project file holds for it; an empty cell means none.
+
+    Parameters
+    ----------
+    record : dict
+        The coerced row.
+    table : str
+        Table name, for messages.
+    row : int
+        1-based row, for messages.
+    problems : _Problems
+        Receives a parse or validation error.
+
+    Returns
+    -------
+    EarthingCharacteristic or None
+        The characteristic; ``None`` for an empty cell and for one that
+        could not be read -- that problem is recorded, and
+        :func:`network_from_tables` raises with all problems at the end.
+    """
+    text = record.get("characteristic")
+    if text is None or not str(text).strip():
+        return None
+    try:
+        return EarthingCharacteristic.model_validate_json(text)
+    except ValidationError as exc:
+        problems.add(table, f"characteristic: {exc.errors()[0].get('msg', exc)}", row,
+                     "characteristic")
+        return None
+
+
+def type_row(element_type: Any, columns: Sequence[str]) -> Dict[str, Any]:
+    """
+    The table row of one bus or branch type, as ``Network.to_tables`` writes it.
+
+    Internal API: also used by ``groundinsight.api`` for catalogue types no
+    element uses, so both rows are built the same way.
+
+    Parameters
+    ----------
+    element_type : BusType or BranchType
+        The type.
+    columns : sequence of str
+        The columns of the type table.
+
+    Returns
+    -------
+    dict
+        The type's fields restricted to ``columns``; the characteristic as
+        its JSON text.
+    """
+    dumped = element_type.model_dump()
+    row = {column: dumped.get(column) for column in columns}
+    if "characteristic" in columns:
+        row["characteristic"] = _characteristic_text(getattr(element_type, "characteristic", None))
+    return row
+
+
+def _characteristic_text(characteristic: Optional[EarthingCharacteristic]) -> Optional[str]:
+    """
+    The ``characteristic`` cell of an exported row.
+
+    Parameters
+    ----------
+    characteristic : EarthingCharacteristic or None
+        The characteristic of a type or bus.
+
+    Returns
+    -------
+    str or None
+        Its JSON, or ``None`` (an empty cell) without one.
+    """
+    return None if characteristic is None else characteristic.model_dump_json()
 
 
 # --------------------------------------------------------------------------
@@ -726,7 +1027,8 @@ def _build(
             continue
         if row != bus_type_names.get(record["name"]):
             continue
-        instance = _model(BusType, record, "bus_types", row, problems)
+        instance = _model(BusType, record, "bus_types", row, problems,
+                          characteristic=_characteristic_cell(record, "bus_types", row, problems))
         if instance is not None:
             bus_types[record["name"]] = instance
     branch_type_names = _unique_names(
@@ -762,7 +1064,8 @@ def _build(
         if type_name not in bus_types:
             continue  # the type itself is reported
         bus = _model(Bus, record, "buses", row, problems,
-                     type=bus_types[type_name], impedance={})
+                     type=bus_types[type_name], impedance={},
+                     characteristic=_characteristic_cell(record, "buses", row, problems))
         if bus is not None and network is not None:
             try:
                 network.add_bus(bus)
@@ -874,6 +1177,7 @@ def _build(
             except ValueError as exc:
                 problems.add("sources", str(exc), row)
 
+    _build_neutrals(frames, network, bus_names, problems)
     # --- faults and their scalings ----------------------------------------------
     fault_rows = _unique_names(frames["faults"], "faults", "name", problems)
     scalings: Dict[str, Dict[float, float]] = {}
@@ -933,6 +1237,145 @@ def _build(
     return network
 
 
+def _neutral_harmonics(
+    frames: Dict[str, Optional[pl.DataFrame]], names: Any, problems: _Problems
+) -> Dict[str, Dict[float, complex]]:
+    """
+    The rows of ``neutral_harmonics`` per element.
+
+    Parameters
+    ----------
+    frames : dict of str to polars.DataFrame or None
+        The coerced tables.
+    names : container of str
+        Names of the rows of ``neutrals``.
+    problems : _Problems
+        Receives an unknown element and a frequency given twice.
+
+    Returns
+    -------
+    dict of str to dict of float to complex
+        ``harmonic_currents`` per element name.
+    """
+    collected: Dict[str, Dict[float, complex]] = {}
+    for row, record in _rows(frames["neutral_harmonics"]):
+        if _skip_row(record, "neutral_harmonics", row, problems):
+            continue
+        owner, frequency = record["neutral"], record["frequency_Hz"]
+        if owner not in names:
+            problems.add("neutral_harmonics", f"neutral {owner!r} is not in neutrals.", row, "neutral")
+        elif frequency in collected.setdefault(owner, {}):
+            problems.add("neutral_harmonics", f"neutral {owner!r} has two currents at {frequency:g} Hz.",
+                         row, "frequency_Hz")
+        else:
+            collected[owner][frequency] = complex(record["real"], record["imag"] or 0.0)
+    return collected
+
+
+def _build_neutrals(
+    frames: Dict[str, Optional[pl.DataFrame]], network: Optional[Network], bus_names: Any, problems: _Problems
+) -> None:
+    """
+    Add the neutral-point elements of the tables to the network.
+
+    Parameters
+    ----------
+    frames : dict of str to polars.DataFrame or None
+        The coerced tables.
+    network : Network or None
+        The network under construction; ``None`` if it could not be created
+        (the rows are still checked).
+    bus_names : container of str
+        Names of the rows of ``buses``.
+    problems : _Problems
+        Receives every problem.
+    """
+    names = _unique_names(frames["neutrals"], "neutrals", "name", problems)
+    harmonics = _neutral_harmonics(frames, names, problems)
+    seen = set()
+    for row, record in _rows(frames["neutrals"]):
+        name = record["name"]
+        if _skip_row(record, "neutrals", row, problems) or name in seen:
+            continue
+        seen.add(name)
+        neutral = _neutral_from_row(record, row, bus_names, harmonics.get(name, {}), problems)
+        if neutral is not None and network is not None and record["bus"] in network.buses:
+            try:
+                network.add_neutral(neutral)
+            except ValueError as exc:
+                problems.add("neutrals", str(exc), row)
+
+
+def _neutral_from_row(
+    record: Dict[str, Any], row: int, bus_names: Any, harmonics: Dict[float, complex], problems: _Problems
+) -> Optional[BaseModel]:
+    """
+    One neutral-point element from its row of ``neutrals``.
+
+    Parameters
+    ----------
+    record : dict
+        The coerced row.
+    row : int
+        1-based row, for messages.
+    bus_names : container of str
+        Names of the rows of ``buses``.
+    harmonics : dict of float to complex
+        Its rows of ``neutral_harmonics``.
+    problems : _Problems
+        Receives an unknown kind, an unknown bus, a low-impedance neutral
+        without current and every validation error.
+
+    Returns
+    -------
+    pydantic.BaseModel or None
+        The element, or ``None`` if the row has a problem.
+    """
+    name = record["name"]
+    model = _NEUTRAL_KINDS.get(record["kind"])
+    if model is None:
+        problems.add("neutrals", f"kind {record['kind']!r} is not one of {sorted(_NEUTRAL_KINDS)}.", row, "kind")
+        return None
+    if record["bus"] not in bus_names:
+        problems.add("neutrals", f"bus {record['bus']!r} is not in buses (neutral {name!r}).", row, "bus")
+        return None
+    fixed: Dict[str, Any] = {"harmonic_currents": harmonics}
+    if model is LowImpedanceNeutral:
+        if record.get("current_real") is None:
+            problems.add("neutrals", f"the low_impedance neutral {name!r} needs its current in A "
+                         "(current_real, current_imag).", row, "current_real")
+            return None
+        fixed["current"] = complex(record["current_real"], record.get("current_imag") or 0.0)
+    return _model(model, record, "neutrals", row, problems, **fixed)
+
+
+def _neutral_rows(network: Network) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """The rows of the tables ``neutrals`` and ``neutral_harmonics`` of a network."""
+    elements: List[Dict[str, Any]] = []
+    harmonics: List[Dict[str, Any]] = []
+    for name, neutral in network.neutrals.items():
+        current = getattr(neutral, "current", None)
+        elements.append({
+            "name": name,
+            "kind": neutral.kind,
+            "bus": neutral.bus,
+            "voltage_level": neutral.voltage_level,
+            "nominal_frequency": neutral.nominal_frequency,
+            "coil_current": getattr(neutral, "coil_current", None),
+            "active_residual_current": getattr(neutral, "active_residual_current", None),
+            "current_real": None if current is None else float(current.real),
+            "current_imag": None if current is None else float(current.imag),
+            "remaining_capacitive_current": neutral.remaining_capacitive_current,
+            "active": neutral.active,
+            "description": neutral.description,
+        })
+        harmonics.extend(
+            {"neutral": name, "frequency_Hz": float(frequency), "real": float(value.real), "imag": float(value.imag)}
+            for frequency, value in neutral.harmonic_currents.items()
+        )
+    return elements, harmonics
+
+
 def _type_rows(
     elements: Mapping[str, Any], kind: str, columns: Mapping[str, Any]
 ) -> List[Dict[str, Any]]:
@@ -961,8 +1404,7 @@ def _type_rows(
     """
     rows: Dict[str, Dict[str, Any]] = {}
     for element in elements.values():
-        dumped = element.type.model_dump()
-        row = {column: dumped.get(column) for column in columns}
+        row = type_row(element.type, columns)
         existing = rows.get(row["name"])
         if existing is None:
             rows[row["name"]] = row
@@ -1034,6 +1476,7 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
                 "specific_earth_resistance": bus.specific_earth_resistance,
                 "active": bus.active,
                 "description": bus.description,
+                "characteristic": _characteristic_text(bus.characteristic),
             }
         )
     for name, branch in network.branches.items():
@@ -1059,6 +1502,7 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
                 "i_k_a": source.i_k_a,
                 "r_to_x": source.r_to_x,
                 "kappa": source.kappa,
+                "voltage_level": source.voltage_level,
                 "description": source.description,
             }
         )
@@ -1084,6 +1528,7 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
                 "bus": fault.bus,
                 "t_k_s": fault.t_k_s,
                 "n_factor": fault.n_factor,
+                "voltage_level": fault.voltage_level,
                 "description": fault.description,
             }
         )
@@ -1091,9 +1536,99 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
             rows["fault_scalings"].append(
                 {"fault": name, "frequency_Hz": float(frequency), "scaling": float(scaling)}
             )
+    rows["neutrals"], rows["neutral_harmonics"] = _neutral_rows(network)
     return {
         table: pl.DataFrame(rows[table], schema=schema)
         if rows[table]
         else pl.DataFrame(schema=schema)
         for table, schema in TABLE_SCHEMAS.items()
     }
+
+
+def write_tables(
+    network: Network, directory: Union[str, "os.PathLike[str]"], *, csv_format: str = "standard"
+) -> List[_FilePath]:
+    """
+    Write the tables of a network as ``<table>.csv`` files.
+
+    Parameters
+    ----------
+    network : Network
+        The network to export (:func:`network_to_tables`).
+    directory : str or os.PathLike
+        Target directory, created if missing. Existing files of the same
+        names are replaced.
+    csv_format : {"standard", "excel"}, optional
+        ``"standard"``: comma, decimal point, UTF-8, as
+        ``DataFrame.write_csv`` writes it. ``"excel"``: semicolon, decimal
+        comma, UTF-8 with byte-order mark, which an Excel with German
+        settings opens with a double click.
+
+    Returns
+    -------
+    list of pathlib.Path
+        The files written, in the order of :data:`TABLE_SCHEMAS`.
+
+    Raises
+    ------
+    ValueError
+        If ``csv_format`` is unknown, or as for :func:`network_to_tables`.
+    OSError
+        If a file cannot be written.
+
+    Notes
+    -----
+    :func:`network_from_tables` reads both formats and tells them apart by
+    itself. Excel may still reinterpret *text* that looks like something
+    else when it opens a file -- a bus named ``1.2`` becomes a date.
+    """
+    if csv_format not in CSV_FORMATS:
+        raise ValueError(f"csv_format {csv_format!r} is not one of {list(CSV_FORMATS)}.")
+    tables = network_to_tables(network)
+    folder = _FilePath(directory)
+    folder.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, frame in tables.items():
+        path = folder / f"{name}.csv"
+        if csv_format == "standard":
+            frame.write_csv(path)
+        else:
+            with open(path, "w", encoding="utf-8-sig", newline="") as file:
+                writer = csv.writer(file, delimiter=";", lineterminator="\r\n")
+                writer.writerow(frame.columns)
+                for row in frame.iter_rows():
+                    writer.writerow([_excel_cell(column, value)
+                                     for column, value in zip(frame.columns, row, strict=True)])
+        written.append(path)
+    return written
+
+
+def _excel_cell(column: str, value: Any) -> str:
+    """
+    One cell of a file for a German Excel.
+
+    Parameters
+    ----------
+    column : str
+        The column; a formula that is nothing but a number is written as one.
+    value : Any
+        The value of the table.
+
+    Returns
+    -------
+    str
+        Empty for ``None``, ``true``/``false``, numbers with a decimal comma
+        in full precision, text as it is.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        return repr(value).replace(".", ",")
+    text = str(value)
+    if column.endswith("_formula") and text.count(".") == 1:
+        changed = text.replace(".", ",")
+        if _decimal_comma(changed) == text:
+            return changed
+    return text

@@ -26,18 +26,20 @@ injected as +i_mut out of the from bus (nodal: i_vector[from] -= i_mut) and
 
 Two strategies are available to determine the phase current I_p per branch:
 1) Path-based (``auto_phase_currents=False``, the default of this class;
-   ``run_fault(phase_current_mode="paths")``). For every simple path from
+   ``run_fault(phase_current_mode="paths")``, deprecated). For every simple path from
    source to fault, the branch direction is derived from the actual path
    traversal (no index heuristic). The user may scale the contribution per
    branch via Branch.parallel_coefficient, the knob for splitting current
    between parallel paths in this mode.
-2) Automatic distribution (``auto_phase_currents=True``; the default of
-   :func:`~groundinsight.run_fault`, ``phase_current_mode="auto"``). A
-   reduced phase-only network is solved with +I at each source bus and the
-   fault bus as reference. The resulting branch currents are used directly.
-   In this mode parallel_coefficient is ignored. This mode is
-   topology-agnostic and is the intended integration point for an external
-   phase-current source (e.g. pandapower single-phase short-circuit results).
+2) The coupled solve (``auto_phase_currents=True``; the default of
+   :func:`~groundinsight.run_fault`, ``phase_current_mode="auto"``). Phase
+   conductors, shields and electrodes are one linear system per frequency
+   (:meth:`ElectricalNetwork._compute_phase_currents_auto`); the phase
+   currents it gives drive the Norton injections above, and the earth
+   potentials are its own. Where the phase network around the fault has no
+   mesh with coupling and no Thevenin source, the phase currents are the
+   source currents and the phase-only network gives them exactly. In this
+   mode parallel_coefficient is ignored.
 
 Sparse kernel
 -------------
@@ -89,14 +91,15 @@ import hashlib
 import logging
 import math
 import threading
+import warnings
 from collections.abc import Mapping
 from contextlib import contextmanager
 
 import numpy as np
 from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
-from scipy.sparse import csc_matrix, csr_matrix, issparse
+from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, issparse
 from scipy.sparse.csgraph import connected_components
-from scipy.sparse.linalg import splu
+from scipy.sparse.linalg import MatrixRankWarning, splu
 from groundinsight.models.core_models import (
     Network,
     Branch,
@@ -118,12 +121,7 @@ from groundinsight.utils.impedance_calculator import (
     short_circuit_mask,
 )
 from groundinsight.diagnostics import InputWarning, ModelAssumptionWarning, emit, note
-from groundinsight.utils.earth_current import (
-    NOISE_REL,
-    earth_current_vanishes,
-    earthing_voltage,
-    split_earth_currents,
-)
+from groundinsight.supply import Feeding, feeding
 
 
 logger = logging.getLogger(__name__)
@@ -154,29 +152,6 @@ def _shortlist(names, limit: int = 5) -> str:
         return ", ".join(names)
     shown = ", ".join(names[:limit])
     return f"{shown}, ... ({len(names)} in total)"
-
-
-def _render_points(points: List[Tuple[float, float, float]], unit: str) -> str:
-    """Render ``(frequency, value, reference)`` triples for a diagnostic.
-
-    Parameters
-    ----------
-    points : list of tuple of float
-        One ``(frequency in Hz, magnitude, reference magnitude)`` per entry.
-    unit : str
-        Unit of both magnitudes, e.g. ``"A"`` or ``"V"``.
-
-    Returns
-    -------
-    str
-        ``"50 Hz (1.2e-14 A against 884 A), ..."``, shortened like
-        :func:`_shortlist` beyond five entries.
-    """
-    rendered = [
-        f"{freq:g} Hz ({value:.3g} {unit} against {reference:.4g} {unit})"
-        for freq, value, reference in points
-    ]
-    return _shortlist(rendered)
 
 
 def _is_open_circuit(Z_complex: complex) -> bool:
@@ -810,6 +785,62 @@ def _extra_entries(
     return extras
 
 
+class _CoupledStamps:
+    """Stamps of the coupled phase/earth system, summed into one CSC matrix.
+
+    Parameters
+    ----------
+    n : int
+        Number of earth nodes (the active buses); the phase nodes follow.
+    """
+
+    def __init__(self, n: int):
+        self.n = n
+        self.rows: List[np.ndarray] = []
+        self.cols: List[np.ndarray] = []
+        self.values: List[np.ndarray] = []
+
+    def add(self, rows: np.ndarray, cols: np.ndarray, values: np.ndarray) -> None:
+        """Add ``values`` at ``(rows, cols)``."""
+        self.rows.append(np.asarray(rows, dtype=np.int64))
+        self.cols.append(np.asarray(cols, dtype=np.int64))
+        self.values.append(np.asarray(values, dtype=complex))
+
+    def pair(self, i_a, i_b, j_a, j_b, y) -> None:
+        """Stamp the admittance ``y`` between two conductors.
+
+        Conductor ``i`` runs from node ``i_a`` to ``i_b``, conductor ``j``
+        from ``j_a`` to ``j_b``: ``+y`` at (i_a, j_a) and (i_b, j_b), ``-y`` at
+        (i_a, j_b) and (i_b, j_a). Zero entries drop out.
+        """
+        y = np.asarray(y, dtype=complex)
+        keep = y != 0
+        i_a, i_b, j_a, j_b, y = (np.asarray(v)[keep] for v in (i_a, i_b, j_a, j_b, y))
+        self.add(np.concatenate([i_a, i_b, i_a, i_b]), np.concatenate([j_a, j_b, j_b, j_a]),
+                 np.concatenate([y, y, -y, -y]))
+
+    def matrix(self, size: int, diagonal: np.ndarray) -> csc_matrix:
+        """The summed matrix, ``size x size``, with ``diagonal`` on the earth nodes.
+
+        Parameters
+        ----------
+        size : int
+            Number of nodes.
+        diagonal : numpy.ndarray
+            The grounding admittance of every earth node, stamped first.
+
+        Returns
+        -------
+        scipy.sparse.csc_matrix
+            The matrix; the same stamps in the same order give the same bits.
+        """
+        earth = np.arange(self.n, dtype=np.int64)
+        rows = np.concatenate([earth] + self.rows)
+        cols = np.concatenate([earth] + self.cols)
+        values = np.concatenate([np.asarray(diagonal, dtype=complex)] + self.values)
+        return coo_matrix((values, (rows, cols)), shape=(size, size)).tocsc()
+
+
 class _NetworkTables:
     """Everything one assembly reads from the model, gathered into arrays.
 
@@ -949,9 +980,14 @@ class _NetworkTables:
             (b.length if b.length and b.length > 0 else 1.0 for b in branches),
             dtype=float, count=count,
         )
+        # Branches of another voltage level than the fault's: earthing
+        # conductors only, their phase conductor carries nothing here.
+        self.phase_blocked = np.isin(
+            np.array(self.branch_names, dtype=object), list(electrical.feeding.blocked)
+        )
 
         vsources = [
-            s for s in network.sources.values() if s.source_type == "voltage"
+            s for s in electrical.sources.values() if s.source_type == "voltage"
         ]
         self.vs_names = [s.name for s in vsources]
         self.vs_bus_name = [s.bus for s in vsources]
@@ -1153,8 +1189,8 @@ class ElectricalNetwork:
     network : Network
         The Network instance containing buses, branches, sources, and faults.
     auto_phase_currents : bool, optional
-        If True the phase current through each
-        branch is computed by solving a reduced phase-only network (Variant B).
+        If True the phase current through each branch comes from the
+        coupled solve of phase conductors, shields and electrodes (Variant B).
         If False (default) the phase current is derived from the enumerated
         source-to-fault paths using each branch's ``parallel_coefficient``
         (Variant A). Defaults to False.
@@ -1227,6 +1263,12 @@ class ElectricalNetwork:
         self.network = network
         self.auto_phase_currents = auto_phase_currents
         self._input_checks = input_checks
+        # What feeds the active fault (groundinsight.supply.feeding): the
+        # sources of its voltage level and the ones derived from the
+        # neutral-point elements and the capacitances. Without any of those
+        # ``sources`` is the network's own dictionary.
+        self.feeding: Feeding = Feeding(active=False, level=None, sources=network.sources)
+        self.sources: Dict[str, Source] = network.sources
         self.bus_indices = {}
         # Nodal admittance matrix per frequency, CSC (the solver's matrices).
         self.Y_sparse: Dict[float, csc_matrix] = {}
@@ -1234,8 +1276,6 @@ class ElectricalNetwork:
         # :class:`_DenseYView`. Kept for code that reads ``Y_matrices``.
         self.Y_matrices = {}
         self.u_vectors = {}  # Voltage vectors for each frequency
-        self.u_vectors_no_mutual = {}  # Voltage vectors without mutual currents
-        self.i_vectors_no_mutual = {}  # Current vectors without mutual currents
         self.i_vectors = {}  # Current vectors for each frequency
         # Sparse LU factorisation of Y(f), kept per frequency by
         # ``solve_network`` so that ``compute_reduction_factors`` can reuse it
@@ -1256,6 +1296,21 @@ class ElectricalNetwork:
         # no lumped conductor carries them into the node.
         self.source_injections = {}
         self.phase_currents = {}  # Signed phase current per branch per frequency
+        # Per Thevenin source and frequency, from the coupled solve
+        # (phase_current_mode="auto"): its loop current and the earth-side
+        # injection that carries it; see _compute_phase_currents_auto.
+        self.thevenin_currents: Dict[float, Dict[str, Tuple[complex, complex]]] = {}
+        # False once a frequency needed the coupled solve: its phase currents
+        # then depend on the bus impedances (analysis/_session.py re-solves
+        # the coupled system for such a frequency).
+        self.phase_split_fixed = True
+        # The coupled systems of the frequencies that needed one (stamps
+        # without the electrodes, right-hand side, size), and the earth
+        # potentials they give in the package frame: solve_network takes them,
+        # so a study session that re-solves the system with other electrodes
+        # (coupled_solution) gets the same numbers as run_fault.
+        self._coupled_systems: Dict[float, Tuple[_CoupledStamps, np.ndarray, int]] = {}
+        self.coupled_potentials: Dict[float, np.ndarray] = {}
         # One-shot latch so the phase-impedance proxy warning is emitted once
         # per network, not once per frequency of the sweep.
         self._phase_proxy_warned = False
@@ -1353,10 +1408,35 @@ class ElectricalNetwork:
         This method assigns indices to buses, constructs admittance matrices,
         and builds voltage and current vectors for each frequency.
         """
+        self._resolve_feeding()
         self._assign_bus_indices()
         self._validate_frequency_coverage()
         self._construct_Y_matrices()
         self._construct_vectors()
+
+    def _resolve_feeding(self) -> None:
+        """
+        Determine what feeds the active fault.
+
+        Raises
+        ------
+        ValueError
+            As :func:`groundinsight.supply.feeding`; also if the network uses
+            neutral-point elements or voltage levels with
+            ``phase_current_mode="paths"``, which knows neither.
+        """
+        fault = self.network.active_fault
+        if fault is None or fault not in self.network.faults:
+            return
+        self.feeding = feeding(self.network, fault)
+        self.sources = self.feeding.sources
+        if self.feeding.active and not self.auto_phase_currents:
+            raise ValueError(
+                "Neutral-point elements and voltage levels need the phase-conductor network: "
+                "use phase_current_mode='auto' (the default). The path-based mode knows neither "
+                "the charging currents of the branches nor which branches carry the phase "
+                "conductor of a level."
+            )
 
     def _assign_bus_indices(self):
         """
@@ -1467,7 +1547,7 @@ class ElectricalNetwork:
                 f"branch '{branch.name}' (mutual impedance)",
             )
 
-        for source in self.network.sources.values():
+        for source in self.sources.values():
             if source.source_type != "voltage":
                 continue
             if source.bus not in self.bus_indices:
@@ -1553,7 +1633,7 @@ class ElectricalNetwork:
                 formula_str=branch.type.self_impedance_formula,
             )
 
-        for source in self.network.sources.values():
+        for source in self.sources.values():
             if source.source_type != "voltage":
                 continue
             if source.bus not in self.bus_indices:
@@ -1664,7 +1744,7 @@ class ElectricalNetwork:
                 branch.self_impedance.get(freq), f"branch '{branch.name}'"
             )
 
-        for source in self.network.sources.values():
+        for source in self.sources.values():
             if source.source_type != "voltage":
                 continue
             if source.bus not in self.bus_indices:
@@ -2100,7 +2180,9 @@ class ElectricalNetwork:
             # The run_fault checks of the input (see ``input_checks``).
             self._check_source_coverage(sources_with_path, fault)
             self._warn_incomplete_scalings(fault)
-            self._warn_thevenin_coupling(sources_with_path, fault)
+            if not self.auto_phase_currents:
+                # The coupled solve of "auto" carries the loop current.
+                self._warn_thevenin_coupling(sources_with_path, fault)
 
         for freq in frequencies:
             u_vector = np.zeros(self.num_buses, dtype=complex)
@@ -2115,8 +2197,20 @@ class ElectricalNetwork:
             # for current and voltage sources: +I at source bus, -I at fault bus.
             # For voltage sources I is the Norton-equivalent ``I_N = scaling*U/Z_src``;
             # the corresponding ``Y_src`` loop closure has already been added to Y.
+            # Phase currents per branch at this frequency. First, because the
+            # coupled solve also gives the loop current of a Thevenin source.
+            phase_currents = self.compute_phase_currents(freq, sources_with_path)
+            self.phase_currents[freq] = phase_currents
+            loops = self.thevenin_currents.get(freq, {})
+
+            # ``effective`` is what each source drives into the earthing
+            # system: its current, or the loop current of a Thevenin source
+            # from the coupled solve. ``i_vector`` carries the injection that
+            # gives it, with the loop closure of the Thevenin source in Y.
+            effective = np.zeros(self.num_buses, dtype=complex)
+            total_injection = 0j
             for source_name in sources_with_path:
-                source = self.network.sources[source_name]
+                source = self.sources[source_name]
                 if source.bus not in self.bus_indices:
                     continue
                 bus_idx = self.bus_indices[source.bus]
@@ -2124,22 +2218,27 @@ class ElectricalNetwork:
                 injection = self._source_injection(source, freq, scaling)
                 if injection is None:
                     continue
-                total_source_current += injection
-                i_vector[bus_idx] += injection
+                current = injection
+                if source_name in loops:
+                    current, injection = loops[source_name]
+                total_source_current += current
+                total_injection += injection
+                # A current from remote earth (an overhead line charges the
+                # soil along its route) is not taken at the bus.
+                at_bus = self._takes_at_bus(source_name)
+                i_vector[bus_idx] += at_bus * injection
+                effective[bus_idx] += at_bus * current
 
-            i_vector[fault_bus_idx] -= total_source_current
+            i_vector[fault_bus_idx] -= total_injection
+            effective[fault_bus_idx] -= total_source_current
             self.total_source_currents[freq] = total_source_current
 
-            # Snapshot of the source-only injection, taken *before*
-            # ``_add_mutual_currents`` mutates ``i_vector`` in place. This is the
-            # current a lumped earthing conductor carries into (source buses) or
-            # out of (fault bus) the grounding system; see the attribute comment
-            # in ``__init__`` for why the mutual terms must not be included.
-            self.source_injections[freq] = i_vector.copy()
-
-            # Phase currents per branch at this frequency
-            phase_currents = self.compute_phase_currents(freq, sources_with_path)
-            self.phase_currents[freq] = phase_currents
+            # The source-only injection, before ``_add_mutual_currents``
+            # mutates ``i_vector`` in place: the current a lumped earthing
+            # conductor carries into (source buses) or out of (fault bus) the
+            # grounding system; see the attribute comment in ``__init__`` for
+            # why the mutual terms must not be included.
+            self.source_injections[freq] = effective
 
             # Mutual Norton injections on top
             self._add_mutual_currents(i_vector, freq, phase_currents)
@@ -2170,7 +2269,7 @@ class ElectricalNetwork:
             The active fault.
         """
         for name, freqs in self._sources_without_phase_path.items():
-            source = self.network.sources[name]
+            source = self.sources[name]
             emit(
                 ModelAssumptionWarning,
                 f"Source '{name}' at bus '{source.bus}' reaches fault "
@@ -2222,7 +2321,7 @@ class ElectricalNetwork:
         frequencies = [float(f) for f in self.network.frequencies]
         solved = set(frequencies)
         for name in sources_with_path:
-            source = self.network.sources[name]
+            source = self.sources[name]
             if source.bus not in self.bus_indices:
                 continue
             table = source.values if source.source_type == "current" else source.voltage
@@ -2294,8 +2393,8 @@ class ElectricalNetwork:
 
         A voltage source's loop current is ``(E - (u_S - u_F)) / Z_src``, but
         the stationary solver uses the Norton current ``E / Z_src`` as the
-        phase current that drives the shield coupling, as the fault current of
-        ``value_current`` and as ``i_inj``. The EPR depends on the difference
+        phase current that drives the shield coupling, as the fault current
+        ``I_F`` of the reduction factor and as ``i_inj``. The EPR depends on the difference
         ``I - k * I_p`` of two nearly equal currents, so a few percent of
         current error become tens of percent of EPR -- too low, i.e.
         unconservative. Until the loop current is solved (planned), every run
@@ -2318,9 +2417,9 @@ class ElectricalNetwork:
         voltage_sources = [
             name
             for name in sources_with_path
-            if self.network.sources[name].source_type == "voltage"
-            and self.network.sources[name].bus in self.bus_indices
-            and self.network.sources[name].bus != fault.bus
+            if self.sources[name].source_type == "voltage"
+            and self.sources[name].bus in self.bus_indices
+            and self.sources[name].bus != fault.bus
         ]
         if not voltage_sources:
             return
@@ -2334,7 +2433,7 @@ class ElectricalNetwork:
             f"branches with mutual coupling carry phase current "
             f"({_shortlist(coupled)}). The stationary solver couples them with "
             f"the Norton current E/Z_src instead of the actual loop current and "
-            f"uses that current as the fault current of value_current and as "
+            f"uses that current as the fault current I_F of the reduction factor and as "
             f"i_inj (a known limitation, not yet corrected). Against a fully "
             f"coupled multi-conductor reference the EPR at the fault came out 6 "
             f"to 38 % too low on cable feeders with Z_src between 5+15j and "
@@ -2405,6 +2504,30 @@ class ElectricalNetwork:
         ).any(axis=1) & in_grid
         return [tables.branch_names[row] for row in np.flatnonzero(coupled).tolist()]
 
+    def _source_admittance(self, source: Source, freq: float) -> Optional[complex]:
+        """
+        ``1/Z_src`` of a Thevenin source at ``freq``, as the loop closure stamps it.
+
+        Parameters
+        ----------
+        source : Source
+            Any source.
+        freq : float
+            Frequency in Hz.
+
+        Returns
+        -------
+        complex or None
+            ``None`` for a current source and where no finite source
+            impedance is stored.
+        """
+        if source.source_type != "voltage" or source.source_impedance is None:
+            return None
+        z_src = self.resolved_impedance(source.source_impedance.get(freq), freq)
+        if z_src is None or _is_open_circuit(z_src):
+            return None
+        return 1.0 / z_src
+
     def _source_injection(
         self, source: Source, freq: float, scaling: float
     ) -> Optional[complex]:
@@ -2433,6 +2556,10 @@ class ElectricalNetwork:
             The complex injection, or ``None`` if the
         source has no value at the requested frequency.
         """
+        if source.name in self.feeding.unscaled:
+            # Charging and coil currents hang on voltage and capacitance, not
+            # on the line impedance to the fault the scaling stands for.
+            scaling = 1.0
         if source.source_type == "current":
             current = source.values.get(freq) if source.values is not None else None
             if current is None:
@@ -2452,51 +2579,6 @@ class ElectricalNetwork:
             return None
         u_eff = scaling * complex(u.real, u.imag)
         return u_eff / Z_src_c
-
-    def _construct_vectors_no_mutual(self):
-        """
-        Construct the current vectors for each frequency without mutual currents.
-
-        This method builds current vectors excluding the inductive coupling between
-        phase and shield conductors. It is used for the reference solution from which
-        the reduction factor is computed.
-        """
-        frequencies = self.network.frequencies
-        active_fault = self.network.active_fault
-
-        if not active_fault:
-            raise ValueError("No active fault in the network")
-
-        fault = self.network.faults[active_fault]
-        if fault.bus not in self.bus_indices:
-            raise ValueError(
-                f"Fault bus '{fault.bus}' is inactive or missing; cannot solve."
-            )
-        fault_bus_idx = self.bus_indices[fault.bus]
-
-        sources_with_path = self._sources_with_path_to_active_fault()
-
-        self.i_vectors_no_mutual = {}
-
-        for freq in frequencies:
-            i_vector = np.zeros(self.num_buses, dtype=complex)
-            total_source_current = 0j
-
-            for source_name in sources_with_path:
-                source = self.network.sources[source_name]
-                if source.bus not in self.bus_indices:
-                    continue
-                bus_idx = self.bus_indices[source.bus]
-                scaling = fault.scaling_at(freq)
-                injection = self._source_injection(source, freq, scaling)
-                if injection is None:
-                    continue
-                total_source_current += injection
-                i_vector[bus_idx] += injection
-
-            i_vector[fault_bus_idx] -= total_source_current
-
-            self.i_vectors_no_mutual[freq] = i_vector
 
     def _sources_with_path_to_active_fault(self):
         """
@@ -2523,6 +2605,8 @@ class ElectricalNetwork:
             Source names that contribute to the active fault.
         """
         fault_name = self.network.active_fault
+        if self.feeding.active:
+            return self._feeding_sources(fault_name)
         if self.auto_phase_currents:
             return self.network.sources_reaching(fault_name)
 
@@ -2545,10 +2629,40 @@ class ElectricalNetwork:
 
         sources = set()
         for path in self.network.paths.values():
-            if path.fault == fault_name and path.source in self.network.sources:
+            if path.fault == fault_name and path.source in self.sources:
                 sources.add(path.source)
-        # Preserve insertion order of self.network.sources for determinism
-        return [s for s in self.network.sources if s in sources]
+        # Preserve insertion order of self.sources for determinism
+        return [s for s in self.sources if s in sources]
+
+    def _feeding_sources(self, fault_name: str) -> List[str]:
+        """
+        The sources of :attr:`feeding` that reach the fault.
+
+        Parameters
+        ----------
+        fault_name : str
+            The active fault.
+
+        Returns
+        -------
+        list of str
+            The derived sources -- they stand in the supply area of the
+            fault by construction -- and the network's own sources that
+            reach the fault bus over active elements, in the order of
+            :attr:`sources`.
+        """
+        from groundinsight.pathfinder import PathFinder  # local import
+
+        fault_bus = self.network.faults[fault_name].bus
+        pathfinder = PathFinder(self.network)
+        return [
+            name for name, source in self.sources.items()
+            if name in self.feeding.derived or pathfinder.reaches(source.bus, fault_bus)
+        ]
+
+    def _takes_at_bus(self, source_name: str) -> float:
+        """``1.0`` for a source that takes its current at the earthing node of its bus, ``0.0`` for remote earth."""
+        return 0.0 if source_name in self.feeding.remote else 1.0
 
     def compute_phase_currents(
         self, freq: float, sources_with_path
@@ -2625,7 +2739,7 @@ class ElectricalNetwork:
         }
 
         for source_name in sources_with_path:
-            source = self.network.sources[source_name]
+            source = self.sources[source_name]
             scaling = fault.scaling_at(freq)
             i_src_complex = self._source_injection(source, freq, scaling)
             if i_src_complex is None:
@@ -2808,13 +2922,515 @@ class ElectricalNetwork:
         broken = proxied & with_conductor & shield_open
         by_length = proxied & ~invert
         admittance[by_length] = 1.0 / tables.proxy_length[rows][by_length]
+        blocked = tables.phase_blocked[rows]
+        if blocked.any():
+            admittance[blocked] = 0.0
+            proxied = proxied & ~blocked
+            broken = broken & ~blocked
         return admittance, proxied, broken
 
     def _compute_phase_currents_auto(
         self, freq: float, sources_with_path
     ) -> Dict[str, complex]:
+        r"""
+        The phase currents of the coupled multi-conductor model.
+
+        Phase conductors, shields and electrodes are solved together in one
+        linear system per frequency: every bus has an earth node (its
+        electrode to remote earth) and a phase node, the fault bonds the phase
+        node of the fault bus to its earth node, a current source drives its
+        current from the earth node of its bus into the phase node, and a
+        Thevenin source is its EMF in series with ``Z_src`` between the two.
+        A branch with shield and phase conductor is the 2x2 impedance matrix
+
+        $$
+        \begin{pmatrix} Z_s & Z_m \\ Z_m & Z_{pp} \end{pmatrix},
+        \qquad Z_{pp} = Z_{red} + \frac{Z_m^2}{Z_s},
+        $$
+
+        both loops with earth return; its admittance matrix is
+        ``[[1/Z_s + k^2/Z_red, -k/Z_red], [-k/Z_red, 1/Z_red]]`` with
+        ``k = Z_m/Z_s``. ``Z_red`` is the type's phase impedance (or the
+        documented proxy, :meth:`_phase_admittances`), so the types stay as
+        they are. A branch without grounding conductor or with an open shield
+        is its phase conductor alone, a branch with an open phase conductor
+        its shield alone.
+
+        Why: the phase-only network with ``Z_red`` assumes that every shield
+        carries the induced current ``k I_p`` and nothing else. The galvanic
+        shield currents of a mesh with different cables -- and the earthing
+        of the stations -- shift the phase split; on a 20 kV ring with two
+        cable types the EPR moved by about 1 %. With one cable type per mesh
+        and in every radial network the two agree exactly. The phase currents
+        returned here are the coupled ones; :meth:`_add_mutual_currents` and
+        the earth-side solve then reproduce the coupled earth potentials
+        exactly, because given the phase currents the earth equations are the
+        same. The loop current of a Thevenin source is part of the solution;
+        it and the earth-side injection that carries it are kept in
+        :attr:`thevenin_currents`.
+
+        Where the coupled system is singular -- a group of buses whose only
+        path to remote earth is missing -- the split of the phase network
+        alone (:meth:`_compute_phase_currents_one_way`) is used, and the
+        earth-side solve reports the group as it always has.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency at which to solve.
+        sources_with_path : Iterable[str]
+            Sources contributing to the active fault.
+
+        Returns
+        -------
+        Dict[str, complex]
+            Signed phase current per branch (from -> to positive).
         """
-        Variant B: solve a reduced phase-only network to split source currents over parallel paths.
+        one_way = self._compute_phase_currents_one_way(freq, sources_with_path)
+        if not self._coupling_matters(freq):
+            return one_way
+        coupled = self._solve_coupled(freq, sources_with_path)
+        if coupled is None:
+            return one_way
+        phase_currents, loop_currents = coupled
+        self.thevenin_currents[freq] = loop_currents
+        self.phase_split_fixed = False
+        return phase_currents
+
+    def _coupling_matters(self, freq: float) -> bool:
+        """
+        ``False`` where the coupled phase split equals the one-way one exactly.
+
+        Without a mesh in the phase network around the fault bus -- or without
+        any phase-shield coupling in it, as at 0 Hz -- the phase currents do
+        not depend on the shields and electrodes -- unless a Thevenin source
+        sits in that network,
+        whose loop current depends on the earth potentials. There the split of
+        the phase network is returned as it is, bit for bit, and the phase
+        currents do not depend on the bus impedances
+        (:attr:`phase_split_fixed`).
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+
+        Returns
+        -------
+        bool
+            ``True`` if the coupled system has to be solved.
+        """
+        fault = self.network.faults[self.network.active_fault]
+        fault_idx = self.bus_indices[fault.bus]
+        n = self.num_buses
+        tables = self._network_tables()
+        column = tables.column[float(freq)]
+        rows = np.flatnonzero(tables.branch_in_net)
+        y_red, _, _ = self._phase_admittances(tables, column)
+        phase = y_red != 0
+        ends_a, ends_b = tables.branch_from[rows][phase], tables.branch_to[rows][phase]
+        graph = csr_matrix((np.ones(ends_a.size), (ends_a, ends_b)), shape=(n, n))
+        _, labels = connected_components(graph, directed=False)
+        in_component = labels == labels[fault_idx]
+        # A mesh matters only where a phase conductor in it couples to its
+        # shield (at 0 Hz Z_m is zero: the phase network is then on its own).
+        z_mutual = tables.mutual[rows, column][phase]
+        coupling = (
+            tables.branch_grounding[rows][phase]
+            & tables.mutual_present[rows, column][phase]
+            & (z_mutual != 0)
+            & in_component[ends_a]
+        )
+        meshed = coupling.any() and int(in_component[ends_a].sum()) > int(in_component.sum()) - 1
+        thevenin = any(
+            source.source_type == "voltage"
+            and self.bus_indices.get(source.bus) is not None
+            and self.bus_indices[source.bus] != fault_idx
+            and in_component[self.bus_indices[source.bus]]
+            for source in self.sources.values()
+        )
+        return meshed or thevenin
+
+    def coupled_solution(self, freq: float, y_bus: np.ndarray) -> Optional[np.ndarray]:
+        """
+        Solve the coupled system of ``freq`` for given grounding admittances.
+
+        Internal API: also used by :mod:`groundinsight.analysis._session`,
+        whose trials change nothing but the electrodes -- the diagonal of the
+        earth nodes. Not exported and free to change in any release.
+
+        Parameters
+        ----------
+        freq : float
+            A frequency at which :meth:`_solve_coupled` assembled a system.
+        y_bus : numpy.ndarray
+            Grounding admittance per active bus.
+
+        Returns
+        -------
+        numpy.ndarray or None
+            Earth node potentials (physical frame) followed by the phase
+            nodes; ``None`` if the system is singular or the solution not
+            finite.
+        """
+        stamps, rhs, size = self._coupled_systems[freq]
+        matrix = stamps.matrix(size, y_bus)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", MatrixRankWarning)
+                factor = splu(matrix)
+                x = factor.solve(rhs)
+                # One step of iterative refinement: the phase and earth nodes
+                # of a long feeder make the system a Laplacian with condition
+                # of order n**2, and the step brings the phase currents back to
+                # the accuracy the phase-only network had.
+                x = x + factor.solve(rhs - matrix @ x)
+        except (RuntimeError, MatrixRankWarning):
+            return None
+        if not np.all(np.isfinite(x)):
+            return None
+        return x
+
+    def _coupled_stamps(self, freq: float):
+        """
+        The coupled system of one frequency without electrodes and sources.
+
+        See :meth:`_compute_phase_currents_auto` for the model.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+
+        Returns
+        -------
+        stamps : _CoupledStamps
+            Shields and phase conductors of every branch of the solve.
+        node : numpy.ndarray
+            Phase node per bus: the fault's is its earth node (the fault
+            bond), ``-1`` outside the phase component of the fault bus.
+        in_component : numpy.ndarray
+            Buses of that component.
+        size : int
+            Number of nodes (earth nodes, then phase nodes).
+        phase : numpy.ndarray
+            Per branch: whether its phase conductor is part of the system.
+        y_pp, y_sp : numpy.ndarray
+            Per branch: phase admittance and the coupling term ``-k * y_pp``.
+        """
+        fault = self.network.faults[self.network.active_fault]
+        fault_idx = self.bus_indices[fault.bus]
+        n = self.num_buses
+        tables = self._network_tables()
+        column = tables.column[float(freq)]
+        rows = np.flatnonzero(tables.branch_in_net)
+        y_red, _, _ = self._phase_admittances(tables, column)
+        ends_a, ends_b = tables.branch_from[rows], tables.branch_to[rows]
+        z_self = tables.self_z[rows, column]
+        shield = (
+            tables.branch_grounding[rows]
+            & tables.self_present[rows, column]
+            & ~_open_mask(z_self)
+        )
+        y_shield = _reciprocal(z_self, shield)
+        z_mutual = np.where(
+            shield & tables.mutual_present[rows, column], tables.mutual[rows, column], 0.0
+        )
+
+        # The phase nodes of the component around the fault bus; the phase
+        # node of the fault bus is its earth node (the fault bond).
+        phase = y_red != 0
+        graph = csr_matrix(
+            (np.ones(int(phase.sum())), (ends_a[phase], ends_b[phase])), shape=(n, n)
+        )
+        _, labels = connected_components(graph, directed=False)
+        in_component = labels == labels[fault_idx]
+        phase &= in_component[ends_a]
+        node = np.full(n, -1, dtype=np.int64)
+        others = np.flatnonzero(in_component & (np.arange(n) != fault_idx))
+        node[others] = n + np.arange(others.size)
+        node[fault_idx] = fault_idx
+        size = n + others.size
+
+        k = np.where(phase, z_mutual * y_shield, 0.0)
+        y_pp = np.where(phase, y_red, 0.0)
+        y_sp = -k * y_pp
+        y_ss = y_shield + k * k * y_pp
+        stamps = _CoupledStamps(n)
+        stamps.pair(ends_a, ends_b, ends_a, ends_b, y_ss)
+        p_a, p_b = np.where(phase, node[ends_a], 0), np.where(phase, node[ends_b], 0)
+        stamps.pair(p_a, p_b, p_a, p_b, y_pp)
+        stamps.pair(ends_a, ends_b, p_a, p_b, y_sp)
+        stamps.pair(p_a, p_b, ends_a, ends_b, y_sp)
+        return stamps, node, in_component, size, phase, y_pp, y_sp
+
+    def source_locations(
+        self, freq: float
+    ) -> List[Tuple[str, bool, List[str], complex, Optional[complex]]]:
+        r"""
+        Where the fault current of one frequency returns to, with the factor of each place.
+
+        Internal API: used by
+        :func:`groundinsight.analysis.contributions.earth_current_contributions`;
+        not exported from ``groundinsight`` and free to change in any release.
+
+        One solve of the coupled system with one ampere at the earth node of
+        the fault bus gives every factor by reciprocity,
+        ``r_S = (x(p_S) - x(e_S)) / x(e_F)`` -- see the module docstring of
+        the analysis.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+
+        Returns
+        -------
+        list of tuple
+            Per location with a current at ``freq``, in bus order, the
+            earthing node before remote earth: bus name, whether the current
+            comes from remote earth, the names of the sources there, their
+            current after the fault scaling, and the reduction factor of the
+            location (``None`` where the system is singular or the fault bus
+            has no earthing impedance).
+
+        Raises
+        ------
+        ValueError
+            If a voltage source feeds the fault: its current is not
+            prescribed, so its share is not defined.
+        """
+        currents = self._location_currents(freq)
+        if not currents:
+            return []
+        fault_idx = self.bus_indices[self.network.faults[self.network.active_fault].bus]
+        stamps, node, in_component, size, _, _, _ = self._coupled_stamps(freq)
+        x = self._unit_fault_response(freq, stamps, size, fault_idx)
+        names_by_index = {index: name for name, index in self.bus_indices.items()}
+        locations = []
+        for (bus, remote), (names, current) in sorted(currents.items()):
+            factor: Optional[complex] = None
+            if x is not None:
+                at_phase = x[node[bus]] if in_component[bus] else x[fault_idx]
+                at_earth = 0.0 if remote else x[bus]
+                factor = complex((at_phase - at_earth) / x[fault_idx])
+            locations.append((names_by_index[bus], remote, names, complex(current), factor))
+        return locations
+
+    def _location_currents(self, freq: float) -> Dict[Tuple[int, bool], Tuple[List[str], complex]]:
+        """
+        The current of one frequency per place it is taken at.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+
+        Returns
+        -------
+        dict
+            ``(bus index, from remote earth)`` to the names of the sources
+            there and the sum of their currents after the fault scaling;
+            places without current are left out.
+
+        Raises
+        ------
+        ValueError
+            If a voltage source feeds the fault.
+        """
+        scaling = self.network.faults[self.network.active_fault].scaling_at(freq)
+        currents: Dict[Tuple[int, bool], Tuple[List[str], complex]] = {}
+        for name in self._sources_with_path_to_active_fault():
+            source = self.sources[name]
+            if source.source_type == "voltage":
+                raise ValueError(
+                    f"Source '{name}' is a voltage source: its current follows from the "
+                    "whole network, so its share of the earth current is not defined. "
+                    "The breakdown by source location needs prescribed currents."
+                )
+            bus = self.bus_indices.get(source.bus)
+            current = self._source_injection(source, freq, scaling)
+            if bus is None or not current:
+                continue
+            key = (bus, name in self.feeding.remote)
+            names, total = currents.get(key, ([], 0j))
+            currents[key] = (names + [name], total + current)
+        return currents
+
+    def _unit_fault_response(
+        self, freq: float, stamps: _CoupledStamps, size: int, fault_idx: int
+    ) -> Optional[np.ndarray]:
+        """
+        Node potentials of the coupled system for one ampere into the earth node of the fault bus.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+        stamps : _CoupledStamps
+            The system of :meth:`_coupled_stamps`.
+        size : int
+            Its number of nodes.
+        fault_idx : int
+            Row of the fault bus.
+
+        Returns
+        -------
+        numpy.ndarray or None
+            Earth node potentials followed by the phase nodes; ``None`` if
+            the system is singular, the solution not finite or the fault bus
+            has no earthing impedance.
+        """
+        tables = self._network_tables()
+        column = tables.column[float(freq)]
+        rhs = np.zeros(size, dtype=complex)
+        rhs[fault_idx] = 1.0
+        matrix = stamps.matrix(size, bus_admittances(tables.bus_z, tables.bus_present)[:, column])
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", MatrixRankWarning)
+                factor = splu(matrix)
+                x = factor.solve(rhs)
+                x = x + factor.solve(rhs - matrix @ x)
+        except (RuntimeError, MatrixRankWarning):
+            return None
+        usable = bool(np.all(np.isfinite(x))) and x[fault_idx] != 0
+        return x if usable else None
+
+    def _solve_coupled(
+        self, freq: float, sources_with_path
+    ) -> Optional[Tuple[Dict[str, complex], Dict[str, Tuple[complex, complex]]]]:
+        """
+        Assemble and solve the coupled system of one frequency.
+
+        See :meth:`_compute_phase_currents_auto` for the model. The system is
+        assembled in the physical frame (``+I_F`` into the earth node of the
+        fault bus); the phase currents it returns are signed from -> to like
+        those of the phase network.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+        sources_with_path : Iterable[str]
+            Sources contributing to the active fault.
+
+        Returns
+        -------
+        tuple of (dict, dict) or None
+            Phase current per branch, and per Thevenin source in the phase
+            network its loop current and the injection of the earth-side
+            system that carries it; ``None`` when nothing feeds the phase
+            network or the system is singular.
+        """
+        fault = self.network.faults[self.network.active_fault]
+        fault_idx = self.bus_indices[fault.bus]
+        n = self.num_buses
+        tables = self._network_tables()
+        column = tables.column[float(freq)]
+        rows = np.flatnonzero(tables.branch_in_net)
+        stamps, node, in_component, size, phase, y_pp, y_sp = self._coupled_stamps(freq)
+        ends_a, ends_b = tables.branch_from[rows], tables.branch_to[rows]
+
+        rhs = np.zeros(size, dtype=complex)
+        thevenin = self._coupled_sources(
+            freq, set(sources_with_path), stamps, rhs, node, in_component, fault_idx
+        )
+        if not rhs.any():
+            return None
+        self._coupled_systems[freq] = (stamps, rhs, size)
+        x = self.coupled_solution(freq, bus_admittances(tables.bus_z, tables.bus_present)[:, column])
+        if x is None:
+            del self._coupled_systems[freq]
+            return None
+        self.coupled_potentials[freq] = -x[:n]
+
+        phase_potential = np.zeros(n, dtype=complex)
+        phase_potential[in_component] = x[node[in_component]]
+        i_phase = y_sp * (x[ends_a] - x[ends_b]) + np.where(
+            phase, y_pp * (phase_potential[ends_a] - phase_potential[ends_b]), 0.0
+        )
+        currents = {name: 0.0 + 0.0j for name in self.network.branches}
+        for b, value in zip(rows, i_phase.tolist(), strict=True):
+            currents[tables.branch_names[b]] = value
+        # The earth-side system carries the loop closure 1/Z_src between the
+        # source bus and the fault bus (package frame u = -x). The injection
+        # that makes its effective source current the coupled loop current
+        # is I_loop + Y_src (u_S - u_F).
+        loops = {}
+        for name, (p, e, norton, y_src) in thevenin.items():
+            loop = complex(norton - y_src * (x[p] - x[e]))
+            loops[name] = (loop, loop + y_src * complex(x[fault_idx] - x[e]))
+        return currents, loops
+
+    def _coupled_sources(
+        self, freq: float, feeding: set, stamps: _CoupledStamps, rhs: np.ndarray,
+        node: np.ndarray, in_component: np.ndarray, fault_idx: int,
+    ) -> Dict[str, Tuple[int, int, complex, complex]]:
+        """
+        Stamp the sources into the coupled system of :meth:`_solve_coupled`.
+
+        A current source drives its current from its earth node into its
+        phase node; a Thevenin source is ``E/Z_src`` with ``1/Z_src`` between
+        the two. A source outside the phase component feeds no phase
+        current: its current is injected between its earth node and the
+        fault's, as in the earth-side system (``SOURCE_WITHOUT_PHASE_PATH``).
+        Every Thevenin source closes its loop, as in the earth-side matrix
+        (:meth:`thevenin_loop_admittances`), fed or not.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+        feeding : set of str
+            Sources that reach the active fault.
+        stamps : _CoupledStamps
+            The system, extended in place.
+        rhs : numpy.ndarray
+            Its right-hand side, extended in place.
+        node : numpy.ndarray
+            Phase node per bus (the fault's is its earth node; ``-1`` outside
+            the component).
+        in_component : numpy.ndarray
+            Buses of the phase component of the fault bus.
+        fault_idx : int
+            Row of the fault bus.
+
+        Returns
+        -------
+        dict
+            Per Thevenin source in the component: ``(phase node, earth node,
+            Norton current, 1/Z_src)``.
+        """
+        scaling = self.network.faults[self.network.active_fault].scaling_at(freq)
+        thevenin: Dict[str, Tuple[int, int, complex, complex]] = {}
+        for name, source in self.sources.items():
+            bus = self.bus_indices.get(source.bus)
+            if bus is None:
+                continue
+            phase_node = int(node[bus]) if in_component[bus] else fault_idx
+            y_src = self._source_admittance(source, freq) if bus != fault_idx else None
+            if y_src is not None:
+                stamps.pair(np.array([phase_node]), np.array([bus]),
+                            np.array([phase_node]), np.array([bus]), np.array([y_src]))
+            norton = self._source_injection(source, freq, scaling) if name in feeding else None
+            if norton is None:
+                continue
+            rhs[phase_node] += norton
+            rhs[bus] -= self._takes_at_bus(name) * norton
+            if y_src is not None and in_component[bus]:
+                thevenin[name] = (phase_node, int(bus), norton, y_src)
+        return thevenin
+
+    def _compute_phase_currents_one_way(
+        self, freq: float, sources_with_path
+    ) -> Dict[str, complex]:
+        """
+        The phase split of the phase-only network with ``Z_red`` (one-way coupling).
+
+        The fallback of :meth:`_compute_phase_currents_auto` where the coupled
+        system is singular, and the place where the proxy and the sources
+        without phase path are reported.
 
         The phase-side admittance of each branch is the declared phase
         impedance, or the documented proxy ``1 / Z_self`` when a grounding
@@ -2931,7 +3547,7 @@ class ElectricalNetwork:
         # That is not an early exit: every source then fails the membership test
         # below and gets told why, instead of the function returning zeros.
         for source_name in sources_with_path:
-            source = self.network.sources[source_name]
+            source = self.sources[source_name]
             src_idx = self.bus_indices.get(source.bus)
             if src_idx is None or src_idx == fault_bus_idx:
                 continue
@@ -3084,7 +3700,9 @@ class ElectricalNetwork:
         impedance values, and a proxy there is a modelling assumption the user
         needs to know about. It is emitted as a ``ModelAssumptionWarning`` with
         code ``PHASE_PROXY`` and the proxied branches of that component as
-        elements, so a program can find it in ``Result.diagnostics``.
+        elements, so a program can find it in ``Result.diagnostics``. The
+        message names the first few of them only: a ring of 1000 branches
+        would otherwise write all 1000 names to the console on every solve.
 
         The cycle test counts every branch with a non-zero phase admittance.
         The proxy does not open the phase conductor of a broken shield, so
@@ -3126,7 +3744,7 @@ class ElectricalNetwork:
         self._phase_proxy_warned = True
         broken = sorted(set(broken_shields or ()) & set(relevant))
         broken_note = (
-            f" The shield of {', '.join(broken)} is broken (self impedance "
+            f" The shield of {_shortlist(broken)} is broken (self impedance "
             f"'nan'); its phase conductor is kept in the phase network with the "
             f"length proxy, since a broken shield does not open the phase "
             f"conductor next to it."
@@ -3139,7 +3757,7 @@ class ElectricalNetwork:
             f"The phase network around fault '{fault_name}' carries at least one "
             f"cycle, so the source current genuinely divides between routes -- "
             f"and {len(relevant)} of the branches in it declare no "
-            f"'phase_impedance_formula': {', '.join(relevant)}. Their phase "
+            f"'phase_impedance_formula': {_shortlist(relevant)}. Their phase "
             f"admittance falls back to 1/Z_self for a branch with an intact "
             f"grounding conductor and to 1/length (purely real) for one without, "
             f"two quantities that are not comparable. The split between routes "
@@ -3586,7 +4204,11 @@ class ElectricalNetwork:
                 raise ValueError(f"{singular_msg} Original solver error: {e}") from e
             if not np.all(np.isfinite(u_vector)):
                 raise ValueError(singular_msg)
-            self.u_vectors[freq] = u_vector
+            # Where the coupled system was solved, its earth potentials are the
+            # solution (the nodal system with the coupled phase currents gives
+            # the same to rounding; the coupled one is what a study session
+            # re-solves, so both report the same bits).
+            self.u_vectors[freq] = self.coupled_potentials.get(freq, u_vector)
             # Keep the factorisation: ``compute_reduction_factors`` solves the
             # *same* Y with a second right-hand side (the injection without the
             # mutual Norton terms). Re-using the factor turns that second solve
@@ -3611,10 +4233,39 @@ class ElectricalNetwork:
                 {"uepr": potentials, "ia": electrode, "i_inj": injection},
             )
         )
+        self._touch_voltages(result.buses)
 
         # Store the result in the network's results dictionary
         self.network.results[fault_name] = result
         self.results = result  # Also keep a reference in self.results
+
+    def _touch_voltages(self, result_buses: List[ResultBus]) -> None:
+        """Scale the touch factors of each bus with its EPR.
+
+        ``U_vT(f) = k_touch(f) |u(f)|`` and ``U_transfer(f) = k_transfer(f)
+        |u(f)|``, with the RMS over the frequencies as for the EPR. Only
+        buses whose earthing characteristic tabulates a factor get a value;
+        every other bus keeps the defaults (``None`` and an empty mapping),
+        so a network without characteristics produces the results it did
+        before.
+
+        Parameters
+        ----------
+        result_buses : list of ResultBus
+            The bus results of this solve; changed in place.
+        """
+        buses = self.network.buses
+        for result_bus in result_buses:
+            bus = buses[result_bus.name]
+            for field, factors in (("u_touch", bus.k_touch), ("u_transfer", bus.k_transfer)):
+                if factors is None:
+                    continue
+                per_frequency = {
+                    freq: factors[freq] * abs(complex(potential))
+                    for freq, potential in result_bus.uepr_freq.items()
+                }
+                setattr(result_bus, field + "_freq", per_frequency)
+                setattr(result_bus, field, math.sqrt(sum(v * v for v in per_frequency.values())))
 
     def _stacked(self, vectors: Dict[float, np.ndarray]) -> np.ndarray:
         """Per-frequency bus vectors as one ``(n, F)`` array (zeros if absent).
@@ -3775,9 +4426,9 @@ class ElectricalNetwork:
         not a peak amplitude. Under that convention the total RMS over all
         frequency components is
 
-        .. math::
-
-            X_{\mathrm{RMS}} = \sqrt{\sum_f |X(f)|^2}
+        $$
+        X_{\mathrm{RMS}} = \sqrt{\sum_f |X(f)|^2}
+        $$
 
         which is exactly what this method computes, with the 0 Hz term
         entering as ``|X_dc|``: a DC component contributes its own
@@ -3800,33 +4451,53 @@ class ElectricalNetwork:
         return rms_value
 
     def compute_reduction_factors(self):
-        """
-        Compute the reduction factors by solving the network with and without mutual currents.
+        r"""
+        The reduction factor, the earth current and the earthing quantities of EN 50522.
 
-        This method calculates how much the presence of mutual currents affects the Earth Potential Rise (EPR).
-        The reduction factors are stored in the network's results object.
+        At the fault bus ``F``, per frequency:
 
-        Warns
-        -----
-        ModelAssumptionWarning
-            ``REDUCTION_FACTOR_UNDEFINED`` (elements: the fault and its bus)
-            for a frequency at which the EPR-based reduction factor is
-            undefined -- the no-mutual EPR of the fault bus is rounding noise,
-            or the solve without mutual coupling failed there.
+        $$
+        U_E = u_F, \qquad Z_E = Z_{dp}(F), \qquad
+        I_E = \frac{U_E}{Z_E}, \qquad r = \frac{|I_E|}{|I_F|}
+        $$
+
+        with ``Z_dp`` the driving-point impedance of the earthing network at
+        the fault bus (:meth:`_earthing_driving_points`) and ``I_F`` the
+        fault current of the sources that reach the fault.
+
+        Why this definition: the network seen from the fault bus is linear,
+        so by Norton's theorem its potential is ``U_E = Z_E * I_N`` with
+        ``I_N`` the current that flows into the fault bus's earthing when
+        that earthing is ideal (``Z -> 0``). ``I_E = I_N`` is the earth
+        current of the norm: the part of the fault current that does not
+        return through shields and conductors -- induced or galvanic -- to
+        the sources. The chain of the norm ``U_E = r * Z_E * I_F`` then holds
+        exactly, with the ``Z_E`` a measurement at the station sees, and
+        ``r`` needs no balanced state far from the fault. It does not depend
+        on the fault-bus electrode, which the short circuit takes out; for a
+        long line it tends to ``|1 - Z_m/Z_s|``, and for one cable from a
+        source earthed with ``Z_A`` it is ``(Z_s - Z_m)/(Z_s + Z_A)``.
+
+        Rejected: the sum of the electrode currents over a group of buses
+        that "feed the soil" (it needs a split of the network that is a
+        modelling choice and changes with the fault location), and the ratio
+        of the fault-bus EPR with and without coupling (it treats the
+        galvanic return of the fault current to a source inside the earthing
+        network as earth current).
+
+        ``r`` and ``I_E`` are ``None`` where ``Z_E`` is undefined
+        (``EARTHING_IMPEDANCE_UNDEFINED``). Where the fault current is zero,
+        ``I_E`` is the number ``U_E / Z_E`` -- 0 A where nothing excites the
+        network -- and only the ratio ``r`` is ``None``.
+        A fault on the bus of every source that feeds it injects nothing:
+        ``r = 0`` there, said by the info diagnostic ``FAULT_AT_FEEDING_BUS``.
 
         Notes
         -----
-        The no-mutual system uses the *same* ``Y(f)`` that
-        :meth:`solve_network` has already factorised, only with a different
-        right-hand side. The sparse LU factors kept in ``self._lu_factors``
-        are therefore reused and the second solve costs one triangular
-        back-substitution. The earlier ``numpy.linalg.solve`` refactorised
-        the matrix densely -- 2.5 s of a 6.9 s profile on a 200-bus chain
-        over 50 frequencies -- and did so with a *different* singularity
-        treatment than the first solve, so the two paths could disagree
-        about whether the same matrix was solvable. Frequencies without a
-        stored factor (``compute_reduction_factors`` called on its own)
-        factorise :attr:`Y_sparse` afresh with the same sparse LU.
+        Costs nothing beyond ``Z_E``: ``U_E`` is the solved potential, and
+        ``Z_E`` is one triangular solve on the factorisation
+        :meth:`solve_network` kept (with a voltage source, a factorisation of
+        the earthing group alone).
         """
         fault_name = self.network.active_fault
         if fault_name is None:
@@ -3834,146 +4505,9 @@ class ElectricalNetwork:
 
         fault_bus = self.network.faults[fault_name].bus
         fault_bus_idx = self.bus_indices[fault_bus]
-
-        reduction_factors = {}
-        uepr_with_mutual = {}
-        uepr_without_mutual = {}
-
         frequencies = self.network.frequencies
 
-        # Step 1: Solve network with mutual currents (already done)
-        # Voltages are stored in self.u_vectors
-
-        # Store uepr with mutual currents
-        for freq in frequencies:
-            voltage = self.u_vectors[freq][fault_bus_idx]
-            uepr_with_mutual[freq] = voltage
-        # Step 2: Create i_vectors without mutual currents
-        self._construct_vectors_no_mutual()
-        # Step 3: Solve network without mutual currents
-        self.u_vectors_no_mutual = {}
-        for freq in frequencies:
-            i_vector = self.i_vectors_no_mutual[freq]
-            lu = self._lu_factors.get(freq)
-            try:
-                # Solve for u_vector without mutual currents. The LU factors
-                # of Y(f) come from ``solve_network``; only a caller that
-                # skipped it has to pay for a fresh factorisation.
-                if lu is None:
-                    lu = splu(self.Y_sparse[freq])
-                u_vector = lu.solve(i_vector)
-                self.u_vectors_no_mutual[freq] = u_vector
-
-            except (np.linalg.LinAlgError, RuntimeError) as e:
-                # Result-relevant: the EPR-based reduction factor of this
-                # frequency is reported as None, and the reader has to know
-                # why (GUI4). The traceback stays available at DEBUG level.
-                logger.debug(
-                    "Solve without mutual currents failed at %s Hz.",
-                    freq,
-                    exc_info=True,
-                )
-                emit(
-                    ModelAssumptionWarning,
-                    f"Fault '{fault_name}': the solve without mutual coupling "
-                    f"failed at {freq:g} Hz ({type(e).__name__}: {e}), so the "
-                    f"EPR-based reduction factor (ResultReductionFactor.value) "
-                    f"is undefined there and reported as None. The solution "
-                    f"with coupling -- the EPR and every current -- is not "
-                    f"affected.",
-                    code="REDUCTION_FACTOR_UNDEFINED",
-                    elements=[("fault", fault_name), ("bus", fault_bus)],
-                    stacklevel=3,
-                )
-                continue
-
-        # Store uepr without mutual currents. A frequency whose no-mutual solve
-        # failed above is absent from ``u_vectors_no_mutual``; it is skipped here
-        # and reported as ``None`` rather than raising a bare KeyError out of the
-        # solver core.
-        for freq in frequencies:
-            if freq not in self.u_vectors_no_mutual:
-                continue
-            voltage = self.u_vectors_no_mutual[freq][fault_bus_idx]
-            uepr_without_mutual[freq] = voltage
-
-        # Z_E of EN 50522 (F4): the driving-point impedance of the earthing
-        # network at the fault bus. Computed first, because it is also the
-        # yardstick of the noise rule for the EPR-based factor below.
         z_driving_point, z_undefined = self._earthing_driving_points(fault_bus_idx)
-
-        # Step 4: Compute reduction factors
-        epr_undefined: List[Tuple[float, float, float]] = []
-        for freq in frequencies:
-            if freq not in uepr_without_mutual:
-                reduction_factors[freq] = None
-                continue
-            v_with = uepr_with_mutual[freq]
-            v_without = uepr_without_mutual[freq]
-            # Compute magnitudes
-            mag_with = abs(v_with)
-            mag_without = abs(v_without)
-
-            # The quotient means something only while its denominator stands
-            # above rounding noise (P9). A fault bus that is at zero potential
-            # in exact arithmetic -- every source on the fault bus, or a source
-            # behind a dead end that returns all its current through one
-            # shield -- comes out at ~1e-14 V, and the ratio of two such
-            # numbers would be reported as a reduction factor (0.449 =
-            # 5.1e-14 V / 1.1e-13 V for a source behind a dead end, next to
-            # 320 V at the source tower). The yardstick is the EPR the fault
-            # current would raise the fault bus to on its own,
-            # |I_F| * |Z_FF|: an exact zero sits at ~1e-16 of it, while a
-            # near-ideal fault-bus electrode -- a small but accurate EPR --
-            # stays at the order of |1 - k| of it.
-            # (The largest EPR of the solution is no yardstick: it calls the
-            # near-ideal electrode noise.)
-            i_fault = complex(self.total_source_currents.get(freq) or 0)
-            reference = 0.0
-            if i_fault != 0:
-                z_ff = z_driving_point.get(freq)
-                if z_ff is None:
-                    z_ff = self._solved_driving_point(freq, fault_bus_idx)
-                reference = abs(i_fault) * (abs(z_ff) if z_ff is not None else 0.0)
-            if mag_without > NOISE_REL * reference:
-                reduction_factor = mag_with / mag_without
-            else:
-                reduction_factor = None
-                # Said out loud only where the earthing network is excited at
-                # all. Every source on the fault bus injects nothing anywhere:
-                # that null case has no earth current and no factor by
-                # definition, as it always had, and a study that scans every
-                # bus as a fault location would otherwise repeat it per bus.
-                if i_fault != 0 and self._is_excited(freq):
-                    epr_undefined.append((freq, mag_without, reference))
-            reduction_factors[freq] = reduction_factor
-
-        # Step 5: the current-based reduction factor -- see the method docstring.
-        (
-            reduction_factors_current,
-            earth_currents,
-            earth_buses,
-            earthing_voltages,
-            earthing_impedances,
-            group_undefined,
-        ) = self._compute_current_reduction_factors()
-
-        self._report_undefined_reduction_quantities(
-            fault_name, fault_bus, epr_undefined, group_undefined, z_undefined
-        )
-
-        # The two definitions answer different questions and only coincide in
-        # the limit of ideally bonded stations. Saying so where they part
-        # company beats leaving a factor of forty to be discovered later.
-        self._warn_on_reduction_factor_divergence(
-            reduction_factors, reduction_factors_current
-        )
-
-        # The EN 50522 quantities (F4): U_E is the EPR at the fault bus -- the
-        # very number ResultBus reports there -- and Z_E the driving-point
-        # impedance of the earthing network at the fault bus. The group mean
-        # and its quotient by I_E, which carried these names before, stay
-        # available as diagnostics.
         fault_currents = {
             freq: (
                 None
@@ -3985,26 +4519,84 @@ class ElectricalNetwork:
         fault_potentials = {
             freq: complex(self.u_vectors[freq][fault_bus_idx]) for freq in frequencies
         }
+        factors: Dict[float, Optional[float]] = {}
+        earth_currents: Dict[float, Optional[complex]] = {}
+        unexcited: List[float] = []
+        for freq in frequencies:
+            i_fault = fault_currents[freq]
+            z_earthing = z_driving_point.get(freq)
+            if z_earthing is None or i_fault is None:
+                factors[freq] = None
+                earth_currents[freq] = None
+                continue
+            i_earth = fault_potentials[freq] / z_earthing
+            earth_currents[freq] = i_earth
+            if i_fault == 0:  # a current of 0 A is a value, the ratio 0/0 is none
+                factors[freq] = None
+                continue
+            factors[freq] = abs(i_earth) / abs(i_fault)
+            if not self._is_excited(freq):
+                unexcited.append(freq)
 
-        # Store the reduction factors in the result
+        self._report_undefined_reduction_quantities(fault_name, fault_bus, z_undefined)
+        if unexcited:
+            note(
+                ModelAssumptionWarning,
+                f"Fault '{fault_name}' sits on the bus of every source that "
+                f"feeds it at {render_frequencies(unexcited)}: the fault current "
+                f"closes through that station back to the source, nothing is "
+                f"injected into the earthing network, and U_E, the earth current "
+                f"I_E and the reduction factor r are 0 there; Z_E is still the "
+                f"driving-point impedance of the fault bus.",
+                code="FAULT_AT_FEEDING_BUS",
+                elements=[("fault", fault_name), ("bus", fault_bus)],
+            )
+
+        self._note_factor_above_one(fault_name, factors)
+
         result = self.network.results[fault_name]
-        result_reduction_factor = ResultReductionFactor(
+        result.reduction_factor = ResultReductionFactor(
             fault_bus=fault_bus,
-            value=reduction_factors,
-            value_current=reduction_factors_current,
+            value=factors,
             i_fault=fault_currents,
             i_earth=earth_currents,
-            earth_buses=earth_buses,
             u_earthing=fault_potentials,
             z_earthing=z_driving_point,
-            u_earthing_group=earthing_voltages,
-            z_earthing_group=earthing_impedances,
         )
-        result.reduction_factor = result_reduction_factor
-
-        # Update the result in the network's results dictionary
         self.network.results[fault_name] = result
-        self.results = result  # Update self.results
+        self.results = result
+
+    def _note_factor_above_one(self, fault_name: str, factors: Dict[float, Optional[float]]) -> None:
+        """
+        Say where to look when the earth current exceeds the fault current.
+
+        With neutral-point elements a fault is fed from many buses. Where
+        their currents cancel in the fault current -- a coil against the
+        charging currents -- but return to different buses, ``r`` exceeds 1:
+        the fault current is then not the current that loads the earthing
+        network. The note points at the table that shows which is.
+
+        Parameters
+        ----------
+        fault_name : str
+            The active fault.
+        factors : dict of float to float or None
+            The reduction factor per frequency.
+        """
+        if not self.feeding.active:
+            return
+        above = [freq for freq, value in factors.items() if value is not None and value > 1.0]
+        if above:
+            note(
+                ModelAssumptionWarning,
+                f"The earth current of fault '{fault_name}' exceeds its fault current at "
+                f"{render_frequencies(above)} (r > 1): the currents that feed the fault cancel "
+                f"in the fault current but return to different buses of the earthing "
+                f"network. gi.earth_current_contributions(network, '{fault_name}') lists the "
+                f"current and the reduction factor of every feeding bus.",
+                code="EARTH_CURRENT_EXCEEDS_FAULT_CURRENT",
+                elements=[("fault", fault_name)],
+            )
 
     def _is_excited(self, freq: float) -> bool:
         """
@@ -4127,21 +4719,19 @@ class ElectricalNetwork:
         self,
         fault_name: str,
         fault_bus: str,
-        epr_undefined: List[Tuple[float, float, float]],
-        group_undefined: List[Tuple[float, float, float]],
-        z_undefined: Optional[Dict[float, List[str]]] = None,
+        z_undefined: Dict[float, List[str]],
     ) -> None:
         """
-        Say once per run where a reduction quantity was reported as ``None``.
+        Say once per run where ``Z_E`` -- and with it ``r`` and ``I_E`` -- is ``None``.
 
-        The first two conditions are a vanishing reference (P9): the quotient
-        or the group would otherwise be built from rounding noise. The third is a fault bus whose group in the earthing network --
-        the buses connected to it through shields -- holds no electrode, so it
-        reaches remote earth only through the loop closure of a voltage source
-        and the earthing network alone presents an infinite impedance there
-        (F4); decided by structure, see :meth:`_earthing_driving_points`.
-        Collected over all frequencies so that a sweep over fifty harmonics
-        produces one message per condition, not fifty.
+        Either the fault bus's group in the earthing network -- the buses
+        connected to it through shields -- holds no electrode, so it reaches
+        remote earth only through the loop closure of a voltage source and the
+        earthing network alone presents an infinite impedance there (decided
+        by structure, see :meth:`_earthing_driving_points`), or the group's
+        matrix is numerically singular. Collected over all frequencies so
+        that a sweep over fifty harmonics produces one message per condition,
+        not fifty.
 
         Parameters
         ----------
@@ -4149,19 +4739,14 @@ class ElectricalNetwork:
             The active fault.
         fault_bus : str
             Its bus.
-        epr_undefined : list of tuple of float
-            ``(frequency, |u_F,0|, |I_F| * |Z_FF|)`` where the EPR-based factor
-            is undefined.
-        group_undefined : list of tuple of float
-            ``(frequency, max|I_a|, |I_F|)`` where no earth-return group exists.
-        z_undefined : dict of float to list of str, optional
+        z_undefined : dict of float to list of str
             Frequencies at which ``Z_E`` is undefined, with the buses of the
             electrode-less group around the fault bus (an empty list where the
             group holds an electrode but its matrix is numerically singular).
         """
         elements = [("fault", fault_name), ("bus", fault_bus)]
-        floating = {f: buses for f, buses in (z_undefined or {}).items() if buses}
-        singular = sorted(f for f, buses in (z_undefined or {}).items() if not buses)
+        floating = {f: buses for f, buses in z_undefined.items() if buses}
+        singular = sorted(f for f, buses in z_undefined.items() if not buses)
         if floating:
             group: List[str] = []
             for buses in floating.values():
@@ -4180,7 +4765,8 @@ class ElectricalNetwork:
                 f"voltage source. The earthing network alone presents an "
                 f"infinite impedance there, so the earthing impedance Z_E (the "
                 f"driving-point impedance of the earthing network at the fault "
-                f"bus) is reported as None.",
+                f"bus), the earth current and the reduction factor are reported "
+                f"as None.",
                 code="EARTHING_IMPEDANCE_UNDEFINED",
                 elements=elements + [("bus", b) for b in others],
                 stacklevel=4,
@@ -4191,387 +4777,11 @@ class ElectricalNetwork:
                 f"Fault '{fault_name}': at {render_frequencies(singular)} the "
                 f"earthing network around the fault bus '{fault_bus}' is "
                 f"numerically singular although it holds an electrode, so the "
-                f"earthing impedance Z_E is reported as None.",
+                f"earthing impedance Z_E, the earth current and the reduction "
+                f"factor are reported as None.",
                 code="EARTHING_IMPEDANCE_UNDEFINED",
                 elements=elements,
                 stacklevel=4,
-            )
-        if epr_undefined:
-            emit(
-                ModelAssumptionWarning,
-                f"Fault '{fault_name}': the EPR-based reduction factor "
-                f"(ResultReductionFactor.value) is undefined at "
-                f"{_render_points(epr_undefined, 'V')} -- the EPR of the fault "
-                f"bus '{fault_bus}' in the solution without coupling is at "
-                f"rounding-noise level against the EPR the fault current would "
-                f"raise it to on its own, |I_F| * |Z_FF| (ratio below "
-                f"{NOISE_REL:g}). The fault current returns to its source "
-                f"without raising the fault bus at all, e.g. because the source "
-                f"sits behind a dead end without electrode or on the fault bus "
-                f"itself, so |u_F| / |u_F without coupling| would be a ratio of "
-                f"two rounding errors. Reported as None.",
-                code="REDUCTION_FACTOR_UNDEFINED",
-                elements=elements,
-                stacklevel=4,
-            )
-        if group_undefined:
-            emit(
-                ModelAssumptionWarning,
-                f"Fault '{fault_name}': no earth-return group exists at "
-                f"{_render_points(group_undefined, 'A')} -- no electrode carries "
-                f"more than {NOISE_REL:g} of the fault current, so the fault "
-                f"current returns entirely through shields and conductors and "
-                f"the earth-return current I_E is zero to within rounding (for "
-                f"example a fault at the far end of a cable whose end has no "
-                f"electrode). The remaining electrode currents are rounding noise "
-                f"at arbitrary angles; I_E, the current-based reduction factor "
-                f"and the earth group are reported as None instead of being "
-                f"built from them.",
-                code="EARTH_GROUP_UNDEFINED",
-                elements=elements,
-                stacklevel=4,
-            )
-
-    def _compute_current_reduction_factors(
-        self,
-    ) -> Tuple[
-        Dict[float, Optional[float]],
-        Dict[float, Optional[complex]],
-        Dict[float, List[str]],
-        Dict[float, Optional[complex]],
-        Dict[float, Optional[complex]],
-        List[Tuple[float, float, float]],
-    ]:
-        r"""
-        Reduction factor on a current basis: earth-return current over fault current.
-
-        The reduction factor describes the effect of the inductive coupling
-        between the phase conductor and the earth conductor, and as a measured
-        quantity it is
-
-        .. math::
-
-            r = \frac{|\underline{I}_E|}{|\underline{I}_F|}
-
-        with ``I_E`` the **sum of the electrode currents of every bus that feeds
-        the soil** -- not the electrode current at the faulted station. Where the
-        stations are bonded through continuous cable shields the current spreads
-        along them and leaks into the soil at every one of them, which is exactly
-        what makes the quantity worth reporting. Measured on a six-station
-        feeder, taking only the faulted station understates ``r`` by a factor of
-        1.8 to 4.7 depending on where the fault sits.
-
-        Summing over *all* buses would give zero identically -- whatever enters
-        the soil leaves it again -- so the buses are split into the group that
-        feeds the soil and the group that takes the current back out. The split
-        is made in the complex plane and is threshold-free; see
-        :mod:`groundinsight.utils.earth_current` for why looking for a
-        zero crossing of the potential does not work.
-
-        ``ResultReductionFactor.value``, the EPR-based factor, is left untouched
-        alongside it: that one keeps the closed form ``r = |1 - Z_m/Z_s|`` for a
-        single shielded line.
-
-        Rounding noise: electrode currents at
-        or below ``1e-9`` of the largest one join no group; the group is
-        oriented by the fault bus, or -- when the fault bus has no electrode --
-        by the fault-bus potential; and when no electrode carries more than
-        ``1e-9`` of the fault current there is no group at all. See
-        :mod:`groundinsight.utils.earth_current`.
-
-        Returns
-        -------
-        tuple
-            ``(r, I_E, feeding buses, U_E of the group, Z_E of the group,
-            undefined points)``, the first five per frequency. ``None`` (or an
-            empty list) where the frequency carries no fault current or no
-            earth-return group exists; the last element lists those
-            frequencies of the second kind as ``(frequency, max|I_a|, |I_F|)``.
-
-        Warns
-        -----
-        ModelAssumptionWarning
-            ``EARTH_GROUP_SPREAD`` (elements: the fault and its bus), once per
-            run, when at some frequency the electrode currents are spread in
-            angle (separation below 0.9 -- see
-            :func:`~groundinsight.utils.earth_current.split_earth_currents`):
-            ``I_E`` and ``value_current`` then describe the dominant direction
-            of the earth current only.
-
-        Notes
-        -----
-        A fault on the bus of every source that feeds it leaves the earthing
-        network unexcited: the EPR and the earth-return current are zero and
-        both reduction factors are ``None``. That is recorded on the result
-        as the info diagnostic ``FAULT_AT_FEEDING_BUS`` (elements: the fault
-        and its bus) through :func:`~groundinsight.diagnostics.note`, not
-        raised as a warning.
-        """
-        factors: Dict[float, Optional[float]] = {}
-        earth_currents: Dict[float, Optional[complex]] = {}
-        feeding: Dict[float, List[str]] = {}
-        earthing_voltages: Dict[float, Optional[complex]] = {}
-        earthing_impedances: Dict[float, Optional[complex]] = {}
-        vanished: List[Tuple[float, float, float]] = []
-        spread: List[str] = []
-        fault_name = self.network.active_fault
-        fault_bus = self.network.faults[fault_name].bus
-        tables = self._network_tables()
-        names = sorted(self.bus_indices, key=self.bus_indices.__getitem__)
-
-        for freq in self.network.frequencies:
-            factors[freq] = None
-            earth_currents[freq] = None
-            feeding[freq] = []
-            earthing_voltages[freq] = None
-            earthing_impedances[freq] = None
-
-            u_vector = self.u_vectors.get(freq)
-            if u_vector is None:
-                continue
-
-            # The fault current is the sum of the source injections that reach
-            # this fault, ``Sum(scaling * I_src)``, and it is recorded as such
-            # by ``_construct_vectors``. Reading it off the injection vector at
-            # the fault bus instead gives the *net* nodal injection there, and
-            # those two differ as soon as a source sits on the fault bus:
-            # the entry is then ``I_src,F - Sum(I_src)``. With S1 = 100 A at a
-            # remote bus and S2 = 50 A on the fault bus, the net entry is
-            # -100 A instead of 150 A and the current-based reduction factor
-            # would come out 100x too small.
-            total = self.total_source_currents.get(freq)
-            if total is None:
-                continue
-            i_fault = complex(total)
-            if i_fault == 0:
-                continue
-
-            # The electrode currents exactly as ResultBus.ia reports them --
-            # computed once in solve_network, for every bus with an electrode
-            # (a stored, not open impedance) -- so that I_E is the sum of the
-            # reported currents of its group. Recomputing them here bus by bus
-            # with Python's complex division would differ from the array
-            # division in the last bit.
-            column = tables.column[float(freq)]
-            currents, usable = self._electrode_arrays()
-            rows = np.flatnonzero(usable[:, column])
-            electrode_currents: Dict[str, complex] = dict(
-                zip(
-                    [names[row] for row in rows.tolist()],
-                    currents[rows, column].tolist(),
-                    strict=True,
-                )
-            )
-
-            # No group exists when every electrode current is rounding noise
-            # against the fault current: the current returns through the
-            # shields and I_E is zero to within rounding (P9).
-            if earth_current_vanishes(electrode_currents, i_fault):
-                largest = max(
-                    (abs(v) for v in electrode_currents.values()), default=0.0
-                )
-                vanished.append((freq, largest, abs(i_fault)))
-                continue
-
-            # Anchor for a fault bus without (non-noise) electrode current:
-            # the group in phase with the fault-bus potential feeds the soil.
-            # A fault-bus potential that is itself noise orients nothing.
-            u_fault = complex(u_vector[self.bus_indices[fault_bus]])
-            u_scale = float(np.abs(u_vector).max())
-            anchor = u_fault if abs(u_fault) > NOISE_REL * u_scale else None
-            split = split_earth_currents(
-                electrode_currents,
-                reference_bus=fault_bus,
-                anchor=anchor,
-            )
-            if split is None:
-                continue
-
-            factors[freq] = abs(split.i_earth) / abs(i_fault)
-            earth_currents[freq] = split.i_earth
-            feeding[freq] = split.feeding_buses
-
-            # Diagnostics of the group (u_earthing_group / z_earthing_group):
-            # its current-weighted mean potential and that mean over I_E. The
-            # EN 50522 quantities U_E / Z_E are the fault-bus EPR and the
-            # driving-point impedance (see compute_reduction_factors). The chain
-            # mean = I_F * (mean / I_E) * |I_E| / |I_F| closes on these by
-            # construction, which is why it checks nothing.
-            potentials = {
-                name: complex(u_vector[idx])
-                for name, idx in self.bus_indices.items()
-            }
-            u_e, equipotential = earthing_voltage(
-                potentials, electrode_currents, split.feeding_buses
-            )
-            earthing_voltages[freq] = u_e
-            if split.i_earth != 0:
-                earthing_impedances[freq] = u_e / split.i_earth
-            if equipotential < 0.9 and split.feeding_buses:
-                logger.info(
-                    "The stations counted as one earth group at %s Hz are "
-                    "not at one potential (coherence %.3f), so the group mean "
-                    "u_earthing_group = %.4g V averages genuinely different "
-                    "voltages and z_earthing_group follows it. U_E of EN 50522 "
-                    "is the EPR at the fault bus (u_earthing). Group: "
-                    "%s.",
-                    freq,
-                    equipotential,
-                    abs(u_e),
-                    ", ".join(split.feeding_buses),
-                )
-            if split.separation < 0.9:
-                spread.append(
-                    f"{freq:g} Hz: separation {split.separation:.3f}, "
-                    f"I_E = {abs(split.i_earth):.4g} A, r_I = {factors[freq]:.4f}, "
-                    f"feeding {', '.join(split.feeding_buses)}"
-                )
-        if spread:
-            emit(
-                ModelAssumptionWarning,
-                f"Fault '{fault_name}': the electrode currents are spread in "
-                f"angle, so splitting them into one group that feeds the soil "
-                f"and one that returns it is less sharp than usual. The "
-                f"earth-return current I_E and the current-based reduction "
-                f"factor built from it (value_current) describe the dominant "
-                f"direction only -- {'; '.join(spread)}.",
-                code="EARTH_GROUP_SPREAD",
-                elements=[("fault", fault_name), ("bus", fault_bus)],
-                stacklevel=3,
-            )
-        undefined = self._report_vanished_earth_current(
-            vanished, fault_name, fault_bus
-        )
-        return (
-            factors,
-            earth_currents,
-            feeding,
-            earthing_voltages,
-            earthing_impedances,
-            undefined,
-        )
-
-    def _report_vanished_earth_current(
-        self,
-        vanished: List[Tuple[float, float, float]],
-        fault_name: str,
-        fault_bus: str,
-    ) -> List[Tuple[float, float, float]]:
-        """
-        Sort the frequencies without an earth current into their two causes.
-
-        An electrode current that is rounding noise against the fault current
-        means one of two things. Either the earthing network is excited and
-        the current genuinely returns through the screens -- then the
-        reduction factor is undefined and the caller warns
-        (``REDUCTION_FACTOR_UNDEFINED``). Or nothing is injected at all,
-        because the fault sits on the bus of every source that feeds it: the
-        fault current closes through that station's own earthing back to the
-        source. That second case explains empty ratios without casting doubt
-        on the result, so it is recorded as the info diagnostic
-        ``FAULT_AT_FEEDING_BUS`` and not raised as a warning -- studies place
-        trial faults on every bus, the source bus included.
-
-        Parameters
-        ----------
-        vanished : list of tuple of float
-            ``(frequency, largest electrode current, |I_F|)`` of every
-            frequency whose electrode currents are all noise.
-        fault_name : str
-            The active fault.
-        fault_bus : str
-            Its bus.
-
-        Returns
-        -------
-        list of tuple of float
-            The entries of ``vanished`` at which the earthing network is
-            excited, for the caller's warning.
-        """
-        undefined = [entry for entry in vanished if self._is_excited(entry[0])]
-        unexcited = [entry[0] for entry in vanished if not self._is_excited(entry[0])]
-        if unexcited:
-            note(
-                ModelAssumptionWarning,
-                f"Fault '{fault_name}' sits on the bus of every source that "
-                f"feeds it at {', '.join(f'{freq:g}' for freq in unexcited)} Hz: "
-                f"the fault current closes through that station's own earthing "
-                f"back to the source, nothing is injected into the earthing "
-                f"network, and the EPR and the earth-return current are zero "
-                f"there. Both reduction factors (value, value_current) are "
-                f"undefined for such a fault and reported as None; U_E is 0 V "
-                f"and Z_E is still the driving-point impedance of the fault "
-                f"bus.",
-                code="FAULT_AT_FEEDING_BUS",
-                elements=[("fault", fault_name), ("bus", fault_bus)],
-            )
-        return undefined
-
-    def _warn_on_reduction_factor_divergence(
-        self,
-        coupling: Dict[float, Optional[float]],
-        current: Dict[float, Optional[float]],
-    ) -> None:
-        r"""
-        Point out where the two reduction factors part company, and why.
-
-        They are not two computations of one number. For a route with shield
-        impedance ``Z_s``, mutual impedance ``Z_m`` and station electrodes
-        summing to ``Z_E`` along the earth-return path,
-
-        .. math::
-
-            r_\text{coupling} = \frac{Z_s - Z_m}{Z_s}
-            \qquad
-            r_I = \frac{Z_s - Z_m}{Z_s + Z_E}
-
-        so their ratio is the current divider ``Z_s / (Z_s + Z_E)`` and nothing
-        else. ``value`` is the **ideally bonded** limit -- the tabulated property
-        of the cable, ``1 - Z_m/Z_s``, independent of the station earths by
-        construction. ``value_current`` is what the earthing system of *this*
-        network actually passes into the soil. Verified against the closed form
-        to machine precision over five decades of electrode impedance: they
-        converge exactly as ``Z_E -> 0`` and differ by a factor of 45 at 10 Ohm
-        electrodes against a 0.45 Ohm shield.
-
-        A large gap is therefore a statement about the network, not a defect:
-        the stations are not bonded well enough for the cable's tabulated
-        reduction factor to describe what the soil sees.
-
-        Parameters
-        ----------
-        coupling : Dict[float, Optional[float]]
-            ``ResultReductionFactor.value`` per frequency.
-        current : Dict[float, Optional[float]]
-            ``ResultReductionFactor.value_current`` per frequency.
-        """
-        for freq in self.network.frequencies:
-            r_c = coupling.get(freq)
-            r_i = current.get(freq)
-            if r_c in (None, 0) or r_i is None:
-                continue
-            divider = r_i / r_c
-            if divider >= 0.5:
-                continue
-            # INFO, not WARNING: a wide gap is a property of the network, not a
-            # defect, and it is the normal case for stations with ordinary
-            # electrodes. Raising it to a warning on every such network is how
-            # a log gets trained out of being read.
-            logger.info(
-                "At %s Hz the coupling-based reduction factor is %.4f while the "
-                "current-based one is %.4f -- a current divider of %.3f between "
-                "the shield path and the earth path. The two are the same "
-                "quantity only when the station electrodes vanish against the "
-                "shield impedance: r_coupling = (Z_s-Z_m)/Z_s is the ideally "
-                "bonded limit and the tabulated cable property, r_current = "
-                "(Z_s-Z_m)/(Z_s+Z_E) is what this earthing system passes into "
-                "the soil. A divider this small says the stations are not bonded "
-                "well enough for the cable value to describe the soil current; "
-                "it is a property of the network, not a numerical artefact.",
-                freq,
-                r_c,
-                r_i,
-                divider,
             )
 
     def compute_grounding_impedance(self):
@@ -4591,15 +4801,10 @@ class ElectricalNetwork:
         measurement at the station sees, the stations bonded to it through
         cable shields included -- and it is computed alongside the reduction
         factors as ``ResultReductionFactor.z_earthing``, which this method
-        copies. With ``U_E`` the EPR at the fault bus and
-        ``r = |1 - Z_m/Z_s|`` the norm's chain ``U_E = r * 3*I_0 * Z_E`` then
-        holds where the norm's assumptions hold (a fault far from the infeed
-        on a long bonded run), as a physical statement rather than by
-        construction.
-
-        The quotient ``U_E / I_E`` over the earth group is not used for
-        ``Z_E`` (it is kept as ``z_earthing_group``): on a long homogeneous
-        chain it comes out 44.5 % below the driving-point impedance.
+        copies. With ``U_E`` the EPR at the fault bus the norm's chain
+        ``U_E = r * I_F * Z_E`` holds exactly, because ``r`` is defined through
+        it (:meth:`compute_reduction_factors`); the check of ``r`` is the
+        short circuit of the fault bus, not this identity.
         ``docs/explanation/reduction-factors.md`` and
         ``docs/api/electrical_network.md`` state the same definition.
 

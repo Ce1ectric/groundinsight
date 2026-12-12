@@ -237,7 +237,7 @@ worst.
 
 ## Networks as tables
 
-`gi.network_from_tables(...)` builds a network from ten tables — Polars
+`gi.network_from_tables(...)` builds a network from twelve tables — Polars
 frames, CSV files or a directory of `<table>.csv` files — and
 `Network.to_tables()` exports one in exactly that form. The schema is pinned
 in `groundinsight.io.TABLE_SCHEMAS` (column order and dtype); required
@@ -246,14 +246,16 @@ the model default (`None` where the field accepts it).
 
 - `network`: **`name`**, `description`, `active_fault` — one row.
 - `frequencies`: **`frequency_Hz`** — one row per frequency, in solve order.
-- `bus_types`: **`name`**, `description`, **`system_type`**, **`voltage_level`**, **`impedance_formula`**, `R_formula`, `L_formula`, `C_formula`, `earthing_conductor_material`, `earthing_conductor_cross_section_mm2`, `earthing_conductor_theta_initial_C`, `earthing_conductor_theta_final_C`, `earthing_conductor_current_split`, `electrode_material`, `electrode_cross_section_mm2`, `electrode_theta_initial_C`, `electrode_theta_final_C`, `electrode_current_split`
-- `branch_types`: **`name`**, `description`, **`grounding_conductor`**, **`self_impedance_formula`**, **`mutual_impedance_formula`**, `phase_impedance_formula`, `R_self_formula`, `L_self_formula`, `C_self_formula`, `R_mutual_formula`, `M_mutual_formula`, `conductor_material`, `cross_section_mm2`, `theta_initial_C`, `theta_final_C`
-- `buses`: **`name`**, **`type`** (a `bus_types` name), `specific_earth_resistance` (Ω·m), `active`, `description`
+- `bus_types`: **`name`**, `description`, **`system_type`**, **`voltage_level`**, **`impedance_formula`**, `R_formula`, `L_formula`, `C_formula`, `earthing_conductor_material`, `earthing_conductor_cross_section_mm2`, `earthing_conductor_theta_initial_C`, `earthing_conductor_theta_final_C`, `earthing_conductor_current_split`, `electrode_material`, `electrode_cross_section_mm2`, `electrode_theta_initial_C`, `electrode_theta_final_C`, `electrode_current_split`, `characteristic` (an `EarthingCharacteristic` as JSON text)
+- `branch_types`: **`name`**, `description`, **`grounding_conductor`**, **`self_impedance_formula`**, **`mutual_impedance_formula`**, `phase_impedance_formula`, `R_self_formula`, `L_self_formula`, `C_self_formula`, `R_mutual_formula`, `M_mutual_formula`, `conductor_material`, `cross_section_mm2`, `theta_initial_C`, `theta_final_C`, `c_shield_nf_per_km`, `c_earth_nf_per_km`, `voltage_level`
+- `buses`: **`name`**, **`type`** (a `bus_types` name), `specific_earth_resistance` (Ω·m), `active`, `description`, `characteristic` (as for `bus_types`; overrides the type's)
 - `branches`: **`name`**, **`type`** (a `branch_types` name), **`from_bus`**, **`to_bus`**, **`length`** (km), `specific_earth_resistance`, `parallel_coefficient`, `active`, `description`
-- `sources`: **`name`**, **`bus`**, `source_type` (`current` or `voltage`), `i_k_a`, `r_to_x`, `kappa`, `description`
+- `sources`: **`name`**, **`bus`**, `source_type` (`current` or `voltage`), `i_k_a`, `r_to_x`, `kappa`, `voltage_level`, `description`
 - `source_values`: **`source`**, **`quantity`**, **`frequency_Hz`**, **`real`**, `imag` — long format, one row per source, quantity and frequency; `quantity` is `current` for a current source and `voltage` / `impedance` for a Thevenin source; the values are RMS phasors in A, V or Ω.
-- `faults`: **`name`**, **`bus`**, `t_k_s`, `n_factor`, `description`
+- `faults`: **`name`**, **`bus`**, `t_k_s`, `n_factor`, `voltage_level`, `description`
 - `fault_scalings`: **`fault`**, **`frequency_Hz`**, **`scaling`** — long format; a fault without rows scales every frequency with 1.0.
+- `neutrals`: **`name`**, **`kind`**, **`bus`**, **`voltage_level`**, `nominal_frequency`, `coil_current`, `active_residual_current`, `current_real`, `current_imag`, `remaining_capacitive_current`, `active`, `description` — the neutral-point elements; `kind` is `isolated`, `resonant` or `low_impedance`, the columns of the other kinds stay empty.
+- `neutral_harmonics`: **`neutral`**, **`frequency_Hz`**, **`real`**, `imag` — long format; the `harmonic_currents` of the elements in A.
 
 Only `frequencies`, `bus_types` and `buses` are required. The tables hold
 *input* only: the impedance dictionaries are evaluated from the type
@@ -269,9 +271,7 @@ import groundinsight as gi
 from pathlib import Path
 
 folder = Path("ring_tables")
-folder.mkdir(exist_ok=True)
-for name, frame in net.to_tables().items():
-    frame.write_csv(folder / f"{name}.csv")       # one CSV per table, UTF-8
+gi.io.write_tables(net, folder)                     # one CSV per table, UTF-8
 
 same = gi.network_from_tables(folder)               # or a dict of frames / paths
 ```
@@ -286,7 +286,16 @@ faults that do not exist, and every model validation error. Problems of a
 well-formed network — a source that reaches no fault, partial scalings — are
 what [`gi.check_network`](service.md#pre-flight-check) reports afterwards.
 
-**Excel.** Polars reads `.xlsx` through the optional engine `fastexcel`,
+**Excel.** `gi.io.write_tables(net, folder, csv_format="excel")` writes the
+files an Excel with German settings opens with a double click: semicolons,
+decimal commas, UTF-8 with a byte-order mark. `gi.network_from_tables` reads a
+folder in either form, also as Excel saves it again (`WAHR`/`FALSCH`, the
+Windows code page, blank rows at the end), and tells the forms apart by the
+header. In a file with decimal commas a number with a point is reported, not
+guessed: `1.234` is 1234 to a German spreadsheet. Excel may still turn *text*
+that looks like a date into one, such as a bus named `1.2`.
+
+Polars reads `.xlsx` through the optional engine `fastexcel`,
 which groundinsight does not depend on. With it installed,
 `pl.read_excel("network.xlsx", sheet_id=0)` returns a dict of sheet name to
 frame — one sheet per table — which `gi.network_from_tables` takes as it
@@ -308,17 +317,26 @@ setups based on existing distribution-network models.
 ## Project files (JSON)
 
 `gi.save_network_to_json(network, path)` writes one network to a *project
-file*, and `gi.load_network_from_json(path)` reads it back. The file is the
-network's own `model_dump_json(indent=4)` with two header keys in front:
+file*, and `gi.load_network_from_json(path)` reads it back.
+`gi.save_project(path, network, diagram, views)` and `gi.load_project(path)`
+do the same with the network's diagram and the evaluation tabs of a front
+end (a `gi.Project`); `gi.project_to_json` and `gi.project_from_json` give
+and read the same text without a file, for a store that keeps projects as
+text. The file holds two header keys and four sections:
 
 ```json
 {
-    "schema_version": 1,
-    "groundinsight_version": "2026.11.0",
-    "name": "Umspannwerk Süd",
-    "description": null,
-    "frequencies": [50.0, 250.0],
-    ...
+    "schema_version": 2,
+    "groundinsight_version": "2026.12.0",
+    "network": {
+        "name": "Umspannwerk Süd",
+        "description": null,
+        "frequencies": [50.0, 250.0],
+        ...
+    },
+    "diagram": null,
+    "views": [],
+    "types": {"bus_types": [], "branch_types": []}
 }
 ```
 
@@ -330,7 +348,7 @@ network's own `model_dump_json(indent=4)` with two header keys in front:
   a non-UTF-8 system; it is read with the platform's preferred encoding, as
   0.6.0 did, and an `InputWarning` with the code
   `PROJECT_FILE_LEGACY_ENCODING` says so. Saving it again writes UTF-8.
-- **Atomic.** The network is serialised completely, written to a temporary
+- **Atomic.** The project is serialised completely, written to a temporary
   file in the target directory, flushed and `fsync`-ed, and only then moved
   over the target with `os.replace`. A failure at any point leaves an
   existing project file byte-identical. The replaced file keeps its
@@ -342,21 +360,33 @@ network's own `model_dump_json(indent=4)` with two header keys in front:
 | `schema_version` | Written by | Content |
 |---|---|---|
 | *(absent)* | 0.6.0 and earlier | the model dump only — read unchanged |
-| `1` | the first release after 0.6.0 and later | the two header keys plus the model dump |
+| `1` | 2026.11.x | the two header keys next to the fields of the model dump |
+| `2` | later releases | the two header keys and the sections `network` (the model dump), `diagram`, `views` and `types` (catalogue types no element uses; optional when reading) |
 
 A file with a newer `schema_version` than the running release supports is
 refused with a `ValueError` that names both versions, instead of being read
 with whatever the newer release added silently dropped. The version is
 incremented whenever a release writes something an earlier release would
-ignore or misread.
+ignore or misread. Version 2 added the earthing characteristics, which change
+the bus impedances; its envelope makes a reader that knows no schema version
+(`gi.Network.model_validate_json`, 0.6.0) fail on the missing network fields
+instead of computing without them. Read project files with
+`load_network_from_json` or `load_project`, which accept every version.
 
-The header keys sit next to the model fields rather than in an envelope on
-purpose: `Network` ignores unknown keys, so
-`gi.Network.model_validate_json(text)` still reads a project file — and a
-0.6.0 installation still opens a file written by a newer release of the same
-schema. `load_network_from_json` removes the two keys before validation and
-therefore does not depend on that. The names `schema_version` and
-`groundinsight_version` are reserved; `Network` never gets fields of that
-name.
+The diagram (`gi.Diagram` with `gi.DiagramNode`, `gi.DiagramEdge` and
+`gi.DiagramMarker`) refers to buses, branches, faults and sources by name;
+`Diagram.renamed` and `Diagram.without` follow a rename or a removal,
+`Diagram.check(network)` reports entries without element and elements
+without entry, and `Diagram.with_layout(network)` lays a network out
+automatically -- all of it, or only what has no entry yet
+(`only_unplaced=True`).
+
+::: groundinsight.diagram
+    options:
+      members:
+        - Diagram
+        - DiagramNode
+        - DiagramEdge
+        - DiagramMarker
 
 ::: groundinsight.io.project_file

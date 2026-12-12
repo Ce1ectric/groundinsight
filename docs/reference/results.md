@@ -39,15 +39,12 @@ frames of an outage study: there `frequency_Hz` is text — `"50.0"`, or
 Filter with `pl.col("is_rms")` in the frames of a solve and with
 `pl.col("frequency_Hz") == "RMS"` in a comparison frame.
 
-**Two reduction factors.** `reduction_factor` (in `res_fault`: `r_epr`) is
-the EPR ratio with and without the inductive coupling — a property of the
-line, blind to the electrodes, and **not** the reduction factor of EN 50522.
-`reduction_factor_current` (in `res_fault`: `r_current`) is |I_E| / |I_F|,
-the reduction factor *r* of EN 50522. They coincide only for ideally bonded
-stations; see [Which reduction factor is which](conventions.md#which-reduction-factor-is-which).
+**The reduction factor.** `reduction_factor` (in `res_fault`: `r`) is
+|I_E| / |I_F| with I_E = U_E / Z_E, the reduction factor *r* of EN 50522; see
+[The reduction factor](conventions.md#the-reduction-factor).
 
 **Missing values.** A quantity the result marks as undefined is `null`, never
-a number: the current-based factor at a frequency without fault current, the
+a number: the reduction factor at a frequency without fault current, the
 earthing impedance of a fault bus without an electrode in its earthing group
 (diagnostic `EARTHING_IMPEDANCE_UNDEFINED`, see
 [Warnings and diagnostics](warnings.md)). The schemas are pinned, so an empty
@@ -104,7 +101,7 @@ One row per branch and frequency plus one RMS row per branch.
 ### `Network.res_all_impedances()`
 
 One row per stored fault and frequency, no RMS row: the earthing impedance and
-**both** reduction factors at the fault location.
+the reduction factor at the fault location.
 
 <!-- result-table: res_all_impedances -->
 
@@ -116,6 +113,29 @@ frame the [EN 50522 how-to](../howto/en50522-check.md) and the command line
 report.
 
 <!-- result-table: res_fault -->
+
+### `supply_areas(network)`
+
+One row per supply area — a voltage level as far as the phase conductors of a
+feeding element reach; nothing is solved. Columns (`gi.SUPPLY_AREAS_SCHEMA`):
+`area`, `voltage_level_kV`, `feeding_elements` and `neutral` (`isolated`,
+`resonant`, `low_impedance`, `source`, joined by `+`), `buses`, `branches`,
+`length_km`, and at the nominal frequency `I_C_branches_A`, `I_C_remaining_A`,
+`I_CE_A` (their sum, $\sqrt3\,\omega\,C_E\,U_n$ plus the part not modelled),
+`I_coil_A`, `I_active_A`, `I_residual_A` and `detuning` =
+$(I_{CE} - I_\mathrm{coil})/I_{CE}$. The current columns are `null` for an
+area fed by sources only: a prescribed current charges nothing.
+
+### `earth_current_contributions(network, fault)`
+
+One row per frequency and bus at which a feeding element takes its current
+out of the earthing network (`gi.EARTH_CURRENT_SCHEMA`): `frequency_Hz`,
+`bus_name`, `remote_earth` (a charging current from capacitances to earth),
+`sources`, the current `I_S_A` / `I_S_degree` after the fault scaling, the
+reduction factor of that location `r_S` / `r_S_degree`, and the contribution
+`I_E_A` / `I_E_degree` = $r_S\,I_S$. The contributions of one frequency add up
+as phasors to `I_E_A` of `res_fault`, the currents to `I_F_A`
+([Capacitive currents](../explanation/capacitive-currents.md#superposition)).
 
 ## Studies
 
@@ -176,6 +196,26 @@ One row per closed-form reference case; see
 [Verification and validation](../explanation/verification.md).
 
 <!-- result-table: reference_cases -->
+
+## Earthing characteristics and touch voltages
+
+### `check_touch_voltages(network, fault, u_limit, t_k_s=None)`
+
+The touch-voltage assessment of EN 50522 per bus, from the stored result of
+the fault; the limit is the caller's
+([explanation](../explanation/touch-and-transfer.md)). Schema constant
+`gi.TOUCH_VOLTAGE_SCHEMA`.
+
+<!-- result-table: touch_voltages -->
+
+### `EarthingCharacteristic.to_frame()`
+
+The grid of a characteristic as a long table, one row per specific earth
+resistance and frequency. The per-bus results of a characteristic are the
+columns `U_vT_V` and `U_transfer_V` of `res_buses` and their maxima in
+`res_fault`, above.
+
+<!-- result-table: characteristic -->
 
 ## Thermal checks
 

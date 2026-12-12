@@ -20,7 +20,7 @@ expression to float".
 
 from decimal import Decimal
 from functools import lru_cache
-from sympy import sympify, I, symbols
+from sympy import Basic, sympify, I, symbols, zoo
 import ast
 import io
 import keyword
@@ -755,9 +755,16 @@ def _validate_impedance_formula_uncached(value: str) -> str:
         # Map 'j' to the imaginary unit 'I'
         locals_dict["j"] = I
         # Sympify the formula with the local variables
-        sympify(value, locals=locals_dict)
+        parsed = sympify(value, locals=locals_dict)
     except Exception as e:
         raise ValueError(f"Invalid impedance formula: {e}") from e
+    # A constant division by zero (1/0, log(0)) parses, but is complex infinity
+    # for every f and rho: no bus or branch could be built from such a type.
+    if isinstance(parsed, Basic) and parsed.has(zoo):
+        raise ValueError(
+            f"Invalid impedance formula: '{value}' divides by zero for every input "
+            f"(it evaluates to complex infinity), so no element could use it."
+        )
     return value
 
 

@@ -26,6 +26,7 @@ import pathlib
 import warnings
 
 import pytest
+from nicegui import ui
 from nicegui.testing import User
 
 import groundinsight as gi
@@ -134,17 +135,21 @@ async def test_save_as_writes_the_project_file_without_results(user: User, tmp_p
     await _start(user, start_example="quickstart")
     await _run_fault(user)
     user.find(marker="save-as").click()
+    await user.should_see(marker="file-dialog-save")
     target = tmp_path / "projekt.json"
-    user.find(marker="save-path").type(str(target))
-    user.find(marker="save-confirm").click()
+    user.find(marker="file-path").type(str(target))
+    user.find(marker="file-confirm").click()
     # The notification comes after the write (the path field shows the name
     # from the start, so the name alone is no signal).
     await user.should_see("Gespeichert", retries=50)
-    assert str(target) in _element(user, "project-title").text
+    # The title names the file, its tooltip the whole path.
+    title = _element(user, "project-title")
+    assert title.text == "QuickstartNet · projekt.json"
+    assert [child.text for child in title.default_slot.children] == [str(target)]
     await user.should_not_see(marker="dirty")
     payload = json.loads(target.read_text(encoding="utf-8"))
-    assert payload["results"] == {} and payload["schema_version"] >= 1
-    assert payload["name"] == "QuickstartNet"
+    assert payload["network"]["results"] == {} and payload["schema_version"] >= 2
+    assert payload["network"]["name"] == "QuickstartNet"
 
 
 # ---------------------------------------------------------------------------
@@ -165,8 +170,7 @@ async def test_running_a_fault_shows_the_numbers_of_the_library(user: User):
         "tile-epr_fault": rms["EPR_fault_V"],
         "tile-epr_max": rms["EPR_max_V"],
         "tile-i_f": at50["I_F_A"],
-        "tile-r_epr": at50["r_epr"],
-        "tile-r_current": at50["r_current"],
+        "tile-r": at50["r"],
         "tile-i_e": at50["I_E_A"],
         "tile-z_e": at50["Z_E_Ohm"],
     }
@@ -190,6 +194,10 @@ async def test_running_a_fault_shows_the_numbers_of_the_library(user: User):
     assert _element(user, "tile-epr_fault").text == format_number(abs(mapped["u"]["b10"]), "de")
     z_e = abs(ref.driving_point_impedance(rd, "b10"))
     assert _element(user, "tile-z_e").text == format_number(z_e, "de")
+    # r: the current into an ideal electrode at the fault bus over I_F.
+    shorted = ref.solve_oneway(rd, thevenin_phase="norton", shorted=True)
+    r = abs(shorted["I_short"]) / abs(shorted["I_F"])
+    assert _element(user, "tile-r").text == format_number(r, "de")
 
 
 async def test_cancel_stops_a_fault_sweep(user: User):
@@ -252,6 +260,21 @@ async def test_a_rejected_edit_is_reported_and_changes_nothing(user: User):
     assert not _element(user, "undo").enabled
 
 
+@pytest.mark.parametrize(("table", "column", "row", "typed", "label"), [
+    ("branches", "length", "L_05_06", "0", "Länge"),
+    ("branches", "specific_earth_resistance", "L_05_06", "-100", "ρ"),
+    ("buses", "specific_earth_resistance", "b05", "0", "ρ"),
+])
+async def test_a_table_edit_not_above_zero_is_refused_in_words(user: User, table, column, row, typed, label):
+    """Pass 20, FE-10 and FE-11: one short German line, not a paragraph of the library."""
+    await _start(user, start_example="mv_ring")
+    user.find(marker=f"grid-{table}").trigger(
+        "cellValueChanged", {"colId": column, "newValue": typed, "data": {"name": row}})
+    await user.should_see(f"Änderung abgelehnt: {label}: Muss größer als 0 sein")
+    await user.should_not_see("finite")
+    assert not _element(user, "undo").enabled
+
+
 # ---------------------------------------------------------------------------
 # diagnostics, check, language
 # ---------------------------------------------------------------------------
@@ -263,6 +286,21 @@ async def test_diagnostics_name_their_elements_and_link_to_them(user: User):
     await user.should_see("SCALINGS_INCOMPLETE")
     user.find(marker="goto-fault-fault_at_remote_bus").click()
     assert _element(user, "tabs").value == "network"
+
+
+async def test_a_problem_the_check_and_the_solve_both_report_is_listed_once(user: User):
+    """Pass 20, G1: the missing scalings of a fault stood twice under the result, in two wordings."""
+    pages = build_app(AppOptions(start_example="quickstart"))
+    await user.open("/")
+    await _run_fault(user)
+    panel = next(e for e in user.find(marker="diagnostics").elements
+                 if e.text.startswith("Meldungen der Rechnung"))
+    badges = [e for e in panel.descendants() if isinstance(e, ui.badge) and e.text == "SCALINGS_INCOMPLETE"]
+    assert panel.text == "Meldungen der Rechnung (1)" and len(badges) == 1
+    # Second way: the check and the solve each report it on their own.
+    session = pages[0].session
+    assert "SCALINGS_INCOMPLETE" in {d.code for d in session.check(fault="fault_at_remote_bus").diagnostics}
+    assert "SCALINGS_INCOMPLETE" in {d.code for d in session.result("fault_at_remote_bus").diagnostics}
 
 
 async def test_the_check_lists_the_findings_of_the_library(user: User):
@@ -283,6 +321,80 @@ async def test_the_check_lists_the_findings_of_the_library(user: User):
     await user.should_see(marker="check-ok")
 
 
+async def test_a_network_the_check_finds_unsolvable_is_not_solved(user: User):
+    """Pass 20, FE-07: without a source the job failed with a Python hint; the check had said so before."""
+    pages = build_app(AppOptions(start_example="quickstart"))
+    await user.open("/")
+    page = pages[0]
+    user.find(marker="grid-sources").trigger("rowClicked", {"data": {"name": "substation_infeed"}})
+    user.find(marker="remove-sources").click()
+    user.find(marker="tab-results").click()
+    user.find(marker="run").click()
+    refusal = [m for m in user.notify.messages if m.startswith("Rechnen abgelehnt")]
+    assert refusal == ["Rechnen abgelehnt: Die Prüfung meldet 1 Fehler (NO_SOURCE). "
+                       "Einzelheiten im Reiter „Prüfung“."]
+    assert page.handle is None  # no job was started
+    # Second way: the library calls the network unsolvable as described.
+    twin = EXAMPLES["quickstart"]()
+    twin.remove_source("substation_infeed")
+    assert [d.code for d in gi.check_network(twin) if d.severity == "error"] == ["NO_SOURCE"]
+    # Solve all is refused the same way.
+    user.find(marker="run-all").click()
+    assert page.handle is None
+    assert len([m for m in user.notify.messages if m.startswith("Rechnen abgelehnt")]) == 2
+
+
+def _unreached_network():
+    """A source whose only way to the fault is an open switch."""
+    net = gi.create_network(name="unreached", frequencies=[50.0])
+    bus_type = gi.BusType(name="b", system_type="s", voltage_level=20.0, impedance_formula="rho*0 + 0.5")
+    cable = gi.BranchType(name="c", grounding_conductor=True,
+                          self_impedance_formula="(rho*0 + 0.25 + j*f*0.012)*l",
+                          mutual_impedance_formula="(rho*0 + 0.05 + j*f*0.012)*l")
+    for name in ("b1", "b2", "b3"):
+        gi.create_bus(name=name, type=bus_type, network=net)
+    gi.create_branch(name="c1", type=cable, from_bus="b1", to_bus="b2", length=1.0, network=net)
+    gi.create_branch(name="c2", type=cable, from_bus="b2", to_bus="b3", length=1.0, network=net)
+    gi.create_source(name="src", bus="b1", values={50.0: 1000.0}, network=net)
+    gi.create_fault(name="F", bus="b3", scalings={50.0: 1.0}, network=net)
+    return net
+
+
+async def test_a_fault_the_source_cannot_reach_is_solved_with_the_reason_beside_the_result(user: User):
+    """Pass 20, FE-08: with the feeder switched open the result was a silent 0 V."""
+    pages = build_app(AppOptions(start_example="unreached", templates={"unreached": _unreached_network}))
+    await user.open("/")
+    page = pages[0]
+    from groundinsight.api import UpdateBranch
+    page.plan.apply(UpdateBranch(name="c2", fields={"active": False}))
+    await _run_fault(user)
+    assert any(m.startswith("FAULT_NOT_REACHED") for m in user.notify.messages)
+    panel = next(e for e in user.find(marker="diagnostics").elements
+                 if e.text.startswith("Meldungen der Rechnung"))
+    assert panel.text == "Meldungen der Rechnung (1)" and panel.value  # open, as for every result with a message
+    assert any(isinstance(e, ui.badge) and e.text == "FAULT_NOT_REACHED" for e in panel.descendants())
+    # Second way: the check finds it, the solve alone does not.
+    net = _unreached_network()
+    net.branches["c2"].active = False
+    assert "FAULT_NOT_REACHED" in {d.code for d in gi.check_network(net, fault="F")}
+    assert "FAULT_NOT_REACHED" not in {d.code for d in page.session.result("F").diagnostics}
+
+
+@pytest.mark.parametrize(("language", "expected"), [("de", "0 Fehler, 1 Warnung"), ("en", "0 errors, 1 warning")])
+async def test_the_check_counts_one_warning_in_the_singular(user: User, language, expected):
+    """Pass 20, FE-09: "1 Warnungen"."""
+    from groundinsight.api import AddBus
+    pages = build_app(AppOptions(start_example="minimal", language=language))
+    await user.open("/")
+    page = pages[0]
+    bus_type = page.session.summary().bus_types[0]
+    page.plan.apply(AddBus(name="lonely", type=bus_type, specific_earth_resistance=100.0))
+    user.find(marker="tab-check").click()
+    findings = page.session.check().diagnostics
+    assert [d.code for d in findings] == ["ISOLATED_BUS"]  # second way: one finding, a warning
+    await user.should_see(expected)
+
+
 async def test_the_language_switch_translates_the_interface(user: User):
     await _start(user)
     await user.should_see("Projekt öffnen")
@@ -291,3 +403,38 @@ async def test_the_language_switch_translates_the_interface(user: User):
         toggle.set_value("en")
     await user.should_see("Open project")
     await user.should_not_see("Projekt öffnen")
+
+
+async def test_the_file_manager_walks_folders_opens_and_saves(user: User, tmp_path, monkeypatch):
+    """Open by clicking through folders; save by folder and name (".json"
+    added). Second way: the file on disk and the session's location."""
+    monkeypatch.setenv("HOME", str(tmp_path))  # the dialog opens at home without a project
+    (tmp_path / "netze" / "ms").mkdir(parents=True)
+    gi.save_network_to_json(EXAMPLES["minimal"](), tmp_path / "netze" / "ms" / "minimal.json")
+    (tmp_path / "netze" / "notiz.txt").write_text("not a project", encoding="utf-8")
+    await _start(user)
+    user.find(marker="open-browse").click()
+    await user.should_see(marker="file-dialog-open")
+    user.find(marker="file-folder-netze").click()
+    await user.should_see(marker="file-folder-ms")
+    await user.should_not_see(marker="file-file-notiz.txt")  # only project files
+    user.find(marker="file-up").click()  # and back: up one level
+    await user.should_see(marker="file-folder-netze")
+    user.find(marker="file-folder-netze").click()
+    await user.should_see(marker="file-folder-ms")
+    user.find(marker="file-folder-ms").click()
+    await user.should_see(marker="file-file-minimal.json")
+    user.find(marker="file-file-minimal.json").click()
+    await user.should_see("SmokeTest", retries=50)
+
+    user.find(marker="save-as").click()
+    await user.should_see(marker="file-dialog-save")
+    # It opens in the project's folder, with the project's file name proposed.
+    await user.should_see(marker="file-file-minimal.json")
+    await user.should_see(marker="file-replaced")
+    user.find(marker="file-name").clear().type("kopie")
+    user.find(marker="file-confirm").click()
+    await user.should_see("Gespeichert", retries=50)
+    target = tmp_path / "netze" / "ms" / "kopie.json"
+    assert target.is_file()
+    assert gi.load_network_from_json(target).name == "SmokeTest"

@@ -58,11 +58,10 @@ from tests import _dense_oracle as oracle
 from tests._warning_policy import acknowledge
 
 #: The kernel is compared with its dense oracle on random and structured
-#: networks, where rings, Thevenin sources, 0 Hz bins, floating fault sides
-#: and electrode currents spread in angle occur by construction.
+#: networks, where rings, Thevenin sources, 0 Hz bins and floating fault
+#: sides occur by construction.
 pytestmark = acknowledge(
-    "DC_LIMIT", "EARTH_GROUP_SPREAD", "EARTH_GROUP_UNDEFINED",
-    "EARTHING_IMPEDANCE_UNDEFINED", "PHASE_PROXY", "SOURCE_WITHOUT_PHASE_PATH",
+    "DC_LIMIT", "EARTHING_IMPEDANCE_UNDEFINED", "PHASE_PROXY", "SOURCE_WITHOUT_PHASE_PATH",
     "THEVENIN_COUPLING",
 )
 
@@ -376,9 +375,9 @@ def _condition_limited_bins(net, reference, frequencies, label):
     system (used before and after the pass-19 rewrite alike) lands at 1-5 %
     of that bound, dense LAPACK somewhat lower. The reference is the
     clongdouble-refined solution of the stored system, the yardstick the
-    forward-error bound ``kappa_2(Y) * eps``. Quantities that do not pass
-    through the nodal solve -- phase currents, source injections -- stay at
-    the strict 1e-12.
+    forward-error bound ``kappa_2(Y) * eps``. The phase currents and the
+    loop currents of Thevenin sources come out of the coupled solve of the
+    same bin and are held to the same bound.
     """
     refined = oracle.solve(net, "F", refine=3, division="numpy")
     pkg = oracle.package_arrays(net, "F")
@@ -394,7 +393,7 @@ def _condition_limited_bins(net, reference, frequencies, label):
         bound = max(float(np.linalg.cond(reference.Y[f])) * eps, TOL)
         for key, scale, tol in (("u", u_scale, bound), ("ia", i_scale, bound),
                                 ("i_shield", i_scale, bound),
-                                ("i_phase", i_scale, TOL), ("i_inj", i_scale, TOL)):
+                                ("i_phase", i_scale, bound), ("i_inj", i_scale, bound)):
             want = getattr(refined, key)[:, col]
             err = float(np.abs(pkg[key][:, col] - want).max()) / scale
             assert err <= tol, (label, f, key, err, tol)
@@ -1113,9 +1112,7 @@ def test_bus_response_matches_a_dense_solve(name, builder, bus):
             Y[k, k] -= 1.0 / z
         unit = np.zeros(len(reference.bus_names), dtype=complex)
         unit[k] = 1.0
-        rhs = np.column_stack(
-            [reference.i_vector[:, j], unit, reference.i_inj[:, j]]
-        )
+        rhs = np.column_stack([reference.i_vector[:, j], unit])
         solved = np.linalg.solve(Y, rhs)
         # 1e-12, or the forward-error bound where the system is condition-
         # limited (the 0 Hz bin with a DC stand-in, kappa ~ 1e10, see P13)
@@ -1124,12 +1121,8 @@ def test_bus_response_matches_a_dense_solve(name, builder, bus):
         z_scale = np.abs(solved[:, 1]).max()
         got_u = np.array([response.u_open[f][b] for b in reference.bus_names])
         got_z = np.array([response.z_column[f][b] for b in reference.bus_names])
-        got_nm = np.array(
-            [response.u_open_no_mutual[f][b] for b in reference.bus_names]
-        )
         assert np.abs(got_u - solved[:, 0]).max() <= tol * u_scale, (f, tol)
         assert np.abs(got_z - solved[:, 1]).max() <= tol * z_scale, (f, tol)
-        assert np.abs(got_nm - solved[:, 2]).max() <= tol * np.abs(solved[:, 2]).max()
         assert abs(response.z_network[f] - solved[k, 1]) <= tol * abs(solved[k, 1])
 
         earthing = model.nodal(f, "python")[3].dense()

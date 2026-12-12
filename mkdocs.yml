@@ -136,10 +136,10 @@ exclude_docs: |
 
 extra_javascript:
   - javascripts/mathjax.js
-  # polyfill.io was removed in 2026-05 (domain was sold and later served
-  # malicious JavaScript). MathJax 3 does not require a polyfill for
-  # modern browsers; see groundmeas/mkdocs.yml for the same change.
-  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+  # MathJax 3.2.2, vendored by scripts/vendor_mathjax.py (pinned version and
+  # sha512, SHA256SUMS checked by the test suite): no CDN at run time. MathJax 3
+  # needs no polyfill in current browsers.
+  - javascripts/mathjax/tex-mml-chtml.js
 
 extra:
   social:
@@ -172,10 +172,12 @@ nav:
       - Installation: getting-started/installation.md
       - Your first fault calculation: getting-started/first-calculation.md
       - From a line to a ring: getting-started/ring.md
+      - Draw and solve a network: getting-started/gui.md
   - How-to guides:
       - Bus and branch types from data sheets: howto/types-from-datasheets.md
       - Harmonics, fault scalings and DC: howto/harmonics.md
       - Compare results with EN 50522 limits: howto/en50522-check.md
+      - Earthing characteristic from groundfield: howto/groundfield-characteristics.md
       - Parameter sweeps and statistics: howto/sweeps.md
       - Outage and what-if studies: howto/outage.md
       - Admissible soil resistivity: howto/inverse-rho.md
@@ -192,6 +194,8 @@ nav:
       - Impedance formulas and where they come from: explanation/formulas.md
       - Phase currents in rings and meshes: explanation/phase-currents.md
       - Reduction factors and earthing impedance: explanation/reduction-factors.md
+      - Capacitive currents and the reduction factor: explanation/capacitive-currents.md
+      - Touch voltage and transferred potential: explanation/touch-and-transfer.md
       - Splitting the network, location response: explanation/decomposition.md
       - "Direct current (f = 0)": explanation/dc.md
       - Transient simulation: transient.md
@@ -214,6 +218,7 @@ nav:
       - Result tables: reference/results.md
       - Conventions and units: reference/conventions.md
       - Formula syntax: reference/formula-syntax.md
+      - Standard types: reference/standard-types.md
       - Warnings and diagnostics: reference/warnings.md
       - Glossary and symbols: reference/glossary.md
       - API:
@@ -232,7 +237,9 @@ nav:
           - Analysis: api/analysis.md
           - Fault-location decomposition: api/decomposition.md
           - Location response: api/response.md
+          - Neutral-point elements and supply areas: api/supply.md
           - Reference cases: api/reference.md
+          - Standard library of types: api/library.md
           - Statistics and classification: api/statistics.md
           - Transient simulations: api/transient.md
   - Project:

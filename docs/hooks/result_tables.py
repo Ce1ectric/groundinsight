@@ -139,6 +139,10 @@ def _rho_f_catalog(gi):
     return gi.select_rho_f_from_catalog(net, bus_names=["<bus>"], u_limit=1.0, candidates={})
 
 
+def _characteristic(gi):
+    return gi.EarthingCharacteristic(rho_Ohm_m=(100.0,), frequency_Hz=(50.0,), impedance_Ohm=[[1.0]]).to_frame()
+
+
 # --- the descriptions ---------------------------------------------------------
 
 _RMS_ROW = "null on the RMS row"
@@ -159,6 +163,8 @@ FRAMES: Dict[str, FrameSpec] = {
         "I_bus_degree": ("°", f"angle of `I_bus_A`; {_RMS_ROW}"),
         "I_inj_A": ("A", "current of the earthing conductor at a source or fault bus, `ResultBus.i_inj_freq` -- the source current at a source bus, the fault current at the fault bus, 0 elsewhere; the quantity a conductor is sized for"),
         "I_inj_degree": ("°", f"angle of `I_inj_A`; {_RMS_ROW}"),
+        "U_vT_V": ("V", "prospective touch voltage U_vT = k_touch · |EPR|, the touch factor of the bus's earthing characteristic times its EPR (`ResultBus.u_touch_freq`; RMS row `u_touch`); null for a bus without a tabulated touch factor"),
+        "U_transfer_V": ("V", "largest transferred potential U_transfer = k_transfer · |EPR| (`ResultBus.u_transfer_freq`; RMS row `u_transfer`); null for a bus without a tabulated transfer factor"),
     }),
     "res_branches": FrameSpec(("groundinsight.models.core_models", "RES_BRANCHES_SCHEMA"), {
         "branch_name": (NO_UNIT, "name of the branch"),
@@ -173,8 +179,7 @@ FRAMES: Dict[str, FrameSpec] = {
         "frequency_Hz": ("Hz", "frequency of the row; the frame has no RMS row"),
         "grounding_impedance_Ohm": ("Ω", "earthing impedance Z_E of EN 50522 at the fault bus: the driving-point impedance of the earthing network seen from there (`ResultGroundingImpedance.value`, equal to `z_earthing`); null where it is undefined"),
         "grounding_impedance_deg": ("°", "angle of Z_E"),
-        "reduction_factor": (NO_UNIT, "`value`: EPR at the fault bus with the inductive coupling over the EPR without it -- a property of the line, **not** the r of EN 50522"),
-        "reduction_factor_current": (NO_UNIT, "`value_current`: |I_E| / |I_F|, the reduction factor r of EN 50522"),
+        "reduction_factor": (NO_UNIT, "reduction factor r = |U_E / (Z_E·I_F)| of EN 50522 (`value`); null where it is undefined"),
     }),
     "res_fault": FrameSpec(("groundinsight.models.core_models", "RES_FAULT_SCHEMA"), {
         "fault": (NO_UNIT, "name of the fault"),
@@ -186,13 +191,16 @@ FRAMES: Dict[str, FrameSpec] = {
         "EPR_fault_degree": ("°", f"angle of that EPR; {_RMS_ROW}"),
         "EPR_max_V": ("V", "largest earth potential rise of any bus at that frequency (RMS row: largest RMS value)"),
         "EPR_max_bus": (NO_UNIT, "the bus where `EPR_max_V` occurs"),
-        "r_epr": (NO_UNIT, f"EPR-based reduction factor `value` -- not the r of EN 50522; {_RMS_ROW}"),
-        "r_current": (NO_UNIT, f"current-based reduction factor `value_current` = |I_E| / |I_F|, the r of EN 50522; {_RMS_ROW} and where it is undefined"),
-        "I_E_A": ("A", "earth-return current I_E (`i_earth`); RMS row √Σ|I_E(f)|²"),
+        "r": (NO_UNIT, f"reduction factor r = |I_E| / |I_F| of EN 50522 (`value`); {_RMS_ROW} and where it is undefined"),
+        "I_E_A": ("A", "earth current I_E = U_E / Z_E (`i_earth`), the current into an ideal electrode at the fault bus; RMS row √Σ|I_E(f)|²"),
         "U_E_V": ("V", "earthing voltage U_E of EN 50522: the EPR at the fault bus (`u_earthing`); RMS row √Σ|U_E(f)|², the value compared with U_Tp"),
         "Z_E_Ohm": ("Ω", f"earthing impedance Z_E of EN 50522, the driving point of the earthing network at the fault bus (`z_earthing`); {_RMS_ROW}"),
         "Z_E_degree": ("°", f"angle of Z_E; {_RMS_ROW}"),
         "n_diagnostics": (NO_UNIT, "number of records in `Result.diagnostics`, the same on every row"),
+        "U_vT_max_V": ("V", "largest prospective touch voltage U_vT of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated touch factor"),
+        "U_vT_max_bus": (NO_UNIT, "the bus where `U_vT_max_V` occurs"),
+        "U_transfer_max_V": ("V", "largest transferred potential of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated transfer factor"),
+        "U_transfer_max_bus": (NO_UNIT, "the bus where `U_transfer_max_V` occurs"),
     }),
     "compare_buses": FrameSpec(_compare_buses, {
         "bus_name": (NO_UNIT, "name of the bus"),
@@ -236,6 +244,26 @@ FRAMES: Dict[str, FrameSpec] = {
         "I_total_A": ("A", "total current crossing the cut; null when the directions overlap"),
         "r_side": (NO_UNIT, "|I_earth| / |I_total|, the earth-return share of that direction"),
         "kcl_residual": (NO_UNIT, "|I_fault − I_local − Σ I_shield| / |I_fault|; zero confirms the split accounts for the whole fault current"),
+    }),
+    "touch_voltages": FrameSpec(("groundinsight.analysis.touch", "TOUCH_VOLTAGE_SCHEMA"), {
+        "bus_name": (NO_UNIT, "name of the bus"),
+        "fault": (NO_UNIT, "name of the fault whose stored result is assessed"),
+        "EPR_V": ("V", "RMS earth potential rise of the bus over all frequencies"),
+        "U_vT_V": ("V", "RMS prospective touch voltage k_touch · |EPR|; null for a bus without a tabulated touch factor"),
+        "t_k_s": ("s", "fault duration the limit was read at; null for a constant limit given without one"),
+        "U_limit_V": ("V", "permissible value passed by the caller: the constant, or the curve read at t_k_s on log-log axes"),
+        "utilisation": (NO_UNIT, "U_vT / U_limit"),
+        "within_limit": (NO_UNIT, "utilisation ≤ 1; null where U_vT is null"),
+    }),
+    "characteristic": FrameSpec(_characteristic, {
+        "rho_Ohm_m": ("Ω·m", "specific earth resistance of the grid point (an effective resistivity for layered soil)"),
+        "frequency_Hz": ("Hz", "frequency of the grid point"),
+        "Z_Ohm": ("Ω", "magnitude of the tabulated earthing impedance; null without an impedance table"),
+        "Z_degree": ("°", "angle of the tabulated earthing impedance"),
+        "R_Ohm": ("Ω", "real part of the tabulated earthing impedance"),
+        "X_Ohm": ("Ω", "imaginary part of the tabulated earthing impedance"),
+        "k_touch": (NO_UNIT, "touch factor U_vT / U_E at the grid point; null without a touch table"),
+        "k_transfer": (NO_UNIT, "transfer factor U_transfer / U_E at the grid point; null without a transfer table"),
     }),
     "conductor_limits": FrameSpec(("groundinsight.analysis.thermal", "_BRANCH_SCHEMA"), {
         "branch_name": (NO_UNIT, "name of the branch"),

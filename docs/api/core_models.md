@@ -120,16 +120,19 @@ is pinned in `gi.RES_FAULT_SCHEMA`:
 | `EPR_fault_degree` | Float64 | its angle |
 | `EPR_max_V` | Float64 | the largest EPR in the network |
 | `EPR_max_bus` | Utf8 | the bus it occurs at |
-| `r_epr` | Float64 | EPR-based reduction factor (`value`) |
-| `r_current` | Float64 | current-based reduction factor, magnitude of `I_E / I_F` (`value_current`) |
-| `I_E_A` | Float64 | magnitude of the earth-return current `I_E` (`i_earth`) |
+| `r` | Float64 | reduction factor of EN 50522, magnitude of `I_E / I_F` (`value`) |
+| `I_E_A` | Float64 | magnitude of the earth current `I_E = U_E / Z_E` (`i_earth`) |
 | `U_E_V` | Float64 | earthing voltage of EN 50522, the EPR at the fault bus (`u_earthing`) |
 | `Z_E_Ohm` | Float64 | earthing impedance of EN 50522, the driving point at the fault bus (`z_earthing`) |
 | `Z_E_degree` | Float64 | its angle |
 | `n_diagnostics` | Int64 | records in `Result.diagnostics`, the same on every row |
+| `U_vT_max_V` | Float64 | the largest prospective touch voltage `U_vT` of any bus with an earthing characteristic |
+| `U_vT_max_bus` | Utf8 | the bus it occurs at |
+| `U_transfer_max_V` | Float64 | the largest transferred potential of any bus with an earthing characteristic |
+| `U_transfer_max_bus` | Utf8 | the bus it occurs at |
 
-A value the result marks as undefined is null — for example `r_current`
-and `I_E_A` at a frequency without fault current. The RMS row carries the
+A value the result marks as undefined is null — for example `r` at a
+frequency without fault current, where `I_E_A` is 0. The RMS row carries the
 stored RMS EPR of the fault bus and the largest one of any bus, and the root
 sum of squares of `I_F`, `I_E` and `U_E` over the frequencies; ratios,
 impedances and angles are null there.
@@ -141,7 +144,7 @@ import polars as pl
 gi.run_fault(net, "F1")                     # or keep a result from gi.solve
 figures = net.res_fault("F1")
 at_50_hz = figures.filter(pl.col("frequency_Hz") == 50.0).row(0, named=True)
-print(at_50_hz["EPR_fault_V"], at_50_hz["r_current"], at_50_hz["Z_E_Ohm"])
+print(at_50_hz["EPR_fault_V"], at_50_hz["r"], at_50_hz["Z_E_Ohm"])
 if at_50_hz["n_diagnostics"]:
     print(net.results["F1"].diagnostics)    # what qualifies these numbers
 ```
@@ -373,6 +376,72 @@ duplicate / NaN / negative rejection on `Network.frequencies`,
 int-vs-float key coercion on `Fault.scalings`, …). See the
 mkdocstrings dump below for the authoritative list.
 
+## Earthing characteristics
+
+A bus type describes its electrode with a formula `Z(rho, f)`. An
+`EarthingCharacteristic` carries a table instead -- the impedance over a grid
+of specific earth resistances and frequencies, as a field solver such as
+groundfield computes it -- together with the touch factor `k_touch = U_vT / U_E`
+and the transfer factor `k_transfer = U_transfer / U_E`. It hangs at
+`BusType.characteristic` (shared by every station of one design) or at
+`Bus.characteristic` (one station computed on its own, which wins over its
+type). Without either, a bus uses its type's formula exactly as before.
+
+```python
+import groundinsight as gi
+
+station = gi.EarthingCharacteristic(
+    name="Ortsnetzstation Typ A",
+    rho_Ohm_m=(50.0, 100.0, 200.0, 400.0),
+    frequency_Hz=(50.0, 250.0),
+    impedance_Ohm=[[0.5 * k + 0.02j * k, 0.5 * k + 0.08j * k] for k in (1, 2, 4, 8)],
+    k_touch=[[0.25, 0.27]] * 4,
+)
+bus_type = gi.BusType(name="station", system_type="MV/LV", voltage_level=20.0,
+                      impedance_formula="rho / 200", characteristic=station)
+net = gi.create_network(name="n", frequencies=[50.0, 250.0])
+bus = gi.create_bus(name="S", type=bus_type, network=net, specific_earth_resistance=150.0)
+print(bus.impedance[50.0], bus.k_touch)
+```
+
+`res_buses` then reports `U_vT_V` and `U_transfer_V` for the bus, and
+`res_fault` the largest of each with its bus. The interpolation, the
+extrapolation outside the grid and the diagnostic
+`CHARACTERISTIC_EXTRAPOLATED` are described on the class below.
+
+::: groundinsight.models.characteristic
+    options:
+      members:
+        - EarthingCharacteristic
+        - CharacteristicProvenance
+        - CharacteristicValues
+
+A characteristic that groundfield computed arrives as its BusType document
+(the JSON of groundfield's `save_bustype_json`).
+`groundinsight.integrations.groundfield.read_bustype_json(path)` reads it
+without groundfield installed: the samples become the table, the formula and
+the provenance are kept; `write_bustype_json` writes a characteristic as such
+a document, which groundfield reads as a bus type of its own and
+groundinsight reads back unchanged.
+
+With groundfield installed, `characterize(build_world, soils, electrode=...,
+frequencies=...)` computes the characteristic itself: one field solution per
+soil (a resistivity for homogeneous soil, or layered soils scaled with
+`scaled_soils`), the cluster impedance as the table at the soil's effective
+resistivity, `k_touch` as the largest touch voltage 1 m from the electrode
+over its potential, `k_transfer` from the earth-surface potential at given
+target points, and groundfield's k0..k5 fit as the formula. groundfield is
+not a dependency of groundinsight; install it next to it. `add_electrode` and
+`electrode_world` build typical electrodes (a station ring with rods, a
+house foundation, a rod), the same geometry alone and inside a larger world.
+Closely spaced electrodes -- a station with the houses on its PEN -- influence
+each other through the soil; characterise them together
+(`characterize(..., quantity="input")`, the impedance seen at the feed) and
+attach that characteristic to the bus where the fault current enters, rather
+than one characteristic per electrode.
+
+::: groundinsight.integrations.groundfield
+
 ## API reference
 
 ::: groundinsight.models.core_models
@@ -383,6 +452,9 @@ mkdocstrings dump below for the authoritative list.
         - Branch
         - BranchType
         - Source
+        - IsolatedNeutral
+        - ResonantNeutral
+        - LowImpedanceNeutral
         - Fault
         - Network
         - Path
@@ -393,3 +465,4 @@ mkdocstrings dump below for the authoritative list.
         - ResultGroundingImpedance
         - ComplexNumber
         - RES_FAULT_SCHEMA
+        - RES_FAULT_SCHEMA_VERSION

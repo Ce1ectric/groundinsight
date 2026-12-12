@@ -100,8 +100,13 @@ warnings raised during the check keep their own codes (`FREQUENCY_ORDER`,
 | `NO_FAULT` | error | No fault. |
 | `FAULT_UNKNOWN` | error | The `fault=` argument names no fault of the network. |
 | `BRANCH_UNKNOWN_BUS` | error | A branch end names an unknown bus; the solver would drop the branch. |
+| `BRANCH_SELF_LOOP` | warning | A branch joins a bus to itself and carries nothing; new ones are refused, a stored network may hold one. |
 | `SOURCE_UNKNOWN_BUS` | error | A source names an unknown bus; the solver would ignore it. |
 | `FAULT_UNKNOWN_BUS` | error | A fault names an unknown bus. |
+| `NEUTRAL_UNKNOWN_BUS` | error | A neutral-point element names an unknown bus. |
+| `NEUTRAL_FREQUENCY_MISMATCH` | error | The neutral-point elements of one supply area name different nominal frequencies. |
+| `NEUTRAL_FREQUENCY_NOT_SOLVED` | warning | The nominal frequency of a neutral-point element is not a network frequency; its capacitances are not charged. |
+| `FAULT_VOLTAGE_LEVEL_AMBIGUOUS` | error | Feeding elements of several voltage levels reach the fault bus and the fault names none. |
 | `FAULT_BUS_INACTIVE` | error | A fault sits on an inactive bus. |
 | `SOURCE_BUS_INACTIVE` | warning | A source sits on an inactive bus and injects nothing. |
 | `IMPEDANCE_MISSING` | error | An element of the nodal system has no impedance at a network frequency. |
@@ -191,9 +196,8 @@ category and the function whose docstring describes the condition:
 
 | Code | Category | Raised by |
 |---|---|---|
+| `CHARACTERISTIC_EXTRAPOLATED` | `ModelAssumptionWarning` | `run_fault`, `check_network`: a bus evaluated outside the grid of its earthing characteristic |
 | `DC_LIMIT` | `DCLimitWarning` | impedance evaluation at 0 Hz |
-| `EARTH_GROUP_SPREAD` | `ModelAssumptionWarning` | `run_fault`: electrode currents spread in angle, `I_E` and `r_current` describe the dominant direction only |
-| `EARTH_GROUP_UNDEFINED` | `ModelAssumptionWarning` | `run_fault`: no electrode carries a non-noise share of the fault current |
 | `EARTHING_IMPEDANCE_UNDEFINED` | `ModelAssumptionWarning` | `run_fault`: `Z_E` undefined at a frequency |
 | `FREQUENCY_ORDER` | `NetworkFrequencyOrderWarning` | `Network.frequencies` not strictly increasing |
 | `IMPORT_BUS_SKIPPED` | `InputWarning` | `from_pandapower` / preview: a bus with an unparsable `vn_kv` |
@@ -207,7 +211,6 @@ category and the function whose docstring describes the condition:
 | `PARALLEL_COEFFICIENT_DEFAULT` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: parallel routes with default coefficients |
 | `PHASE_PROXY` | `ModelAssumptionWarning` | `run_fault`: a meshed phase network split with proxy impedances |
 | `PROJECT_FILE_LEGACY_ENCODING` | `InputWarning` | `load_network_from_json`: a file that is not UTF-8 |
-| `REDUCTION_FACTOR_UNDEFINED` | `ModelAssumptionWarning` | `run_fault`: `r_epr` undefined at a frequency |
 | `SC_DATA_INCOMPLETE` | `InputWarning` | `resolve_fault_sc_characteristics`: sources without IEC 60909 data |
 | `SC_KAPPA_MISSING` | `InputWarning` | `read_shortcircuit_results`: no `kappa` derivable for a bus |
 | `SC_KAPPA_MIXED` | `ModelAssumptionWarning` | `resolve_fault_sc_characteristics`: sources of different R/X |
@@ -222,11 +225,13 @@ category and the function whose docstring describes the condition:
 | `SOURCE_WITHOUT_PHASE_PATH` | `ModelAssumptionWarning` | `run_fault`: a source with no phase-conductor path to the fault |
 | `THERMAL_DATA_INCOMPLETE` | `InputWarning` | `check_conductor_limits` / `check_node_limits`: half-declared thermal data |
 | `THERMAL_DC_EXCLUDED` | `ModelAssumptionWarning` | `check_conductor_limits` / `check_node_limits`: 0 Hz left out of the adiabatic check |
-| `THEVENIN_COUPLING` | `ModelAssumptionWarning` | `run_fault`: a Thevenin source drives coupled branches |
+| `TOUCH_FACTORS_MISSING` | `InputWarning` | `check_touch_voltages`: no bus of the result has a tabulated touch factor |
+| `THEVENIN_COUPLING` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: a Thevenin source drives coupled branches |
 | `TRANSIENT_BRANCH_SKIPPED` | `InputWarning` | `TransientStudy.solve` (state space): branches without `R_self`/`L_self` |
 | `TRANSIENT_COUPLING_SKIPPED` | `TransientModelWarning` | `TransientStudy.solve` (state space): coupling of voltage sources |
 | `TRANSIENT_MODEL` | `TransientModelWarning` | `TransientStudy.solve`: the model is narrower than the input |
 | `TRANSIENT_PHASE_SPLIT` | `ModelAssumptionWarning` | `TransientStudy.solve` (state space): frequency-dependent phase split |
+| `TRANSIENT_WITHOUT_NEUTRALS` | `ModelAssumptionWarning` | `TransientStudy.solve`: neutral-point elements and charging currents take no part |
 | `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | `TransientModelWarning` | `TransientStudy.solve` (state space): mutual data on resistive branches |
 | `TRANSIENT_SOURCE_NOT_CONNECTED` | `InputWarning` | `TransientStudy.solve` (FFT): a source without connection to the fault |
 
@@ -249,7 +254,7 @@ six months after the release that deprecated it.
 | EPR limit | `u_limit` | `u_max` | `find_max_rho_scaling` |
 | fault duration | `t_k_s` | `t_k` | `check_conductor_limits`, `check_node_limits`, `admissible_short_circuit_current`, `iec60909_m` |
 | AC heat factor | `n_factor` | `n` | `check_conductor_limits`, `check_node_limits`, `thermal_equivalent_current` |
-| frequency | `frequency` | `f`, `freq` | `check_conductor_limits`, `check_node_limits`, `iec60909_m`, `read_shortcircuit_results`, `BusResponse.voltages`, `.voltages_no_mutual`, `.driving_point`, `.worst_case_electrode` |
+| frequency | `frequency` | `f`, `freq` | `check_conductor_limits`, `check_node_limits`, `iec60909_m`, `read_shortcircuit_results`, `BusResponse.voltages`, `.driving_point`, `.worst_case_electrode` |
 
 ```python
 # fragment: assumes a network `net` with the fault "F1"
@@ -267,8 +272,8 @@ needs and a notebook does not, and adds no physics:
 
 | Building block | What it does |
 |---|---|
-| `ProjectSession` | One open project: open/save, edit commands with undo/redo and a revision counter, a type catalogue, resource limits, results, jobs. |
-| Commands (`AddBus`, `UpdateBranch`, `RemoveFault`, `SetFrequencies`, ...) | Every edit, atomic and undoable, through the library's editing API. |
+| `ProjectSession` | One open project: open/save, edit commands with undo/redo and a revision counter, a type catalogue, the diagram, resource limits, results, jobs. |
+| Commands (`AddBus`, `UpdateBranch`, `RenameBus`, `MoveNodes`, `SetCharacteristic`, ...) | Every edit of network and diagram, atomic and undoable, through the library's editing API. |
 | `JobRunner` | Solves and studies off the caller's thread, in a thread or a process, with progress, cancel and a runtime limit. |
 | DTOs (`FaultResultDTO`, `NetworkTablesDTO`, `JobStatusDTO`, ...) | The only data shape towards a front end: JSON-safe, versioned, with JSON schemas. |
 | `EXAMPLES` | The documented example networks (`quickstart`, `minimal`, `mv_ring`) as project templates. |
@@ -289,7 +294,7 @@ inherits them.
 | R4 | Every change is a command: atomic (a rejected command changes nothing, not even the revision), undoable, through the library's editing API. |
 | R5 | Library work that can take longer than a moment runs as a job, never in a user interface's event loop. |
 | R6 | The diagnostics of a run belong to its result: they arrive in the DTO with code, severity and the elements they concern. |
-| R7 | The project file is the library's network JSON -- UTF-8, written atomically, with `schema_version` -- without stored results and without view state. |
+| R7 | The project file is the library's project file -- UTF-8, written atomically, with `schema_version` -- holding the network without stored results, its diagram and the evaluation tabs. |
 | R8 | The service layer imports no UI or web toolkit and keeps no module state: one session per user and project, two sessions never share state. |
 | R9 | Every number a front end shows is checked against the library two independent ways (the DTOs of the documented examples against the `res_*` frames of `run_fault` and against an independent reference solver; thread against process execution). |
 | R10 | A result is bound to the revision it was computed from; whether it is stale is the library's verdict (`Network.is_result_stale`), so undoing an edit makes a result current again. |
@@ -310,25 +315,37 @@ report.revision, session.is_stale("fault_at_remote_bus")    # (1, True)
 session.undo()
 session.is_stale("fault_at_remote_bus")                      # False: current again
 
-session.save("projekt.json")      # UTF-8, atomic, schema-versioned, no results
+session.save("~/projekt.json")    # UTF-8, atomic, schema-versioned, no results
 session.close()
 ```
 
-A session owns one network. Front ends read it through the DTO methods --
-`summary()`, `tables()` (the ten tables of `Network.to_tables`, plus catalogue
-types nobody uses yet), `check()` (the pre-flight check), `result(fault)` --
-and change it only through `apply(command)`. `revision` identifies an input
+A session owns one network and its diagram. Front ends read them through the
+DTO methods -- `summary()`, `tables()` (the tables of `Network.to_tables`,
+plus catalogue types nobody uses yet), `diagram()` (every bus and branch with
+its place), `characteristic(kind, name)` (the earthing characteristic of a bus
+or bus type), `check()` (the pre-flight check), `result(fault)`,
+`supply_areas()` (who feeds which branches, with the capacitive earth-fault
+current and the detuning) and `earth_current(fault)` (the earth current by
+the buses its current returns to) -- and change them only through
+`apply(command)`. `revision` identifies an input
 state: a new command gets a new number, undo and redo return to the number of
 the state they restore. `dirty` compares it with the last opened or saved
 revision.
 
-Opening and saving use the library's project-file functions, so a file
-written by the GUI opens in a notebook and the other way round. Results are
-left out of the file (they are derived and go stale with the next edit); a
-file that carries results keeps them on open, and the library says whether
-they are stale. A server keeps projects in a `ProjectStore` instead: a
-`MemoryStore`, or a `DatabaseStore` over a `gi.Database`
-(`ProjectSession.from_store(store, key)`, `session.save_to(store, key)`).
+Opening and saving use the library's project-file functions
+(`gi.load_project`, `gi.save_project`), so a file written by the GUI opens in
+a notebook and the other way round; a path may start with `~` and contain
+environment variables, which are expanded. Results are left out of the file
+(they are derived and go stale with the next edit); a file that carries
+results keeps them on open, and the library says whether they are stale. The
+diagram and the evaluation tabs (`session.views`) are saved with the network.
+A network opened without a diagram -- a file of 2026.11.x, a database -- is
+laid out automatically (`gi.Diagram.with_layout`), and so is every element
+without a place; that layout is not an edit and does not make the project
+dirty. A server keeps projects in a `ProjectStore` instead: a `MemoryStore`
+(which keeps the diagram and views), or a `DatabaseStore` over a
+`gi.Database` (network only) (`ProjectSession.from_store(store, key)`,
+`session.save_to(store, key)`).
 
 The constructor takes the resource limits a server sets per user:
 `max_buses`, `max_branches` (a larger file is refused on open, a command that
@@ -340,15 +357,33 @@ so two sessions with different caps share nothing.
 
 ### Commands
 
-| Element | Add | Update (`fields`) | Remove |
-|---|---|---|---|
-| bus | `AddBus` | `UpdateBus` (`Network.update_bus`) | `RemoveBus` |
-| branch | `AddBranch` | `UpdateBranch` (`Network.update_branch`) | `RemoveBranch` |
-| source | `AddSource` | `UpdateSource` (a validated replacement) | `RemoveSource` |
-| fault | `AddFault` | `UpdateFault` (validated, then assigned) | `RemoveFault` |
-| bus type | `AddBusType` | `UpdateBusType` | `RemoveBusType` |
-| branch type | `AddBranchType` | `UpdateBranchType` | `RemoveBranchType` |
-| frequencies | -- | `SetFrequencies` | -- |
+| Element | Add | Update (`fields`) | Rename (`new_name`) | Remove |
+|---|---|---|---|---|
+| bus | `AddBus`, `PlaceBus` (with its symbol) | `UpdateBus` (`Network.update_bus`) | `RenameBus` | `RemoveBus` |
+| branch | `AddBranch` | `UpdateBranch` (`Network.update_branch`) | `RenameBranch` | `RemoveBranch` |
+| source | `AddSource` | `UpdateSource` (a validated replacement) | `RenameSource` | `RemoveSource` |
+| neutral-point element | `AddNeutral` (`kind`: `isolated`, `resonant`, `low_impedance`) | `UpdateNeutral` (a validated replacement; `kind` may change) | `RenameNeutral` | `RemoveNeutral` |
+| fault | `AddFault` | `UpdateFault` (validated, then assigned) | `RenameFault` | `RemoveFault` |
+| bus type | `AddBusType` | `UpdateBusType` | `RenameBusType` | `RemoveBusType` |
+| branch type | `AddBranchType` | `UpdateBranchType` | `RenameBranchType` | `RemoveBranchType` |
+| frequencies | -- | `SetFrequencies` | -- | -- |
+
+| Diagram | Earthing characteristic (`target="bus"` or `"bus_type"`) |
+|---|---|
+| `MoveNodes` (several symbols, one undo step), `RouteBranch` (waypoints), `UpdateDiagramNode` (symbol, label offset, busbar length), `AutoLayout` (the library's layout, or positions a front end computed) | `SetCharacteristic` (its JSON form), `ImportCharacteristic` (a groundfield BusType document), `ClearCharacteristic` |
+
+`Batch(commands=[...], title=...)` applies several commands as one step of
+the history, all or nothing -- a bus drawn with its infeed, a bus deleted with
+its branches, the changes of an element dialog. The evaluation tabs of a
+project (`session.views`, stored in the project file) are edited with
+`AddView`, `UpdateView` and `RemoveView` (a `ViewDTO` of `ViewBlockDTO`s);
+`session.view_table(block)` picks a block's numbers out of the stored result.
+`SetColourScheme` keeps the diagram's colouring in the project.
+`session.export_tables(directory)`, `ProjectSession.from_tables(directory)`
+and `session.import_pandapower(path, ...)` move a network in and out as CSV
+tables or from a pandapower file; `csv_format="excel"` of `export_tables`
+writes semicolons and decimal commas for a German Excel, and `from_tables`
+reads both forms.
 
 A command calls the library's own editing API, so the library validates the
 input and re-derives the impedances; a rejected command raises `CommandError`
@@ -359,9 +394,37 @@ removed fault, the position of a re-added element): after an undo the
 serialised network is identical to the one before the command. Elements refer
 to types by name; types are read-only in the library, so a type edit creates
 a changed copy and swaps it into every element of that type, all or nothing.
-The commands are pydantic models with a discriminator `op`, so
+A rename follows the element everywhere it is named: `RenameBus` adds a
+renamed copy, rewires every branch, source and fault to it and removes the old
+bus, and the diagram entry moves with it; stored results become stale (they
+name the old element) and are current again after undo -- the result of a
+renamed fault is put aside until then. Removing an element removes its
+diagram entry. Diagram commands change no input of a result, so every result
+stays current. The commands are pydantic models with a discriminator `op`, so
 `parse_command({"op": "update_bus", "name": "b1", "fields": {"active": False}})`
 builds one from JSON; `COMMAND_OPS` lists the `op` value of every command.
+
+### Edits of several elements
+
+Deleting a selection and copying it are sequences of the single commands: a
+bus goes only after everything that refers to it, a copy needs free names and
+a place of its own. The sequences are built in the service layer, so that a
+script and a front end do the same thing, and each is one undo step.
+`removal(session, items)` returns the command that deletes buses and branches
+with the faults, sources, neutral-point elements and branches that refer to
+them; `duplication(session, items, at=None)` the command that copies buses
+(with their symbol, their own earthing characteristic and their sources) and
+branches, and the names it creates. `session.remove_elements(items)` and
+`session.duplicate_elements(items)` apply them.
+
+```python
+from groundinsight.api import ProjectSession
+
+session = ProjectSession.from_example("minimal")
+created = session.duplicate_elements([("bus", "bus3")])     # [("bus", "bus3 copy")]
+session.remove_elements([("bus", "bus2")])                  # with its two branches
+session.undo()                                              # one step each
+```
 
 ### Jobs
 
@@ -372,10 +435,23 @@ status = handle.status()                         # JobStatusDTO: state, progress
 dto = handle.result(timeout=60)                  # FaultResultDTO, or JobCancelled/JobTimeout/JobFailed
 ```
 
-`session.submit(request)` takes a job request -- `SolveRequestDTO`,
-`SolveAllRequestDTO`, `SweepRequestDTO`, `OutageStudyRequestDTO`,
-`MaxRhoRequestDTO` -- and runs it on a snapshot of the network taken at
-submission, so editing can go on meanwhile. Progress and cancellation use the
+`session.submit(request)` takes a job request and runs it on a snapshot of
+the network taken at submission, so editing can go on meanwhile:
+
+| Request | Library call | Result tables |
+|---|---|---|
+| `SolveRequestDTO`, `SolveAllRequestDTO` | `gi.solve` | a `FaultResultDTO` per fault |
+| `SweepRequestDTO` | `gi.run_sweep` (+ `gi.summarize` of the RMS `summary_value` per bus) | `buses`, `impedances`, `branches`, `summary` |
+| `OutageStudyRequestDTO` | `gi.run_outage_study` | `buses`, `branches` |
+| `MaxRhoRequestDTO` | `gi.find_max_rho_scaling` | `rho_max` |
+| `CutsRequestDTO` | `gi.analyze_cuts` | `cuts` |
+| `BusResponseRequestDTO` | `gi.bus_response` | `extremes`, `sweep` |
+| `ThermalRequestDTO` | `gi.check_conductor_limits` / `gi.check_node_limits` | `limits` |
+| `TouchCheckRequestDTO` | `gi.check_touch_voltages` | `touch` |
+| `TransientRequestDTO` | `gi.TransientStudy` | `series` |
+| `ReferenceCasesRequestDTO` | `gi.run_reference_cases` | `cases` |
+
+The analyses that read a solved fault solve it on the job's copy first. Progress and cancellation use the
 studies' `progress`/`should_cancel` hooks ([above](#progress-and-cancellation));
 `handle.cancel()` and the runtime limit both end a study at its next unit
 boundary with `gi.StudyCancelled` (`JobCancelled` and `JobTimeout` subclass
@@ -389,7 +465,12 @@ current one.
 ### DTOs and JSON schemas
 
 Every DTO is a pydantic model with `dto_schema_version`; `model_dump_json()`
-is the wire format and never contains `NaN` or `Infinity`.
+is the wire format and never contains `NaN` or `Infinity`. This release
+writes version 2 (`DTO_SCHEMA_VERSION`) and reads versions 1 and 2
+(`READABLE_DTO_SCHEMA_VERSIONS`): version 2 only added fields with defaults --
+`DiagramDTO`, `CharacteristicDTO`, the touch-voltage columns of
+`KeyFigureRowDTO`, the new commands -- so a request written for version 1
+still parses.
 `groundinsight.api.schemas.json_schemas()` returns the JSON schema of every
 DTO plus `Command` (all edit commands) and `JobRequest` (all job requests) --
 the request and response schemas of a future REST API. The key figures are
@@ -448,7 +529,27 @@ every finding of `check_network`, as `table`, `json` (`CheckReportDTO`) or
 
 ::: groundinsight.api.jobs
 
+::: groundinsight.api.tasks.groundfield_available
+
 ::: groundinsight.api.schemas
+
+::: groundinsight.api.editing
+    options:
+      heading_level: 3
+      members:
+        - removal
+        - duplication
+        - copy_name
+
+::: groundinsight.api.views.table_dto
+    options:
+      heading_level: 3
+
+::: groundinsight.api.views.series_statistics
+    options:
+      heading_level: 3
+
+::: groundinsight.api.assessment
 
 ::: groundinsight.api.examples
 

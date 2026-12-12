@@ -287,10 +287,10 @@ def test_non_finite_numbers_become_null():
     api = _api()
     row = api.KeyFigureRowDTO(
         fault="F", fault_bus="b", frequency_Hz=50.0, is_rms=False,
-        I_F_A=float("inf"), EPR_fault_V=float("nan"), r_epr=-float("inf"),
+        I_F_A=float("inf"), EPR_fault_V=float("nan"), r=-float("inf"),
         n_diagnostics=0,
     )
-    assert row.I_F_A is None and row.EPR_fault_V is None and row.r_epr is None
+    assert row.I_F_A is None and row.EPR_fault_V is None and row.r is None
     table = api.TableDTO(
         name="t",
         columns=[api.ColumnDTO(name="x", dtype="float")],
@@ -451,10 +451,11 @@ def test_key_figures_agree_with_the_reference_solver(example):
         top_value = max(abs(u) for u in mapped["u"].values())
         assert row.EPR_max_V == pytest.approx(top_value, rel=tol)
         assert abs(mapped["u"][row.EPR_max_bus]) == pytest.approx(top_value, rel=tol)
-        assert row.r_epr == pytest.approx(ref.reduction_factor_epr(rd, thevenin_phase="norton"), rel=tol)
-        i_earth, _ = ref.half_plane_split(mapped["ia"], fault_bus)
+        # The earth current as the current into an ideal fault electrode: the
+        # reference holds the fault bus at remote earth (current sources only).
+        i_earth = ref.solve_oneway(rd, thevenin_phase="norton", shorted=True)["I_short"]
         assert row.I_E_A == pytest.approx(abs(i_earth), rel=tol)
-        assert row.r_current == pytest.approx(abs(i_earth) / abs(solution["I_F"]), rel=tol)
+        assert row.r == pytest.approx(abs(i_earth) / abs(solution["I_F"]), rel=tol)
         assert row.U_E_V == pytest.approx(abs(mapped["u"][fault_bus]), rel=tol)
         assert row.Z_E_Ohm == pytest.approx(abs(ref.driving_point_impedance(rd, fault_bus)), rel=tol)
         for bus, u in mapped["u"].items():
@@ -476,7 +477,7 @@ def test_save_writes_a_utf8_project_file_without_results(tmp_path, quickstart):
     raw = path.read_bytes()
     payload = _strict_json(raw.decode("utf-8"))
     assert "Süd Ω".encode() in raw
-    assert payload["results"] == {}  # ... the file does not
+    assert payload["network"]["results"] == {}  # ... the file does not
     assert payload["schema_version"] >= 1 and payload["groundinsight_version"] == gi.__version__
     assert quickstart.network.results  # saving did not drop them either
     assert location == str(path) and not quickstart.dirty
@@ -731,7 +732,7 @@ def test_a_project_file_that_does_not_validate_says_where(tmp_path):
     path = tmp_path / "broken.json"
     gi.save_network_to_json(api.EXAMPLES["quickstart"](), path)
     payload = json.loads(path.read_text(encoding="utf-8"))
-    payload["branches"]["cable_1"]["length"] = -1.0
+    payload["network"]["branches"]["cable_1"]["length"] = -1.0
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(api.ProjectError) as caught:
         api.ProjectSession.from_file(str(path))
@@ -881,7 +882,10 @@ def test_commands_parse_from_json_and_name_unknown_operations():
     assert isinstance(command, api.UpdateBus) and command.fields == {"active": False}
     with pytest.raises(api.CommandError, match="op"):
         api.parse_command({"op": "format_disk"})
-    assert {c.op for c in _command_catalogue()} == set(api.COMMAND_OPS)
+    # The commands of the diagram, the renames and the characteristics have
+    # their own catalogue (tests/test_api_diagram_editing.py), which checks
+    # that the two together cover every op.
+    assert {c.op for c in _command_catalogue()} <= set(api.COMMAND_OPS)
 
 
 @COMMAND_DIAGNOSTICS

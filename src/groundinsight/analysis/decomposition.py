@@ -23,10 +23,10 @@ each cut is read off, and ``Z_side = u_fault / i_cut``. Because the shares and
 the local electrode current add up to the injected ampere, the decomposition
 closes by construction:
 
-.. math::
-
-    \frac{1}{Z_\text{driving point}} = \frac{1}{Z_\text{local}}
-        + \sum_\text{sides} \frac{1}{Z_\text{side}}
+$$
+\frac{1}{Z_\text{driving point}} = \frac{1}{Z_\text{local}}
+    + \sum_\text{sides} \frac{1}{Z_\text{side}}
+$$
 
 and the residual of that identity is reported next to the values, so a study
 never has to take it on trust. The matrix the ampere is injected into is the
@@ -52,18 +52,19 @@ Taken from a solved fault. Across a cut, the current crossing from the far side
 splits into a metallic part through the cable shields and a part travelling
 through the soil:
 
-.. math::
-
-    \underline{I}_\text{total} = \underline{I}_\text{shield}
-                                  + \underline{I}_\text{earth}
+$$
+\underline{I}_\text{total} = \underline{I}_\text{shield}
+                              + \underline{I}_\text{earth}
+$$
 
 where ``I_earth`` is the sum of the electrode currents of every bus on the far
 side and ``I_total`` is the sum of the source injections there. The reduction
 factor of that side is ``r = |I_earth| / |I_total|`` -- the share of the current
 crossing the cut that returns through the earth rather than through the shields.
-Unlike the EPR-based reduction factor on ``Result``, this one **does** respond to
-the impedance at the fault bus, because the split between electrode and shields
-is decided by that impedance.
+Unlike the reduction factor on ``Result`` (the current into an ideal electrode
+at the fault bus over ``I_F``), this per-side share **does** respond to the
+impedance at the fault bus, because the split between electrode and shields is
+decided by that impedance.
 
 A cut whose far side carries no source has ``I_total = 0``: nothing *has* to
 cross it, and whatever does is driven purely by the coupling. ``r`` is then
@@ -409,6 +410,34 @@ def _finite_impedance(value) -> Optional[complex]:
     if z == 0:
         return None
     return z
+
+
+def _system_injection(electrical, freq: float, injection: complex) -> complex:
+    """
+    The injection at the fault bus of the solved nodal system.
+
+    It differs from the physical one (``ResultBus.i_inj``) where the coupled
+    solve carries the loop current of a Thevenin source through its loop
+    closure: the system injects ``I_loop + Y_src (u_S - u_F)`` there
+    (:attr:`ElectricalNetwork.thevenin_currents`). The current balance of
+    the directions is the one of that system.
+
+    Parameters
+    ----------
+    electrical : ElectricalNetwork or None
+        The solved system.
+    freq : float
+        Frequency in Hz.
+    injection : complex
+        The physical injection at the fault bus.
+
+    Returns
+    -------
+    complex
+        The injection of the system.
+    """
+    loops = electrical.thevenin_currents.get(freq, {}) if electrical is not None else {}
+    return injection - sum((injected - current for current, injected in loops.values()), 0j)
 
 
 def _resolve(electrical, value, freq: float) -> Optional[complex]:
@@ -979,9 +1008,10 @@ def analyze_cuts(
                     i_total[name][freq] = None
                     r_side[name][freq] = None
 
+            in_system = _system_injection(electrical, freq, injection)
             reference = abs(injection)
             kcl_residual[freq] = (
-                abs(injection - local_current - leaving) / reference
+                abs(in_system - local_current - leaving) / reference
                 if reference > 0
                 else 0.0
             )

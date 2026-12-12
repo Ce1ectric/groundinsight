@@ -77,6 +77,7 @@ def test_results_page_markers_name_known_frames(hook):
     "res_buses", "res_branches", "res_all_impedances", "res_fault", "compare_buses",
     "compare_branches", "cut_analysis", "conductor_limits", "node_limits", "transient",
     "reference_cases", "rho_f_catalog", "pandapower_preview", "shortcircuit_results",
+    "touch_voltages", "characteristic",
     "shortcircuit_report",
 ])
 def test_every_column_has_a_unit_and_a_meaning(hook, key):
@@ -153,11 +154,13 @@ def test_results_page_states_the_rms_row_and_both_dtypes_of_frequency():
     assert rms["frequency_Hz"].null_count() == rms.height == 3
 
 
-def test_results_page_labels_both_reduction_factors():
-    """DOC8: wherever a factor appears, the page says which one is the EN 50522 r."""
+def test_results_page_labels_the_reduction_factor():
+    """DOC8: wherever the factor appears, the page says it is the EN 50522 r."""
     text = _flat(_page("reference/results.md"))
-    for phrase in ("`reduction_factor_current`", "`r_current`", "`reduction_factor`", "`r_epr`"):
+    for phrase in ("`reduction_factor`", "`r`"):
         assert phrase in text, phrase
+    for gone in ("`reduction_factor_current`", "`r_current`", "`r_epr`"):
+        assert gone not in text, gone
     assert text.count("EN 50522") >= 3
 
 

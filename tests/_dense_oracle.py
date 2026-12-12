@@ -17,9 +17,7 @@ What it shares with the package is deliberately limited to model *rules*
 that are not part of the kernel and are tested on their own:
 :meth:`Network.sources_reaching` (which sources feed the fault),
 :func:`is_short_circuit` / :func:`dc_substitute_impedance` (how a 0 Hz short is
-replaced) and, for the earth-group quantities only,
-:func:`split_earth_currents` / :func:`earthing_voltage` (how the electrode
-currents are split into the group that feeds the soil). Everything the kernel
+replaced). Everything the kernel
 computes -- admittances, stamps, the phase-network solve, the Norton coupling
 terms, the nodal solves, electrode and shield currents -- is recomputed here.
 
@@ -60,7 +58,6 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.sparse.linalg import splu
 
-from groundinsight.utils.earth_current import earthing_voltage, split_earth_currents
 from groundinsight.utils.impedance_calculator import (
     dc_substitute_impedance,
     is_short_circuit,
@@ -522,6 +519,115 @@ def assemble(network, fault: str, *, division: str = "python") -> Dict[float, np
     return {f: model.nodal(f, division)[4].dense() for f in model.frequencies}
 
 
+def _coupled(network, model, f, division, refine, sparse, bus_z, grid, y_grid,
+             y_phase, component, reaching, injection, resolved):
+    """Phase conductors, shields and electrodes of one frequency in one system.
+
+    Assembled here, densely or sparse, from the public data in the physical
+    frame: an earth node per active bus (its electrode to remote earth), a
+    phase node per bus of the phase component of the fault bus, whose own
+    phase node is its earth node (the fault bond). A branch with shield and
+    phase conductor stamps the inverse of ``[[Z_s, Z_m], [Z_m, Z_pp]]`` with
+    ``Z_pp = Z_red + Z_m**2 / Z_s``, written out as ``1/Z_s + k**2/Z_red``,
+    ``-k/Z_red`` and ``1/Z_red`` (``k = Z_m/Z_s``); a current source drives
+    its current from its earth node into its phase node, a Thevenin source
+    is ``E/Z_src`` with ``1/Z_src`` between the two. A source outside the
+    phase component is injected between its earth node and the fault's, a
+    Thevenin one with its loop closure there, as the package does.
+
+    Returns
+    -------
+    tuple or None
+        ``(phase currents per branch, earth potentials in the package frame,
+        [(bus row, effective source current), ...], [(bus row, loop-closure
+        current Y_src (u_S - u_F)), ...])``; ``None`` when nothing drives the
+        phase network or the system is singular.
+    """
+    index, k_fault, n = model.index, model.k_fault, model.n
+    branches = model.branches
+    keep = sorted(component - {k_fault})
+    node = {k_fault: k_fault}
+    for p, bus in enumerate(keep):
+        node[bus] = n + p
+    size = n + len(keep)
+    system = _Assembler(size)
+    usable = [(k, z) for k, z in enumerate(bus_z) if z is not None and not _is_open(z)]
+    for (k, _), y in zip(usable, _reciprocals([z for _, z in usable], division), strict=True):
+        system.stamp(k, k, y)
+    shield_y = {b: y for (b, _, _, _), y in zip(grid, y_grid, strict=True)}
+    blocks = {}
+    for b, branch in enumerate(branches):
+        if not model.in_net[b]:
+            continue
+        a = index[branch.from_bus]
+        c = index[branch.to_bus]
+        y_p = y_phase.get(b, 0j)
+        has_phase = y_p != 0 and a in component
+        y_s = shield_y.get(b)
+        k = 0j
+        if y_s is not None and has_phase:
+            z_mut = branch.mutual_impedance.get(f)
+            if z_mut is not None:
+                k = complex(z_mut.real, z_mut.imag) * y_s
+        if y_s is not None:
+            system.branch(a, c, y_s + k * k * y_p if has_phase else y_s)
+        if has_phase:
+            pa, pc = node[a], node[c]
+            system.branch(pa, pc, y_p)
+            if k != 0:
+                y_sp = -k * y_p
+                for r, col, v in ((a, pa, y_sp), (c, pc, y_sp), (a, pc, -y_sp), (c, pa, -y_sp)):
+                    system.stamp(r, col, v)
+                    system.stamp(col, r, v)
+            blocks[b] = (a, c, pa, pc, k * -y_p, y_p)
+    rhs = np.zeros(size, dtype=complex)
+    thevenin = []
+    outside = []
+    for name, source in network.sources.items():
+        s_idx = index.get(source.bus)
+        if s_idx is None:
+            continue
+        p_s = node.get(s_idx, k_fault)  # outside the component: towards the fault
+        y_src = None
+        if source.source_type == "voltage" and s_idx != k_fault:
+            z_src = resolved((source.source_impedance or {}).get(f))
+            if z_src is not None and not _is_open(z_src):
+                # every Thevenin source closes its loop, fed or not, as the
+                # earthing matrix of the package does
+                y_src = 1.0 / z_src
+                system.branch(p_s, s_idx, y_src)
+        inj = injection(source) if name in reaching else None
+        if inj is None:
+            continue
+        rhs[p_s] += inj
+        rhs[s_idx] -= inj
+        if y_src is not None and s_idx in node:
+            thevenin.append((s_idx, p_s, inj, y_src))
+            continue
+        # The package reports a source outside the phase component with its
+        # Norton current, its loop closure sitting in the earthing matrix.
+        outside.append((s_idx, inj))
+    if not rhs.any():
+        return None
+    matrix = system.sparse() if sparse else system.dense()
+    try:
+        x = np.asarray(_solve(matrix, rhs, refine))
+    except (np.linalg.LinAlgError, RuntimeError):
+        return None
+    if not np.all(np.isfinite(x.astype(complex))):
+        return None
+    m = len(branches)
+    ip = np.zeros(m, dtype=x.dtype)
+    for b, (a, c, pa, pc, y_sp, y_p) in blocks.items():
+        ip[b] = y_sp * (x[a] - x[c]) + y_p * (x[pa] - x[pc])
+    effective = list(outside)
+    closures = []
+    for s_idx, p_s, inj, y_src in thevenin:
+        effective.append((s_idx, complex(inj - y_src * (x[p_s] - x[s_idx]))))
+        closures.append((s_idx, complex(y_src * (x[k_fault] - x[s_idx]))))
+    return ip, -x[:n], effective, closures
+
+
 def solve(
     network,
     fault: str,
@@ -714,10 +820,30 @@ def solve(
                     ip[b] += (full_u[a, col] - full_u[c, col]) * np.asarray(
                         y_phase[b], dtype=dtype
                     )
+        # --- the coupled multi-conductor model (phase_current_mode="auto") -
+        coupled = _coupled(
+            network, model, f, division, refine, sparse, bus_z, grid, y_grid,
+            y_phase, component, reaching, injection, resolved,
+        )
+        i_drive = i_src
+        if coupled is not None:
+            ip, u_coupled, effective, closures = coupled
+            i_src = np.zeros(n, dtype=complex)
+            for k_bus, current in effective:
+                i_src[k_bus] += current
+                i_src[k_fault] -= current
+            INJ[:, j] = i_src
+            IF[j] = sum((current for _, current in effective), 0j)
+            # The injection of the earth-side system that carries a loop
+            # current through its closure 1/Z_src: I + Y_src (u_S - u_F).
+            i_drive = i_src.copy()
+            for k_bus, extra in closures:
+                i_drive[k_bus] += extra
+                i_drive[k_fault] -= extra
         IP[:, j] = ip
 
         # --- mutual Norton injections ------------------------------------
-        i_vec = i_src.astype(dtype)
+        i_vec = i_drive.astype(dtype)
         stored = np.zeros(m, dtype=dtype)
         for b, a, c, z_self in grid:
             z_mut = branches[b].mutual_impedance.get(f)
@@ -732,7 +858,9 @@ def solve(
         IVEC[:, j] = i_vec
 
         # --- nodal solves --------------------------------------------------
-        u = _solve(Y, i_vec, refine)
+        # The coupled model gives the earth potentials itself; the nodal
+        # solve of the earthing network is the one-way model's.
+        u = u_coupled if coupled is not None else _solve(Y, i_vec, refine)
         u_nm = _solve(Y, i_src, refine)
         U[:, j] = u
         U_nm[:, j] = u_nm
@@ -892,17 +1020,10 @@ def compare(
     the dimensionless reduction factors absolutely, impedances against their
     own maximum. RMS columns are checked as well.
 
-    The earth-group quantities (``I_E``, ``r_current``, feeding buses) are
-    compared only where they are numerically defined (finding P9), with the
-    group oriented as the kernel orients it -- by the fault bus, or by the
-    fault-bus potential when the fault bus carries no electrode current of
-    its own; buses whose electrode current is rounding noise
-    (``|I_a| <= 1e-9 max``) or lies on the half-plane boundary are excluded
-    from the membership check. ``Z_G`` is the driving point ``Z_dp(F)`` of
-    the earthing network (decision F4) and compared at every bin where the
-    oracle has a finite one; before F4 it was the group impedance
-    ``U_E / I_E`` and was compared with the group. ``value`` is compared
-    where ``|u_F,no mutual| > 1e-9 max|U|``.
+    ``Z_G`` is the driving point ``Z_dp(F)`` of the earthing network and
+    compared at every bin where the oracle has a finite one; the earth
+    current ``I_E = U_E / Z_E`` and the reduction factor
+    ``r = |I_E| / |I_F|`` where the bin also carries a fault current.
 
     Parameters
     ----------
@@ -919,8 +1040,7 @@ def compare(
     Returns
     -------
     dict
-        Deviation per quantity; ``"earth_buses"`` is 0.0 when the memberships
-        agree and ``inf`` otherwise.
+        Deviation per quantity.
     """
     pkg = package_arrays(network, fault)
     result = network.results[fault]
@@ -960,93 +1080,31 @@ def compare(
     rf = result.reduction_factor
     k_fault = oracle.bus_names.index(network.faults[fault].bus)
 
-    # EPR-based reduction factor, where its denominator is not noise.
-    r_dev = 0.0
-    for j, f in zip(cols, freqs, strict=True):
-        u_max = np.abs(oracle.u[:, j]).max() if oracle.u.size else 0.0
-        denom = abs(oracle.u_no_mutual[k_fault, j])
-        if degenerate or not denom > 1e-9 * u_max:
-            continue
-        expected = abs(oracle.u[k_fault, j]) / denom
-        got = rf.value.get(f)
-        r_dev = max(r_dev, float("inf") if got is None else abs(got - expected))
-    dev["r_epr"] = r_dev
-
-    has_group_fields = "z_earthing_group" in type(rf).model_fields
-    ie_dev = ri_dev = zg_dev = 0.0
-    membership_ok = True
+    # The reduction factor r = |U_E / (Z_E I_F)| and the earth current
+    # I_E = U_E / Z_E, from the oracle's own potential and driving point,
+    # wherever Z_E is finite and the frequency carries a fault current.
+    r_dev = ie_dev = zg_dev = 0.0
     z_scale = 0.0
     z_pairs: List[Tuple[complex, complex]] = []
     for j, f in zip(cols, freqs, strict=True):
-        if degenerate:
+        expected_z = complex(oracle.z_dp[j])
+        if not (math.isfinite(expected_z.real) and math.isfinite(expected_z.imag)):
             continue
-        currents = oracle.electrode[j]
-        values = np.array(list(currents.values()), dtype=complex)
-        if values.size == 0:
+        z_pairs.append((_cn(result.grounding_impedance.value.get(f)), expected_z))
+        z_scale = max(z_scale, abs(expected_z))
+        i_f = complex(oracle.i_fault[j])
+        if degenerate or i_f == 0 or expected_z == 0:
             continue
-        mx = float(np.abs(values).max())
-        i_f = abs(oracle.i_fault[j])
-        if not (mx > 1e-9 * max(i_scale, 1e-300)) or i_f == 0:
+        expected_ie = complex(oracle.u[k_fault, j]) / expected_z
+        got_ie, got_r = rf.i_earth.get(f), rf.value.get(f)
+        if got_ie is None or got_r is None:
+            r_dev = ie_dev = float("inf")
             continue
-        # Orientation as in the kernel (P9): the fault-bus potential decides
-        # when the fault bus has no electrode current of its own, unless it
-        # is itself rounding noise.
-        u_fault = complex(oracle.u[k_fault, j])
-        u_max = float(np.abs(oracle.u[:, j]).max())
-        anchor = u_fault if abs(u_fault) > 1e-9 * u_max else None
-        split = split_earth_currents(
-            currents, reference_bus=network.faults[fault].bus, anchor=anchor
-        )
-        if split is None:
-            continue
-        half = 0.5 * float(np.abs(values).sum())
-        if not abs(split.i_earth) > 1e-6 * half:
-            continue  # I_E is cancellation noise (P9)
-        got_ie = rf.i_earth.get(f)
-        if got_ie is None:
-            ie_dev = float("inf")
-            continue
-        got_ie = complex(got_ie)
-        # membership, without noise and boundary buses
-        direction = split.i_earth / abs(split.i_earth)
-        excluded = {
-            name
-            for name, v in currents.items()
-            if abs(v) <= 1e-9 * mx
-            or abs((v * direction.conjugate()).real) <= 1e-9 * mx
-        }
-        want = set(split.feeding_buses) - excluded
-        have = set(rf.earth_buses.get(f, [])) - excluded
-        if want != have:
-            membership_ok = False
-        ie_dev = max(ie_dev, abs(got_ie - split.i_earth) / i_scale)
-        expected_r = abs(split.i_earth) / i_f
-        got_r = rf.value_current.get(f)
-        ri_dev = max(ri_dev, float("inf") if got_r is None else abs(got_r - expected_r))
-        if not has_group_fields:
-            # before decision F4: the current-weighted group impedance
-            potentials = {
-                name: complex(oracle.u[k, j]) for k, name in enumerate(oracle.bus_names)
-            }
-            u_e, _ = earthing_voltage(potentials, currents, split.feeding_buses)
-            expected_z = u_e / split.i_earth
-            z_pairs.append(
-                (_cn(result.grounding_impedance.value.get(f)), complex(expected_z))
-            )
-            z_scale = max(z_scale, abs(expected_z))
-    if has_group_fields:
-        # Z_E = Z_dp(F) (decision F4) is a property of the earthing network
-        # and defined whether or not an earth group exists: every bin.
-        for j, f in zip(cols, freqs, strict=True):
-            expected_z = complex(oracle.z_dp[j])
-            if not (math.isfinite(expected_z.real) and math.isfinite(expected_z.imag)):
-                continue
-            z_pairs.append((_cn(result.grounding_impedance.value.get(f)), expected_z))
-            z_scale = max(z_scale, abs(expected_z))
+        ie_dev = max(ie_dev, abs(complex(got_ie) - expected_ie) / i_scale)
+        r_dev = max(r_dev, abs(got_r - abs(expected_ie) / abs(i_f)))
     for got, want in z_pairs:
         zg_dev = max(zg_dev, abs(got - want) / z_scale if z_scale > 0 else 0.0)
+    dev["r"] = r_dev
     dev["i_earth"] = ie_dev
-    dev["r_current"] = ri_dev
     dev["z_g"] = zg_dev
-    dev["earth_buses"] = 0.0 if membership_ok else float("inf")
     return dev

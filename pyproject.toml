@@ -104,6 +104,7 @@ testpaths = ["tests", "src/groundinsight"]
 addopts = "-ra --doctest-modules"
 markers = [
     "slow: size and timing checks (deselect with '-m \"not slow\"')",
+    "groundfield: needs groundfield, which is no dependency yet (skipped without it, also in CI)",
 ]
 # A warning in the suite is an error unless the test asserts it
 # (pytest.warns) or acknowledges it by name with a reason
@@ -121,6 +122,10 @@ filterwarnings = [
     "error::pytest.PytestUnraisableExceptionWarning",
     # Every package warning is asserted or acknowledged, never scrolled past.
     "error::groundinsight.GroundinsightWarning",
+    # The deprecated path mode stays in use as a second model in comparison
+    # tests; its deprecation is pinned by tests/test_coupled_solve.py, where
+    # pytest.warns records it regardless of this filter.
+    "ignore:phase_current_mode='paths' is deprecated:DeprecationWarning",
     # pandapower 3 calls fillna on object columns in its branch and zero-
     # sequence builders, which pandas 2.2 deprecates. Not ours to fix; it
     # surfaces only through the optional pandapower import.
@@ -185,7 +190,7 @@ extend-ignore-names = [
     "Y", "Y[0-9_]*", "Z", "Z[0-9_]*", "R", "R[0-9_]*", "L", "L[0-9_]*",
     "C", "C[0-9_]*", "M", "M[0-9_]*", "I", "I[0-9_]*", "U", "U[0-9_]*",
     "*_Y_*", "*_Z_*", "*_Z",
-    "*_A", "*_V", "*_kV", "*_Hz", "*_Ohm", "*_C", "*_mm2",
+    "*_A", "*_V", "*_kV", "*_Hz", "*_Ohm", "*_Ohm_m", "*_C", "*_mm2",
 ]
 
 [tool.ruff.lint.per-file-ignores]
