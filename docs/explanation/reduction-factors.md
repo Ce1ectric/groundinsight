@@ -71,8 +71,9 @@ Three properties follow:
   with $Z_A \to \infty$ zero — the whole fault current returns through the
   shield to the transformer, none through the soil.
 
-`r` and `I_E` are `None` at a frequency that carries no fault current and where
-$Z_E$ is undefined. A fault on the bus of every source that feeds it injects
+`r` and `I_E` are `None` where $Z_E$ is undefined. At a frequency that carries
+no fault current `r` is `None` (a ratio 0/0) and `I_E` is the number
+$U_E / Z_E$, 0 A. A fault on the bus of every source that feeds it injects
 nothing into the earthing network: $r = 0$ there, said by the info diagnostic
 `FAULT_AT_FEEDING_BUS`.
 

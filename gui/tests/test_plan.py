@@ -161,7 +161,7 @@ async def test_the_bus_dialog_keeps_the_values_of_an_existing_source(user: User)
     _fire(user, "open", kind="bus", name="bus_source")
     await user.should_see(marker="dlg-source")
     # The source tab shows the stored phasors, not zeros.
-    shown = [e.value for e in user.find(kind=ui.input).elements if e.props.get("label") == "Re / A"]
+    shown = [e.value for e in user.find(kind=ui.input).elements if e.props.get("label") == "Re [A]"]
     assert sorted(shown, key=float) == ["25", "50", "100", "200", "1000"]
     user.find(marker="dlg-name").clear().type("Station 1")
     user.find(marker="dialog-apply").click()
@@ -220,10 +220,10 @@ async def test_the_branch_dialog_opens_the_switch(user: User):
 async def test_colouring_and_auto_layout_from_the_toolbar(user: User):
     page = await _page(user, "mv_ring")
     session = page.session
-    user.find(marker="colour-infeed_fault").click()
-    assert page.plan.mode == "infeed_fault"
+    user.find(marker="colour-group").click()
+    assert page.plan.mode == "group"
     canvas = next(iter(user.find(marker="canvas").elements))
-    assert canvas._props["colours"]["nodes"]["b10"] == "#D55E00"
+    assert set(canvas._props["colours"]["nodes"].values()) == {"#0072B2"}  # the closed ring: one earthing group
     user.find(marker="colour-epr").click()
     await user.should_see(marker="legend-empty")  # no result yet
     _fire(user, "move", positions={"b05": [900, 900]})
@@ -287,3 +287,66 @@ async def test_a_groundfield_document_is_imported_from_the_bus_dialog(user: User
 
 def test_free_names():
     assert free_name("L", []) == "L1" and free_name("L", ["L1", "L2"]) == "L3"
+
+
+async def test_the_colouring_menu_offers_types_topology_epr_and_currents(user: User):
+    """An earthing engineer reads the topology, the EPR and the currents off the plan; no more is offered."""
+    from groundinsight_gui.colouring import MODES
+    from groundinsight_gui.i18n import text
+
+    await _page(user, "mv_ring")
+    assert MODES == ("type", "group", "supply_area", "epr", "currents")
+    for mode in MODES:
+        assert len(user.find(marker=f"colour-{mode}").elements) == 1
+    for gone in ("voltage_level", "infeed_fault", "u_touch", "i_branch", "util_epr", "util_touch", "util_thermal",
+                 "characteristic", "diagnostics"):
+        await user.should_not_see(marker=f"colour-{gone}")
+        for language in ("de", "en"):
+            with pytest.raises(KeyError):  # no text is kept for what is not offered
+                text(language, f"colour_{gone}")
+
+
+async def test_a_project_with_a_colouring_that_is_not_offered_opens_coloured_by_type(user: User):
+    """A project file keeps its colouring by name; a name the menu does not offer must not break the plan."""
+    from groundinsight.api import SetColourScheme
+
+    page = await _page(user, "mv_ring")
+    page.apply(SetColourScheme(color_scheme="util_touch"))
+    assert page.plan.mode == "type"
+    await user.should_see("Bus- und Zweigtyp", marker="colour-mode")
+    page.apply(SetColourScheme(color_scheme="currents"))
+    assert page.plan.mode == "currents"
+    await user.should_see("Ergebnis: Erder- und Schirmströme (RMS)", marker="colour-mode")
+
+
+async def test_the_currents_are_written_at_electrodes_and_shields(user: User):
+    """Second way: the RMS currents of the library's own solve of a twin, formatted like the tiles."""
+    import warnings
+
+    from groundinsight.api import EXAMPLES
+    from groundinsight_gui.formatting import format_value
+
+    page = await _page(user, "mv_ring")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page.session.solve("F1")
+        twin = EXAMPLES["mv_ring"]()
+        gi.run_fault(twin, "F1")
+    page.fault = "F1"
+    user.find(marker="colour-currents").click()
+    canvas = next(iter(user.find(marker="canvas").elements))
+    buses = twin.res_buses("F1").filter(twin.res_buses("F1")["frequency_Hz"].is_null())
+    branches = twin.res_branches("F1").filter(twin.res_branches("F1")["frequency_Hz"].is_null())
+    electrode = dict(zip(buses["bus_name"], buses["I_bus_A"], strict=True))
+    shield = dict(zip(branches["branch_name"], branches["I_branch_A"], strict=True))
+    largest = max([*electrode.values(), *shield.values()])
+    notes = canvas._props["annotations"]
+    for bus, value in electrode.items():
+        text = f"{format_value(value, largest, 'de')} A"
+        assert notes["nodes"][bus]["value"] == text
+        assert f"Erderstrom {text}" in notes["nodes"][bus]["tip"]
+    for branch, value in shield.items():
+        text = f"{format_value(value, largest, 'de')} A"
+        assert notes["edges"][branch]["value"] == text
+        assert f"Schirmstrom {text}" in notes["edges"][branch]["tip"]
+    assert page.session.diagram_model.color_scheme == "currents"

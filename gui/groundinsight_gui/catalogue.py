@@ -12,7 +12,8 @@ formula is rejected with its reason and nothing changes.
 
 The dialogs are opened from the type tables of the network tab and from the
 "+" buttons of the plan's palette, so an empty project gets its first types
-without leaving the plan.
+without leaving the plan. A branch type can also be designed from a few
+accessible values (:mod:`~groundinsight_gui.designer`).
 """
 
 import json
@@ -24,6 +25,7 @@ from nicegui import ui
 import groundinsight as gi
 from groundinsight.api import AddBranchType, AddBusType, UpdateBranchType, UpdateBusType, copy_name
 
+from .designer import DesignDialog
 from .formatting import format_number, parse_number
 from .i18n import column_label
 
@@ -66,7 +68,7 @@ def library_types(kind: str) -> Dict[str, Any]:
     Parameters
     ----------
     kind : {"bus", "branch"}
-        Bus types (earth electrodes) or branch types (cables).
+        Bus types (earth electrodes) or branch types (cables and overhead lines).
 
     Returns
     -------
@@ -156,6 +158,10 @@ class TypeDialogs:
         language = self.page.language
         title = self.t(f"type_new_{kind}") if name is None else self.t("type_edit_title", name=name)
         inputs: Dict[str, Any] = {}
+
+        def submit() -> None:
+            self._submit(kind, name, values, inputs, dialog)
+
         with self.page.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[40rem] max-w-full").mark(
                 "type-dialog"):
             ui.label(title).classes("text-base font-medium")
@@ -164,19 +170,35 @@ class TypeDialogs:
                 value = values.get(field)
                 if how == "bool":
                     inputs[field] = ui.switch(label, value=bool(value)).mark(f"type-{field}")
-                elif how.startswith("number"):
-                    shown = "" if value is None else format_number(value, language, 12)
-                    inputs[field] = ui.input(label, value=shown).classes("w-full").mark(f"type-{field}")
-                else:
-                    inputs[field] = ui.input(label, value=value or "").classes("w-full").mark(f"type-{field}")
+                    continue
+                shown = ("" if value is None else format_number(value, language, 12)) if how.startswith(
+                    "number") else (value or "")
+                # Typing starts in the first field (the name); Enter applies.
+                inputs[field] = ui.input(label, value=shown).classes("w-full").on(
+                    "keydown.enter", submit).mark(f"type-{field}")
+                if len(inputs) == 1:
+                    inputs[field].props("autofocus")
             if kind == "branch":
                 ui.label(self.t("type_formula_hint")).classes("text-xs text-gray-500")
+            else:
+                self._table_hint(values)
             with ui.row().classes("w-full justify-end gap-2"):
                 ui.button(self.t("cancel_dialog"), on_click=dialog.close).props("flat no-caps")
-                ui.button(self.t("apply"), on_click=lambda: self._submit(kind, name, values, inputs, dialog)).props(
-                    "no-caps").mark("type-apply")
+                ui.button(self.t("apply"), on_click=submit).props("no-caps").mark("type-apply")
         dialog.on_value_change(lambda e: None if e.value else dialog.delete())
         dialog.open()
+
+    def _table_hint(self, values: Dict[str, Any]) -> None:
+        """Say where the formula is typed that a characteristic table wins over it."""
+        if (values.get("characteristic") or {}).get("impedance_source") == "table":
+            ui.label(self.t("type_table_hint")).classes("text-xs text-orange-800").mark("type-table-hint")
+
+    def _formula(self, field: str, raw: Any) -> str:
+        """A typed formula; a missing one is refused with the name of its field."""
+        text = str(raw or "").strip()
+        if not text:
+            raise ValueError(f"{column_label(self.page.language, field)}: {self.t('formula_missing')}")
+        return text
 
     def _read(self, kind: str, inputs: Dict[str, Any]) -> Dict[str, Any]:
         """The typed values, read as the fields want them."""
@@ -191,6 +213,8 @@ class TypeDialogs:
                 read[field] = parse_number(raw) if str(raw or "").strip() else None
             elif how == "text":
                 read[field] = str(raw or "").strip() or None
+            elif how == "formula":
+                read[field] = self._formula(field, raw)
             else:
                 read[field] = str(raw or "").strip()
         return read
@@ -244,19 +268,52 @@ class TypeDialogs:
 
             pick.on_value_change(picked)
             with ui.row().classes("w-full justify-between gap-2"):
-                ui.button(self.t("library_own"), icon="edit_note",
-                          on_click=lambda: (dialog.close(), self.open_new(kind))).props("flat no-caps").mark(
-                    "library-own")
+                with ui.row().classes("gap-2"):
+                    ui.button(self.t("library_own"), icon="edit_note",
+                              on_click=lambda: (dialog.close(), self.open_new(kind))).props("flat no-caps").mark(
+                        "library-own")
+                    if kind == "branch":
+                        ui.button(self.t("library_design"), icon="calculate", on_click=lambda: (
+                            dialog.close(), self.open_design(for_palette=for_palette))).props("flat no-caps").mark(
+                            "library-design")
                 with ui.row().classes("gap-2"):
                     ui.button(self.t("cancel_dialog"), on_click=dialog.close).props("flat no-caps")
-                    ui.button(self.t("apply"), on_click=lambda: self._add_from_library(
+                    ui.button(self.t("apply"), on_click=lambda: self.add_type(
                         kind, types[pick.value], name.value, dialog, for_palette)).props("no-caps").mark(
                         "library-apply")
         dialog.on_value_change(lambda e: None if e.value else dialog.delete())
         dialog.open()
 
-    def _add_from_library(self, kind: str, library_type: Any, name: str, dialog: Any, for_palette: bool) -> None:
-        """Add the picked type under the given name."""
+    def open_design(self, *, for_palette: bool = False) -> None:
+        """
+        Design a branch type from a few accessible values and add it.
+
+        Parameters
+        ----------
+        for_palette : bool
+            Opened from the palette: the added type becomes the type of new
+            branches.
+        """
+        DesignDialog(self).open(for_palette=for_palette)
+
+    def add_type(self, kind: str, library_type: Any, name: str, dialog: Any, for_palette: bool) -> None:
+        """
+        Add a type of the library or of the designer under the given name.
+
+        Parameters
+        ----------
+        kind : {"bus", "branch"}
+            The catalogue.
+        library_type : BusType or BranchType
+            The type to add.
+        name : str
+            Its name in the project; empty keeps the type's own.
+        dialog : nicegui.ui.dialog
+            The dialog to close once the type is added; it stays open if the
+            session refuses the type.
+        for_palette : bool
+            The added type becomes the type of new elements.
+        """
         definition = json.loads(library_type.model_dump_json())
         definition["name"] = (name or "").strip() or library_type.name
         if self._apply(_ADD[kind](definition=definition)):

@@ -180,12 +180,15 @@ def test_a_fault_on_the_feeding_bus_has_no_earth_current():
     assert "FAULT_AT_FEEDING_BUS" in {d.code for d in result.diagnostics}
 
 
-def test_no_fault_current_leaves_r_undefined():
+def test_no_fault_current_leaves_r_undefined_and_no_earth_current():
     net = _line(complex(1.0, 0.0), complex(1.0, 0.0))
     net.frequencies = [FREQ, 250.0]
     net.sources["Q"].values = {FREQ: 1000.0, 250.0: 0.0}
     factor = _factor(net, "F")
-    assert factor.value[250.0] is None and factor.i_earth[250.0] is None
+    # 0/0 has no value, the earth current U_E / Z_E has one: none flows.
+    assert factor.value[250.0] is None
+    assert complex(factor.u_earthing[250.0]) == 0 and factor.z_earthing[250.0] is not None
+    assert complex(factor.i_earth[250.0]) == 0
 
 
 def test_value_current_is_a_deprecated_alias():

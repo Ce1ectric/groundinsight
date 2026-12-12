@@ -100,6 +100,7 @@ warnings raised during the check keep their own codes (`FREQUENCY_ORDER`,
 | `NO_FAULT` | error | No fault. |
 | `FAULT_UNKNOWN` | error | The `fault=` argument names no fault of the network. |
 | `BRANCH_UNKNOWN_BUS` | error | A branch end names an unknown bus; the solver would drop the branch. |
+| `BRANCH_SELF_LOOP` | warning | A branch joins a bus to itself and carries nothing; new ones are refused, a stored network may hold one. |
 | `SOURCE_UNKNOWN_BUS` | error | A source names an unknown bus; the solver would ignore it. |
 | `FAULT_UNKNOWN_BUS` | error | A fault names an unknown bus. |
 | `NEUTRAL_UNKNOWN_BUS` | error | A neutral-point element names an unknown bus. |
@@ -380,7 +381,9 @@ project (`session.views`, stored in the project file) are edited with
 `SetColourScheme` keeps the diagram's colouring in the project.
 `session.export_tables(directory)`, `ProjectSession.from_tables(directory)`
 and `session.import_pandapower(path, ...)` move a network in and out as CSV
-tables or from a pandapower file.
+tables or from a pandapower file; `csv_format="excel"` of `export_tables`
+writes semicolons and decimal commas for a German Excel, and `from_tables`
+reads both forms.
 
 A command calls the library's own editing API, so the library validates the
 input and re-derives the impedances; a rejected command raises `CommandError`
@@ -438,7 +441,7 @@ the network taken at submission, so editing can go on meanwhile:
 | Request | Library call | Result tables |
 |---|---|---|
 | `SolveRequestDTO`, `SolveAllRequestDTO` | `gi.solve` | a `FaultResultDTO` per fault |
-| `SweepRequestDTO` | `gi.run_sweep` (+ `gi.summarize` of `summary_value` per bus) | `buses`, `impedances`, `branches`, `summary` |
+| `SweepRequestDTO` | `gi.run_sweep` (+ `gi.summarize` of the RMS `summary_value` per bus) | `buses`, `impedances`, `branches`, `summary` |
 | `OutageStudyRequestDTO` | `gi.run_outage_study` | `buses`, `branches` |
 | `MaxRhoRequestDTO` | `gi.find_max_rho_scaling` | `rho_max` |
 | `CutsRequestDTO` | `gi.analyze_cuts` | `cuts` |

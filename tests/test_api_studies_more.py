@@ -158,7 +158,16 @@ def test_reference_cases_and_sweep_statistics():
         warnings.simplefilter("ignore")
         study = gi.run_sweep(twin, fault="fault_at_remote_bus", points=[
             gi.SweepPoint(label=f"rho {r:g}", bus_rho={"bus_fault": r}) for r in (50.0, 100.0, 200.0)])
-    assert sweep.tables["summary"].rows == _rows(gi.summarize(study.buses(), "EPR_V", by=["bus_name"]))
+    # Over the points, of one quantity: the RMS value, not a mix of it with every frequency.
+    buses = study.buses()
+    summary = gi.summarize(buses.filter(buses["is_rms"]), "EPR_V", by=["bus_name"])
+    assert sweep.tables["summary"].rows == _rows(summary)
+    rows = {r["bus_name"]: r for r in sweep.tables["summary"].rows}
+    for name, row in rows.items():  # second way, by hand
+        values = [r["EPR_V"] for r in sweep.tables["buses"].rows if r["bus_name"] == name and r["is_rms"]]
+        assert row["n"] == len(values) == len(points)
+        assert row["mean"] == pytest.approx(sum(values) / len(values), rel=1e-12)
+        assert (row["min"], row["max"]) == (min(values), max(values))
     session.close()
 
 

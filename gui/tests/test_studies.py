@@ -19,7 +19,7 @@ import groundinsight as gi
 from groundinsight.api import EXAMPLES
 
 from groundinsight_gui.app import AppOptions, build_app
-from groundinsight_gui.colouring import NEUTRAL, utilisation_colour
+from groundinsight_gui.studies import LimitError, parse_curve
 
 pytestmark = pytest.mark.anyio
 
@@ -135,8 +135,8 @@ async def test_outage_study(user: User):
     await _page(user, "mv_ring")
     await _study(user, "outage", branches=["L_05_06", "L_15_16"])
     study = _quiet(gi.run_outage_study, EXAMPLES["mv_ring"](), fault="F1", scenarios=[
-        gi.Outage(name="L_05_06 open", disabled_branches=["L_05_06"]),
-        gi.Outage(name="L_15_16 open", disabled_branches=["L_15_16"])])
+        gi.Outage(name="L_05_06 offen", disabled_branches=["L_05_06"]),
+        gi.Outage(name="L_15_16 offen", disabled_branches=["L_15_16"])])
     assert _shown(user, "buses") == _rows(study.compare_buses())
     await user.should_see(marker="study-chart")
 
@@ -144,10 +144,13 @@ async def test_outage_study(user: User):
 async def test_rho_f_sweep_with_statistics(user: User):
     await _page(user, "quickstart")
     await _study(user, "sweep", buses=["bus_fault"], rho="50; 100; 200")
-    points = [gi.SweepPoint(label=f"rho {r:g}", bus_rho={"bus_fault": r}, parameters={"rho_Ohm_m": r})
+    points = [gi.SweepPoint(label=f"ρ = {r:g} Ω·m", bus_rho={"bus_fault": r}, parameters={"rho_Ohm_m": r})
               for r in (50.0, 100.0, 200.0)]
     study = _quiet(gi.run_sweep, EXAMPLES["quickstart"](), fault="fault_at_remote_bus", points=points)
-    assert _shown(user, "summary") == _rows(gi.summarize(study.buses(), "EPR_V", by=["bus_name"]))
+    buses = study.buses()
+    assert _shown(user, "summary") == _rows(
+        gi.summarize(buses.filter(buses["is_rms"]), "EPR_V", by=["bus_name"]))
+    assert {row["n"] for row in _shown(user, "summary")} == {3}  # one value per point (UI-09)
     assert _shown(user, "buses") == _rows(study.buses())
 
 
@@ -168,7 +171,7 @@ async def test_bus_response(user: User):
     _quiet(gi.run_fault, twin, "F1")
     response = gi.bus_response(twin, fault="F1")
     assert _shown(user, "extremes") == _rows(response.extremes())
-    assert _shown(user, "sweep") == _rows(response.sweep([1.0, 5.0], labels=["1 Ohm", "5 Ohm"]))
+    assert _shown(user, "sweep") == _rows(response.sweep([1.0, 5.0], labels=["1 Ω", "5 Ω"]))
 
 
 async def test_max_rho_scaling(user: User):
@@ -188,7 +191,7 @@ async def test_thermal_check(user: User):
     assert _shown(user, "limits") == _rows(gi.check_conductor_limits(twin, "F", t_k_s=1.0, r_to_x=0.1))
 
 
-async def test_touch_check_and_the_utilisation_colouring(user: User):
+async def test_touch_check_and_the_assessment_against_the_criteria(user: User):
     page = await _page(user, "stations")
     await _study(user, "touch", u_limit="0,1:600; 1:100", t_k_s="0,5")
     twin = _station_network()
@@ -208,21 +211,17 @@ async def test_touch_check_and_the_utilisation_colouring(user: User):
     assert criteria.u_touch_limit == [(0.1, 600.0), (1.0, 100.0)] and criteria.u_e_limit_V == 400.0
 
     await _run_fault(user)
-    user.find(marker="tab-plan").click()
-    user.find(marker="colour-util_touch").click()
-    canvas = _element(user, "canvas")
-    # Second way: the library's check, in percent, on the ramp of the GUI.
-    percent = {r["bus_name"]: None if r["utilisation"] is None else 100.0 * r["utilisation"]
-               for r in frame.iter_rows(named=True)}
-    top = max(150.0, max(v for v in percent.values() if v is not None))
-    expected = {b: NEUTRAL if v is None else utilisation_colour(v, top) for b, v in percent.items()}
-    assert canvas._props["colours"]["nodes"] == expected
-    assert page.session.diagram_model.color_scheme == "util_touch"
-    # EPR against U_E: the RMS EPR of the twin over 400 V.
-    user.find(marker="colour-util_epr").click()
-    epr = {r["bus_name"]: 100.0 * r["EPR_V"] / 400.0 for r in frame.iter_rows(named=True)}
-    top = max(150.0, max(epr.values()))
-    assert canvas._props["colours"]["nodes"] == {b: utilisation_colour(v, top) for b, v in epr.items()}
+    # Second way: the library's check, in percent, in the assessment table of the results tab.
+    grid = _element(user, "grid-assessment_buses")
+    shown = {row["bus_name"]: row for row in grid.options["rowData"]}
+    for row in frame.iter_rows(named=True):
+        touch = shown[row["bus_name"]]["touch_utilisation_pct"]
+        if row["utilisation"] is None:  # no touch factor at this bus: nothing was assessed
+            assert touch is None
+        else:
+            assert touch == pytest.approx(100.0 * row["utilisation"], rel=1e-12)
+        # EPR against U_E: the RMS EPR of the twin over 400 V.
+        assert shown[row["bus_name"]]["epr_utilisation_pct"] == pytest.approx(100.0 * row["EPR_V"] / 400.0, rel=1e-12)
 
 
 async def test_transient(user: User):
@@ -247,6 +246,64 @@ async def test_transient(user: User):
     user.find(marker="transient-statistics-run").click()
     shown = _element(user, "transient-statistics").options["rowData"]
     assert shown == _rows(result.statistics(0.005, 0.03))
+
+
+async def test_a_window_the_statistics_cannot_use_is_refused_at_its_field(user: User):
+    """Pass 20, G9: a reversed window came as "Änderung abgelehnt: the window ends at 0.01 s, before ..."."""
+    await _page(user, "pulse")
+    await _study(user, "transient", amplitude="100", t_off="0,02", t_end="0,04", dt="0,001",
+                 observe_branches=["L1"])
+    start, end = _element(user, "transient-t-start"), _element(user, "transient-t-end")
+    shown = _element(user, "transient-statistics").options["rowData"]
+    for typed_start, typed_end, field, message in (
+            ("0,03", "0,01", end, "Endet vor dem Anfang des Fensters (0,03 s)"),
+            ("0,05", "", start, "Kein Abtastwert im Fenster; die Rechnung reicht von 0 bis 0,039 s"),
+            ("abc", "", start, "Keine Zahl: abc")):
+        start.set_value(typed_start)
+        end.set_value(typed_end)
+        user.find(marker="transient-statistics-run").click()
+        assert field.error == message
+        assert (start if field is end else end).error is None
+        assert _element(user, "transient-statistics").options["rowData"] == shown  # the last good table stays
+    assert not any("abgelehnt" in m or "window" in m for m in user.notify.messages)
+    # A good window clears the reason and computes; second way: the library refuses the same windows.
+    start.set_value("0,005")
+    end.set_value("0,03")
+    user.find(marker="transient-statistics-run").click()
+    assert start.error is None and end.error is None
+    result = gi.TransientStudy(_transient_network(), "F1")
+    from groundinsight.simulation import waveforms
+    result.set_source_waveform("S1", waveforms.step(100.0, t_off=0.02))
+    solved = result.solve(t_end=0.04, dt=0.001)
+    assert solved.to_polars()["time_s"].max() == 0.039  # the last sample, as the reason says
+    for window in ((0.03, 0.01), (0.05, None)):
+        with pytest.raises(ValueError):
+            solved.statistics(*window)
+
+
+def test_the_window_of_a_transient_holds_samples_or_says_why_not():
+    from groundinsight_gui.studies import window_problem
+
+    times = [0.0, 0.01, 0.02]
+    assert window_problem(times, None, None) is None
+    assert window_problem(times, 0.01, 0.01) is None
+    assert window_problem(times, 0.02, 0.01) == "window_reversed"
+    assert window_problem(times, 0.005, 0.008) == "window_empty"
+    assert window_problem(times, 0.03, None) == "window_empty"
+    assert window_problem(times, None, -0.01) == "window_empty"
+
+
+@pytest.mark.parametrize(("language", "word"), [("de", "Schirmstrom"), ("en", "shield current")])
+async def test_the_shield_current_of_a_transient_is_named_in_words(user: User, language, word):
+    """Pass 20, G9: the statistics showed the signal kind "i_branch" as the library names it."""
+    build_app(AppOptions(start_example="pulse", templates=TEMPLATES, language=language))
+    await user.open("/")
+    await _study(user, "transient", amplitude="100", t_off="0,02", t_end="0,04", dt="0,001",
+                 observe_branches=["L1"])
+    kind = next(c for c in _element(user, "transient-statistics").options["columnDefs"]
+                if c["field"] == "signal_kind")
+    assert f'"i_branch": "{word}"' in kind[":valueFormatter"]
+    assert "i_branch" in {r["signal_kind"] for r in _element(user, "transient-statistics").options["rowData"]}
 
 
 async def test_reference_cases(user: User):
@@ -338,5 +395,167 @@ async def test_pandapower_import(user: User, tmp_path):
     direct = _quiet(gi.from_pandapower, pp.from_json(str(path)), defaults=defaults, voltage_level_kV=20.0)
     assert imported.model_dump_json() == direct.model_dump_json()
     # The importer's reports (a transformer and a bus-to-bus switch are skipped) reach the user.
-    codes = [d.code for d in page.session.import_diagnostics]
-    assert codes and all(user.notify.contains(code) for code in codes)
+    # In one message with the way to the list, not one message each (pass 20, C.2).
+    records = page.session.import_diagnostics
+    assert len(records) > 1
+    assert user.notify.messages == [f"{len(records)} Meldungen zum Import. Einzelheiten im Reiter „Prüfung“."]
+    user.find(marker="tab-check").click()
+    await user.should_see(marker="import-diagnostics")
+    await user.should_see(f"Meldungen des Imports ({len(records)})")
+    for record in records:
+        await user.should_see(record.message)
+
+
+async def test_a_project_that_was_not_imported_has_no_import_list(user: User):
+    await _page(user, "mv_ring")
+    user.find(marker="tab-check").click()
+    await user.should_see(marker="check-ok")
+    await user.should_not_see(marker="import-diagnostics")
+
+
+def _loose(text):
+    """The typed limit without any check: what the dialog used to pass on."""
+    def number(part):
+        return float(part.strip().replace(",", "."))
+
+    if ":" not in text:
+        return number(text)
+    return [(number(t), number(u)) for t, u in (p.split(":") for p in text.split(";") if p.strip())]
+
+
+@pytest.mark.parametrize(("typed", "key"), [
+    ("abc", "not_a_number"),
+    ("0,5:220; x:117", "not_a_number"),
+    ("0", "not_positive"),
+    ("-5", "not_positive"),
+    ("0,5:220", "curve_too_short"),
+    ("0,5:220; 0,5:117", "curve_not_increasing"),
+    ("1:117; 0,5:220", "curve_not_increasing"),
+    ("0,5:-220; 1:117", "curve_not_positive"),
+])
+async def test_a_limit_the_library_would_refuse_is_refused_with_its_reason(typed, key):
+    """Pass 20, FE-13: a curve with one time twice was taken, and the assessment vanished later."""
+    with pytest.raises(LimitError) as caught:
+        parse_curve(typed)
+    assert caught.value.key == key and caught.value.value == typed
+    if key != "not_a_number":
+        # Second way: the library refuses what the dialog used to pass on.
+        from groundinsight.analysis.touch import limit_at
+        with pytest.raises(ValueError):
+            limit_at(_loose(typed), 0.7)
+
+
+async def test_a_limit_the_library_takes_is_read_unchanged():
+    assert parse_curve("80") == 80.0
+    assert parse_curve("0,1:600; 1:100") == [(0.1, 600.0), (1.0, 100.0)]
+    assert parse_curve(" 0,05:716; 0,1:654 ;") == [(0.05, 716.0), (0.1, 654.0)]
+
+
+async def test_a_study_table_shows_a_ratio_in_percent_and_a_yes_or_no_in_words(user: User):
+    """Pass 20, NO-11: the touch check showed the utilisation as 3,65073 and "eingehalten" as false."""
+    await _page(user, "stations")
+    await _study(user, "touch", u_limit="0,1:600; 1:100", t_k_s="0,5")
+    grid = _element(user, "study-table-touch")
+    columns = {c["field"]: c for c in grid.options["columnDefs"]}
+    assert columns["utilisation"]["headerName"] == "Ausnutzung [%]"
+    assert "100" in columns["utilisation"][":valueFormatter"]  # shown in percent, the row keeps the ratio
+    assert columns["within_limit"][":valueFormatter"] == 'p => p.value == null ? \'–\' : ({"true": "ja", "false": "nein"})[String(p.value)]'
+    # The words, not a checkbox: a grid would infer "boolean" from a column of true and false and draw
+    # a checkbox, which ignores the formatter (the reference cases showed empty boxes).
+    assert columns["within_limit"]["cellDataType"] is False
+    assert "maximumSignificantDigits: 4" in columns["EPR_V"][":valueFormatter"]
+    assert grid.options["localeText"] == {"noRowsToShow": "Keine Zeilen"}
+    # Second way: the row is the library's, the ratio unchanged.
+    twin = _station_network()
+    _quiet(gi.run_fault, twin, "F")
+    frame = gi.check_touch_voltages(twin, "F", [(0.1, 600.0), (1.0, 100.0)], 0.5)
+    assert _shown(user, "touch") == _rows(frame)
+
+
+async def test_the_thermal_study_names_its_columns_and_elements_in_german(user: User):
+    """Pass 20, NO-06: "element", "current split", "I admissible", "earthing_conductor", "Umfang: nodes"."""
+    from groundinsight_gui.i18n import COLUMN_LABELS
+    await _page(user, "thermal")
+    await _study(user, "thermal", scope="nodes", t_k_s="1")
+    grid = _element(user, "study-table-limits")
+    for column in grid.options["columnDefs"]:
+        assert column["field"] in COLUMN_LABELS["de"], column["field"]  # a header of its own, not the code name
+    element = next(c for c in grid.options["columnDefs"] if c["field"] == "element")
+    assert '"earthing_conductor": "Erdungsleiter"' in element[":valueFormatter"]
+    assert "Umfang: Erdungsleiter und Erder" in _element(user, "study-values").text
+
+
+async def test_a_cut_offers_the_branches_at_the_fault_only(user: User):
+    """Pass 20, D.2: every branch was offered; one away from the fault failed with the library's ValueError."""
+    from groundinsight.api import AddFault, UpdateBranch
+
+    page = await _page(user, "mv_ring")
+    page.apply(AddFault(name="F2", bus="b03"))
+    page.apply(UpdateBranch(name="L_03_04", fields={"active": False}))  # no cut through an open branch
+    user.find(marker="calc-cuts").click()
+    await user.should_see(marker="study-dialog")
+    branches = _element(user, "study-branches")
+    assert list(branches.options) == ["L_09_10", "L_10_11"]  # F1 at b10
+    branches.set_value(["L_10_11"])
+    _element(user, "study-fault").set_value("F2")
+    assert list(branches.options) == ["L_02_03"] and branches.value == []
+
+
+async def test_the_study_tables_name_their_columns_and_words_in_german(user: User):
+    """Pass 20, D.2: "Wärmefaktor n" over the count of a sweep, "std", "p05", "base", "EPR_V", "50.0", "open"."""
+    await _page(user, "mv_ring")
+    await _study(user, "outage", branches=["L_05_06"])
+    columns = {c["field"]: c for c in _element(user, "study-table-buses").options["columnDefs"]}
+    assert {r["scenario"] for r in _shown(user, "buses")} == {"base", "L_05_06 offen"}
+    assert '"base": "Grundzustand"' in columns["scenario"][":valueFormatter"]
+    assert '"EPR_V": "EPR [V]"' in columns["metric"][":valueFormatter"]
+    assert "Effektivwert" in columns["frequency_Hz"][":valueFormatter"]
+    assert "toLocaleString('de-DE'" in columns["frequency_Hz"][":valueFormatter"]  # 50, not 50.0
+    await _study(user, "sweep", rho="50; 100")
+    await user.should_see(marker="study-table-summary", retries=JOB_RETRIES)  # the next result
+    headers = {c["field"]: c["headerName"] for c in _element(user, "study-table-summary").options["columnDefs"]}
+    assert headers["n"] == "Anzahl n" and headers["std"] == "Standardabweichung" and headers["p05"] == "5-%-Quantil"
+    assert {r["point"] for r in _shown(user, "buses")} == {"ρ = 50 Ω·m", "ρ = 100 Ω·m"}
+    await _study(user, "bus_response", electrodes="0,5")
+    await user.should_see(marker="study-table-extremes", retries=JOB_RETRIES)  # the next result
+    extremes = {c["field"]: c for c in _element(user, "study-table-extremes").options["columnDefs"]}
+    assert extremes["Z_network_Ohm"]["headerName"] == "Impedanz des Netzes [Ω]"
+    assert '"worst_passive": "ungünstigster passiver Erder"' in extremes["case"][":valueFormatter"]
+    assert {r["case"] for r in _shown(user, "sweep")} == {"0,5 Ω"}
+    await _study(user, "max_rho", u_limit="1000")
+    await user.should_see(marker="study-table-rho_max", retries=JOB_RETRIES)  # the next result
+    values = _element(user, "study-values").text
+    assert "Status: im ganzen Suchbereich zulässig" in values and "u epr" not in values and "bracket" not in values
+    await _study(user, "cuts", branches=["L_09_10"])
+    await user.should_see(marker="study-table-cuts", retries=JOB_RETRIES)  # the next result
+    from groundinsight_gui.i18n import COLUMN_LABELS
+    for column in _element(user, "study-table-cuts").options["columnDefs"]:
+        assert column["field"] in COLUMN_LABELS["de"], column["field"]
+    assert "Schnitte: 1" in _element(user, "study-values").text
+
+
+def test_a_decimal_comma_alone_is_one_number_not_two():
+    """Pass 20, D.2: "0,5" as the electrode of the bus response gave two electrodes, 0 Ω and 5 Ω."""
+    from groundinsight_gui.studies import parse_numbers
+
+    assert parse_numbers("0,5") == [0.5]
+    assert parse_numbers("0,5; 1") == [0.5, 1.0]
+    assert parse_numbers("0,5, 1,5") == [0.5, 1.5]
+    assert parse_numbers("50, 100, 200") == parse_numbers("50,100,200") == [50.0, 100.0, 200.0]
+
+
+@pytest.mark.parametrize(("csv_format", "start"), [(None, b"\xef\xbb\xbfname;type;"), ("standard", b"name,type,")])
+async def test_the_export_is_for_excel_or_standard(user: User, tmp_path, csv_format, start):
+    """Pass 20, IO-06: semicolons and decimal commas by default on a German page; both are read back."""
+    page = await _page(user, "mv_ring")
+    user.find(marker="io-export_tables").click()
+    await user.should_see(marker="io-csv-format")
+    user.find(marker="io-path").type(str(tmp_path / "t"))
+    if csv_format:
+        _element(user, "io-csv-format").set_value(csv_format)
+    user.find(marker="io-apply").click()
+    await user.should_see("Exportiert", retries=50)
+    assert (tmp_path / "t" / "branches.csv").read_bytes().startswith(start)
+    direct = gi.network_from_tables(str(tmp_path / "t"))
+    assert direct.model_dump_json() == gi.network_from_tables(EXAMPLES["mv_ring"]().to_tables()).model_dump_json()
+    assert page.session.network.name == direct.name

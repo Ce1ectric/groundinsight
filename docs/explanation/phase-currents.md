@@ -69,7 +69,7 @@ fixed by the topology alone and the impedance value cannot change it.
 Where cycles exist and the formula is missing, the solve falls back to a
 proxy for $Z_\text{red}$ — `Z_self` for a branch with a grounding conductor,
 `length` for one without — and says so once per solve with a
-`ModelAssumptionWarning`, code `PHASE_PROXY`, that names the branches. Those
+`ModelAssumptionWarning`, code `PHASE_PROXY`, whose `elements` are the branches. Those
 two quantities are not comparable, so the split between routes of different
 construction is then a heuristic. Declare the formula whenever the ring mixes
 cable and overhead line.

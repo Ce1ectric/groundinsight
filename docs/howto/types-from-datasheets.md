@@ -23,9 +23,13 @@ agreement stated below.
 !!! tip "Common cables are ready to use"
 
     The [standard types](../reference/standard-types.md) build these
-    formulas for 20 kV cable systems (NA2XS(F)2Y, N2XS(F)2Y, trefoil) and
-    NAYY cables from their data sheets: `gi.standard_branch_types()`, or
-    `gi.cable_system_type(...)` / `gi.lv_cable_type(...)` for another cable.
+    formulas for 20 kV cable systems (NA2XS(F)2Y, N2XS(F)2Y, trefoil),
+    NAYY cables and overhead lines from 0.4 to 380 kV (without an earth wire
+    at 10 and 20 kV) from their data sheets: `gi.standard_branch_types()`,
+    or `gi.cable_system_type(...)` / `gi.lv_cable_type(...)` /
+    `gi.overhead_line_type(...)` for another cable or line. Without a data
+    sheet, [`gi.design_branch_type(...)`](#without-a-data-sheet-the-type-designer)
+    makes a type from materials, cross-sections and the laying.
 
 ## What a branch type needs
 
@@ -355,6 +359,45 @@ conductors sit much higher than a buried cable, so the closed form loses
 accuracy sooner: 2·10⁻⁴ in r at 50 Hz, 1.6·10⁻³ at 250 Hz, and up to 2·10⁻²
 at 2.5 kHz in 10 Ω·m soil.
 
+## Overhead line without earth wire
+
+Without an earth wire there is no earthing conductor between the stations:
+nothing returns a part of the fault current, and nothing joins the earth
+electrodes of the two ends. The whole current the line carries enters the soil
+through the electrodes at the fault, and the reduction factor of the line is 1.
+The branch type says so with `grounding_conductor=False`, the open end `"nan"`
+as self impedance and no coupling; what remains of the line is its phase
+conductor,
+
+$$
+Z_{pp}' = R' + \pi^2 10^{-4} f + j\,4\pi 10^{-4} f \ln\frac{D_E}{\mathrm{GMR}},
+$$
+
+which decides how the fault current divides in a ring of lines and cables,
+and its capacitance to earth, which a neutral-point element charges. For the
+conductor 94-AL1/15-ST1A of the example above:
+
+```python
+import groundinsight as gi
+
+line = gi.standard_branch_types()["94-AL1/15-ST1A 20 kV overhead line, no earth wire"]
+print(line.grounding_conductor, line.self_impedance_formula, line.mutual_impedance_formula)
+print(line.phase_impedance_formula)
+print(line.c_earth_nf_per_km)
+```
+
+```text
+False nan 0*l
+(0.306 + pi**2*1e-4*f + j*4*pi*1e-4*f*log(658*sqrt(rho/f)/0.00529585))*l
+5.06
+```
+
+The geometry behind the capacitance is that of a typical line; it and the 10
+and 20 kV lines of the library are on
+[Standard types](../reference/standard-types.md#overhead-lines-without-earth-wire),
+next to the library's lines with an earth wire (110 to 380 kV) and with a
+PEN (0.4 kV).
+
 ## Electrode impedance of a station
 
 A `BusType` needs the impedance of the station's electrode to remote earth,
@@ -409,6 +452,92 @@ evaluator accepts that as converged at every length. A formula that behaves
 like $\sqrt{f}$ or $\log f$ near 0 Hz still gets a `DCLimitWarning`
 "converges only slowly". The electrode formulas contain no `f` and are
 unchanged at 0 Hz.
+
+## Without a data sheet: the type designer
+
+Often the data sheet is not at hand, but the cable is known well enough:
+aluminium 150 mm², copper screen 25 mm², 20 kV, laid flat. For that case
+`gi.design_branch_type` takes a `gi.CableDesign` or a `gi.OverheadLineDesign`,
+looks up or estimates what is missing, and writes the formulas of this page.
+The script is [`type_designer.py`](../snippets/type_designer.py).
+
+```python
+--8<-- "docs/snippets/type_designer.py:cable"
+```
+
+The result carries the type, its per-km figures at ρ = 100 Ω·m and 50 Hz
+(`rho=` and `frequency=` choose others) and one sentence for everything it
+looked up or estimated — the same sentences stand in the description of the
+type:
+
+| What | Where it comes from |
+|---|---|
+| Resistance of conductor and screen | EN 60228 for copper and aluminium of the tabulated cross-sections; otherwise resistivity over cross-section (IEC 60287-1-1: Cu 17.241, Al 28.264, Pb 214 Ω·mm²/km); at `temperature_C` with α₂₀ = 0.00393, 0.00403 and 0.004 K⁻¹ |
+| Diameter over the insulation | compacted round conductor of 90 % fill plus the nominal XLPE insulation of 10, 20 and 30 kV cables (3.4, 5.5, 8.0 mm) |
+| Outer diameter | diameter over the insulation plus 9 mm |
+| Capacitance to the screen | coaxial insulation with ε<sub>r</sub> = 2.4 |
+
+Every value of the data sheet that is known replaces its estimate
+(`conductor_resistance`, `screen_resistance`, `diameter_over_insulation_mm`,
+`insulation_thickness_mm`, `outer_diameter_mm`, `screen_diameter_mm`,
+`capacitance_nf_per_km`); with all of them the designer writes the type of
+`gi.cable_system_type` character for character. Over the 20 kV cables of the
+standard library the estimates move the reduction factor by at most 0.22 %,
+because the lengths enter through a logarithm only. A cable of another
+voltage level needs its diameter over the insulation or its insulation
+thickness.
+
+The laying, the screen and the temperature are choices of the design:
+
+```python
+--8<-- "docs/snippets/type_designer.py:variants"
+```
+
+```text
+laying                       R_S [Ohm/km]  GMR [mm]       r  r exact, mean  worst core
+trefoil, touching                  0.7270     26.65  0.3370         0.3370      0.3370
+flat, touching                     0.7270     31.09  0.3412         0.3413      0.3416
+flat, axis distance 200 mm         0.7270     97.89  0.3756         0.3757      0.3771
+trefoil, screen 16 mm² Cu          1.1500     26.65  0.4871         0.4871      0.4871
+trefoil, screen 25 mm² Al          1.2000     26.65  0.5024         0.5024      0.5024
+trefoil, 70 °C                     0.8699     26.65  0.3920         0.3920      0.3920
+screen bonded at one end           0.7270         -  1.0000
+```
+
+- **Flat formation.** The three screens are one conductor of the radius
+  $(r_S\,d_m^2)^{1/3}$ with the geometric mean axis distance
+  $d_m = \sqrt[3]{2}\,d$. Unlike in trefoil this is the mean over the three
+  cores: the exact reduction of the three screens (`r_exact_mean`,
+  `r_exact_max` of the figures) differs with the faulted core, by 0.4 % for
+  the outer cores at 200 mm and 50 Hz. At harmonics the difference grows to
+  a few per cent; use the least favourable core where that matters.
+- **Three-core cable with a common screen** (`construction="three-core"`,
+  with the mean diameter of the screen): $Z_s' = R_S' + E(r_S)$ and
+  $Z_m' = E(r_S)$, the cores lying inside the screen.
+- **Screen bonded at one end** (`bonding="single-point"`): the screen carries
+  no fault current, the type has no earthing conductor and r = 1, as an
+  overhead line without an earth wire.
+- **Temperature.** The library types are 20 °C types; a design at operating
+  temperature has the higher screen resistance and the higher reduction
+  factor.
+
+An overhead line is designed from the conductors of the library and the
+typical geometry of its voltage level, every distance of which can be
+replaced. Two earth wires are one conductor of half the resistance and the
+radius $\sqrt{\mathrm{GMR}\,d_{QQ}}$, the distance to the phase conductors
+the geometric mean of all six distances, as in IEC 60909-3:
+
+```python
+--8<-- "docs/snippets/type_designer.py:line"
+```
+
+```text
+243-AL1/39-ST1A 110 kV overhead line, earth wire 44-AL1/32-ST1A: r = 0.7864
+243-AL1/39-ST1A 110 kV overhead line, earth wire 2 x 44-AL1/32-ST1A, d = 4.1 m, d_E = 12 m: r = 0.6466
+```
+
+In the graphical interface the same designer is the dialog **Design a type**
+of the type library ([The graphical interface](../getting-started/gui.md)).
 
 ## Check a new type
 

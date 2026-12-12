@@ -21,6 +21,7 @@ The tests are skipped when Playwright or its Chromium is not installed
 """
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -206,7 +207,7 @@ def test_double_click_opens_the_dialog_and_apply_changes_the_bus(page):
     _node(page, "bus2").dblclick()
     dialog = page.locator(".q-dialog")
     dialog.wait_for()
-    rho = dialog.get_by_label("ρ / Ω·m")
+    rho = dialog.get_by_label("ρ [Ω·m]")
     rho.fill("333")
     dialog.get_by_role("button", name="Übernehmen").click()
     dialog.wait_for(state="hidden")
@@ -222,7 +223,7 @@ def test_the_dialog_takes_the_keyboard_and_reports_a_wrong_entry_at_its_field(pa
     page.wait_for_timeout(400)
     # The name has the focus: typing replaces nothing else.
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Name"
-    rho = dialog.get_by_label("ρ / Ω·m")
+    rho = dialog.get_by_label("ρ [Ω·m]")
     rho.fill("abc")
     rho.press("Enter")
     dialog.get_by_text("Keine Zahl: abc").wait_for()  # under the field, not in a toast
@@ -360,6 +361,49 @@ def test_shift_click_and_a_frame_select_several_and_the_group_moves_and_goes(pag
     page.keyboard.press("Delete")
     _node(page, "bus3").wait_for(state="detached")
     assert page.locator(".vue-flow__node").count() == 1 and page.locator("[data-branch]").count() == 0
+    assert page.errors == []
+
+
+def _settled(page, name):
+    """The centre of a symbol once it stands still (the plan fits itself to the window after loading)."""
+    last = None
+    for _ in range(50):
+        now = _centre(_node(page, name))
+        if now == last:
+            return now
+        last = now
+        page.wait_for_timeout(100)
+    return last
+
+
+def test_a_group_dragged_by_its_frame_is_one_undo_step(page):
+    """Pass 20, A.18: dragging a framed group took two undo steps, the first of which did nothing."""
+    _node(page, "bus1").click()  # the canvas has the keys
+    page.locator(".gi-node.gi-sel[data-bus='bus1']").wait_for()
+    (x2, y2), (x3, y3) = _settled(page, "bus2"), _settled(page, "bus3")
+    page.keyboard.down("Shift")
+    page.mouse.move(min(x2, x3) - 40, min(y2, y3) - 60)
+    page.mouse.down()
+    page.mouse.move(max(x2, x3) + 40, max(y2, y3) + 60, steps=10)
+    page.mouse.up()
+    page.keyboard.up("Shift")
+    page.get_by_text("3 Elemente ausgewählt").wait_for()
+    before = [_centre(_node(page, n)) for n in ("bus2", "bus3")]
+    page.mouse.move(x2, y2)  # on the frame, which drags the selection
+    page.mouse.down()
+    for k in range(1, 11):
+        page.mouse.move(x2, y2 + 8 * k)
+    page.mouse.up()
+    undo = page.get_by_role("button", name="Rückgängig")
+    page.wait_for_function("() => !document.querySelector('[aria-label=\"Rückgängig\"]').disabled")
+    page.wait_for_timeout(600)
+    assert _centre(_node(page, "bus2"))[1] > before[0][1] + 40
+
+    undo.click()
+    page.wait_for_timeout(800)
+    after = [_centre(_node(page, n)) for n in ("bus2", "bus3")]
+    assert after == [pytest.approx(b, abs=1) for b in before]
+    assert undo.is_disabled()  # the drag was a single step
     assert page.errors == []
 
 
@@ -539,6 +583,31 @@ def test_finding_an_element_from_the_table_and_by_its_name(page):
     assert page.errors == []
 
 
+
+def test_a_name_and_enter_in_the_search_of_the_plan_jump_to_the_element(page):
+    page.get_by_role("button", name="Neu").click()
+    page.get_by_text("MS-Ring", exact=True).click()
+    page.locator(".vue-flow__node[data-id='b20']").wait_for()
+    _settled(page, "b17")
+    assert not _in_the_middle(page, "b17")
+    search = page.get_by_label("Element suchen")
+    # The whole name and Enter, without a choice in the list.
+    search.fill("b17")
+    search.press("Enter")
+    page.locator("[data-bus='b17'].gi-sel").wait_for()
+    page.wait_for_timeout(400)
+    assert _in_the_middle(page, "b17")
+    page.wait_for_function("document.querySelector('[aria-label=\"Element suchen\"]').value === ''")
+    # A part of a name and the arrow keys: Enter takes the element the arrows went to (b10, b11).
+    search.fill("b1")
+    search.press("ArrowDown")
+    search.press("ArrowDown")
+    search.press("Enter")
+    page.locator("[data-bus='b11'].gi-sel").wait_for()
+    page.wait_for_timeout(400)
+    assert _in_the_middle(page, "b11") and page.locator(".gi-node.gi-sel").count() == 1
+    assert page.errors == []
+
 def test_solving_from_the_plan_shows_the_result_in_the_plan(page):
     page.get_by_role("button", name="Rechnen").click()  # the plan's own
     value = _node(page, "bus3").locator(".gi-value")
@@ -595,12 +664,12 @@ def test_a_neutral_point_is_entered_in_the_bus_dialog(page):
     switch = dialog.get_by_text("Sternpunktbehandlung an diesem Bus")
     switch.wait_for()
     switch.click()
-    coil = dialog.get_by_label("Spulenstrom / A")
+    coil = dialog.get_by_label("Spulenstrom [A]")
     assert not coil.is_visible()                               # isolated: nothing more to enter
     dialog.get_by_label("Art der Sternpunktbehandlung").click()
     page.get_by_role("option", name="gelöscht (Erdschlussspule)").click()
     coil.wait_for()                                            # the coil has its fields now
-    assert not dialog.get_by_label("Strom durch den Sternpunkt, Re / A").is_visible()
+    assert not dialog.get_by_label("Strom durch den Sternpunkt, Re [A]").is_visible()
     dialog.get_by_role("button", name="Übernehmen").click()
     dialog.get_by_text("Hier wird ein Wert gebraucht").wait_for()   # at the field, the dialog stays
     coil.fill("28,5")
@@ -613,4 +682,208 @@ def test_a_neutral_point_is_entered_in_the_bus_dialog(page):
     page.get_by_text("Sternpunkt:", exact=False).first.wait_for()   # the properties panel names it
     page.keyboard.press("ControlOrMeta+z")                     # one undo step
     note.wait_for(state="detached")
+    assert page.errors == []
+
+
+def _plan_width(page):
+    return page.locator(".gi-canvas").bounding_box()["width"]
+
+
+def test_the_side_columns_of_the_plan_fold_in_a_narrow_window(page):
+    """UI-05: at half the width of a screen the plan kept 94 to 174 px between two fixed columns."""
+    tools, properties = page.locator(".gi-side-tools"), page.locator(".gi-side-properties")
+    assert tools.is_visible() and properties.is_visible()
+    for width in (720, 640):
+        page.set_viewport_size({"width": width, "height": 900})
+        tools.wait_for(state="hidden")
+        properties.wait_for(state="hidden")
+        assert _plan_width(page) > 0.85 * width
+    button = page.get_by_role("button", name="Werkzeuge ein- oder ausblenden")
+    assert button.get_attribute("aria-expanded") == "false"
+    button.click()                                             # unfolded by hand: stays so
+    tools.wait_for()
+    assert button.get_attribute("aria-expanded") == "true"
+    assert not properties.is_visible()
+    _tool(page, "Bus")
+    assert tools.is_visible()
+    page.set_viewport_size(VIEWPORT)
+    properties.wait_for()
+    assert tools.is_visible()
+    page.get_by_role("button", name="Eigenschaften ein- oder ausblenden").click()   # folds in a wide one too
+    properties.wait_for(state="hidden")
+    # Opened in a narrow window, the whole network is in the plan.
+    page.set_viewport_size({"width": 720, "height": 900})
+    page.reload()
+    _node(page, "bus1").wait_for()
+    page.wait_for_timeout(800)
+    plan = page.locator(".gi-canvas").bounding_box()
+    for name in ("bus1", "bus2", "bus3"):
+        x, _ = _centre(_node(page, name))
+        assert plan["x"] < x < plan["x"] + plan["width"], name
+    assert page.errors == []
+
+
+def _luminance(page, selector, what="backgroundColor"):
+    """Relative luminance (0 black, 1 white) of a colour of the first element of a selector."""
+    colour = page.locator(selector).first.evaluate(f"e => getComputedStyle(e).{what}")
+    red, green, blue = (int(part) / 255 for part in re.findall(r"\d+", colour)[:3])
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (red, green, blue)]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(page, text, ground):
+    light, dark = sorted((_luminance(page, text, "color"), _luminance(page, ground)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _choose_theme(page, name):
+    page.get_by_role("button", name="Erscheinungsbild").click()
+    page.locator(".q-menu .q-item").get_by_text(name, exact=True).click()
+    page.wait_for_timeout(400)
+
+
+def test_the_dark_appearance_reaches_page_plan_tables_and_charts(page):
+    """UI-10: every surface turns dark, the texts on it stay readable, and the choice can be taken back."""
+    assert _luminance(page, ".gi-toolbar") > 0.8
+    _choose_theme(page, "Dunkel")
+    for surface in ("body", ".gi-toolbar", ".gi-side-tools", ".gi-canvas", ".vue-flow__minimap"):
+        assert _luminance(page, surface) < 0.05, surface
+    assert _contrast(page, ".gi-label", ".gi-canvas") > 7
+    assert _contrast(page, ".gi-side-tools .text-gray-500", ".gi-side-tools") > 4.5
+    _screenshot(page, "plan_dark")
+    _solve_in_the_results_tab(page)
+    chart = page.locator(".nicegui-echart").first
+    chart.wait_for()
+    page.wait_for_timeout(500)
+    assert chart.evaluate("e => getElement(e).chart.giTheme") == "dark"
+    _screenshot(page, "results_dark")
+    page.get_by_role("tab", name="Netz", exact=True).click()
+    page.locator(".ag-row").first.wait_for()
+    assert _luminance(page, ".ag-root-wrapper") < 0.05
+    _screenshot(page, "tables_dark")
+    _choose_theme(page, "Hell")
+    assert _luminance(page, ".gi-toolbar") > 0.8
+    page.get_by_role("tab", name="Ergebnisse").click()
+    chart.wait_for()
+    page.wait_for_timeout(500)
+    assert chart.evaluate("e => getElement(e).chart.giTheme ?? 'default'") == "default"
+    assert page.errors == []
+
+
+def test_the_appearance_follows_the_system_until_one_is_chosen(page):
+    page.emulate_media(color_scheme="dark")
+    page.locator("body.body--dark").wait_for()
+    assert _luminance(page, ".gi-canvas") < 0.05
+    page.emulate_media(color_scheme="light")
+    page.locator("body.body--light").wait_for()
+    assert _luminance(page, ".gi-canvas") > 0.8
+    assert page.errors == []
+
+
+def test_the_axis_of_a_chart_writes_a_thousand_as_the_tables_do(page):
+    """D.1: the axis wrote "1,000" V, which is one volt to a German reader."""
+    _solve_in_the_results_tab(page)
+    page.locator(".nicegui-echart").first.wait_for()
+    page.wait_for_timeout(500)
+    axis, tooltip = page.locator(".nicegui-echart").first.evaluate(
+        """e => { const option = getElement(e).chart.getOption();
+                  return [[1000, 0.5].map(option.yAxis[0].axisLabel.formatter),
+                          [1234.56, null].map(option.tooltip[0].valueFormatter)]; }""")
+    assert axis == ["1000", "0,5"]
+    assert tooltip == ["1235", "–"]
+    assert page.errors == []
+
+
+def test_a_branch_at_a_bus_out_of_service_is_drawn_like_an_open_one(page):
+    """The plan's own drawing: dotted like an open branch, and the tooltip names the bus."""
+    assert page.locator("[data-branch='b12'].gi-off").count() == 0
+    _node(page, "bus2").dblclick()
+    dialog = page.locator(".q-dialog")
+    dialog.wait_for()
+    dialog.get_by_text("in Betrieb").click()
+    dialog.get_by_role("button", name="Übernehmen").click()
+    dialog.wait_for(state="hidden")
+    edge = page.locator("[data-branch='b12'].gi-off")
+    edge.wait_for()
+    assert edge.locator("title").text_content().endswith("Bus bus2 außer Betrieb")
+    # Its own switch is still closed: the menu offers to open it, not to close it.
+    page.locator("[data-branch='b12'] .gi-edge-hit").click(button="right", force=True)
+    assert page.locator(".gi-menu").get_by_text("Schalter öffnen").count() == 1
+    page.keyboard.press("Escape")
+    page.locator(".gi-menu").wait_for(state="detached")
+    page.keyboard.press("ControlOrMeta+z")                     # back in service: drawn as before
+    edge.wait_for(state="detached")
+    assert page.errors == []
+
+
+def test_a_branch_type_is_designed_from_key_data_and_drawn_with(page):
+    """The dialog "Design a type": typing keeps its focus while the preview follows, a refused
+    value blocks Apply, the added type is the palette's type and one undo step."""
+    page.get_by_role("button", name="Zweigtyp hinzufügen").click()
+    page.get_by_role("button", name="Aus Kenndaten berechnen").click()
+    dialog = page.locator(".q-dialog")
+    dialog.get_by_text("Reduktionsfaktor r").wait_for()
+    assert dialog.get_by_label("Name des Typs").input_value() == "3 x 1x150 Al / 25 Cu, 20 kV cable, trefoil"
+    assert "0,337" in dialog.inner_text() and "Ω·m" in dialog.inner_text()
+    spacing = dialog.get_by_label("Achsabstand")
+    spacing.click()
+    page.keyboard.type("5")                                       # too close: the cables would overlap
+    dialog.get_by_text("overlap").wait_for()
+    assert dialog.get_by_role("button", name="Übernehmen").is_disabled()
+    page.keyboard.type("0")                                       # still focused: 50 mm
+    page.wait_for_function(
+        "() => document.querySelector('.q-dialog input[aria-label=\"Name des Typs\"]').value.endsWith('at 50 mm')")
+    assert spacing.input_value() == "50"
+    dialog.get_by_role("button", name="Freileitung").click()
+    dialog.get_by_text("Typische Geometrie bei 20 kV").wait_for()
+    assert "Kein Erdungsleiter" in dialog.inner_text()
+    dialog.get_by_role("button", name="Kabel", exact=True).click()
+    dialog.get_by_text("Verlegeart").wait_for()
+    assert dialog.get_by_label("Achsabstand").input_value() == "50"    # the cable's values are kept
+    dialog.get_by_role("button", name="Übernehmen").click()
+    dialog.wait_for(state="detached")
+    name = "3 x 1x150 Al / 25 Cu, 20 kV cable, trefoil at 50 mm"
+    page.get_by_text(name).first.wait_for()                        # the palette draws with it
+    page.keyboard.press("ControlOrMeta+z")
+    page.get_by_text(name).first.wait_for(state="detached")
+    assert page.errors == []
+
+
+def _number(shown: str) -> float:
+    """The number of a value written in German on the plan ("1,234 A", "1.234 A" as a thousand)."""
+    digits = shown.rsplit(" ", 1)[0].replace("\u202f", "").replace(".", "").replace(",", ".")
+    return float(digits)
+
+
+def test_the_colouring_offers_five_entries_and_writes_the_currents_at_buses_and_branches(page):
+    _solve_in_the_results_tab(page)
+    page.get_by_role("tab", name="Netzplan").click()
+    page.get_by_role("button", name="Einfärben").click()
+    items = page.locator(".q-menu .q-item")
+    items.first.wait_for()
+    assert [text.strip() for text in items.all_inner_texts()] == [
+        "Bus- und Zweigtyp", "Erdungsgruppe (Topologie)", "Speisebereich",
+        "Ergebnis: EPR (RMS)", "Ergebnis: Erder- und Schirmströme (RMS)"]
+    page.get_by_text("Ergebnis: Erder- und Schirmströme (RMS)").click()
+    page.locator(".gi-edge-value").first.wait_for()  # the colouring has reached the canvas
+    # Second way: the RMS currents of the library's own solve.
+    import warnings
+
+    import groundinsight as gi
+    from groundinsight.api import EXAMPLES
+
+    twin = EXAMPLES["minimal"]()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        gi.run_fault(twin, "fault")
+    buses = twin.res_buses("fault").filter(twin.res_buses("fault")["frequency_Hz"].is_null())
+    branches = twin.res_branches("fault").filter(twin.res_branches("fault")["frequency_Hz"].is_null())
+    for bus, current in zip(buses["bus_name"], buses["I_bus_A"], strict=True):
+        shown = _node(page, bus).locator(".gi-value").inner_text()
+        assert shown.endswith(" A") and _number(shown) == pytest.approx(current, rel=1e-3), (bus, shown)
+        assert f"Erderstrom {shown}" in page.locator(f"[data-bus='{bus}']").get_attribute("title")
+    for branch, current in zip(branches["branch_name"], branches["I_branch_A"], strict=True):
+        shown = page.locator(f"[data-branch='{branch}'] .gi-edge-value").text_content().strip()
+        assert shown.endswith(" A") and _number(shown) == pytest.approx(current, rel=1e-3), (branch, shown)
+    _screenshot(page, "currents")
     assert page.errors == []

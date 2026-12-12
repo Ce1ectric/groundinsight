@@ -43,17 +43,32 @@ EVENTS = {
 }
 
 CANVAS_CSS = """
-.gi-canvas { position: relative; width: 100%; height: 100%; outline: none; background: #fbfbfa; }
-.gi-menu { position: absolute; z-index: 20; min-width: 13rem; padding: 4px 0; background: #fff;
-           border: 1px solid #d6dbe1; border-radius: 6px; box-shadow: 0 6px 18px rgba(31, 42, 54, 0.18);
-           font-size: 13px; color: #1f2a36; user-select: none; }
+.gi-canvas { position: relative; width: 100%; height: 100%; outline: none; background: var(--gi-paper);
+             --gi-paper: #fbfbfa; --gi-ink: #1f2a36; --gi-ink-2: #3b4652; --gi-ink-3: #6b7480; --gi-menu: #fff;
+             --gi-menu-hover: #e8f0fb; --gi-line: #d6dbe1; --gi-danger: #b3261e; --gi-fault: #b84a00;
+             --gi-neutral: #2e6b3a; --gi-infeed: #0072B2; --gi-casing: transparent; }
+/* The dark plan. The colours of the colourings stay those of the legend; a light casing keeps the
+   dark ones among them (black, the low end of the scale) visible. */
+.body--dark .gi-canvas { --gi-paper: #1e2227; --gi-ink: #e3e8ee; --gi-ink-2: #c3cad2; --gi-ink-3: #9aa3ad;
+             --gi-menu: #262b31; --gi-menu-hover: #33404f; --gi-line: #3a414a; --gi-danger: #ff9088;
+             --gi-fault: #ff9a52; --gi-neutral: #7fcf92; --gi-infeed: #56B4E9; --gi-casing: rgba(227, 232, 238, 0.45); }
+.body--dark .gi-swatch { box-shadow: 0 0 0 1px rgba(227, 232, 238, 0.6); }
+.body--dark .vue-flow__background circle { fill: #343b44; }
+.body--dark .vue-flow__minimap { background: #262b31; }
+.body--dark .vue-flow__minimap-mask { fill: rgba(20, 23, 26, 0.6); }
+.body--dark .vue-flow__minimap-node { fill: #9aa3ad; }
+.body--dark .vue-flow__controls-button { background: #262b31; border-color: #3a414a; fill: #e3e8ee; }
+.body--dark .vue-flow__controls-button:hover { background: #33404f; }
+.gi-menu { position: absolute; z-index: 20; min-width: 13rem; padding: 4px 0; background: var(--gi-menu);
+           border: 1px solid var(--gi-line); border-radius: 6px; box-shadow: 0 6px 18px rgba(31, 42, 54, 0.18);
+           font-size: 13px; color: var(--gi-ink); user-select: none; }
 .gi-menu-item { display: flex; justify-content: space-between; gap: 1.5rem; padding: 5px 12px; cursor: pointer;
                 white-space: nowrap; }
-.gi-menu-item:hover { background: #e8f0fb; }
-.gi-menu-item.gi-menu-danger { color: #b3261e; }
-.gi-menu-item.gi-menu-rule { border-top: 1px solid #e3e6ea; margin-top: 4px; padding-top: 8px; }
-.gi-menu-key { color: #6b7480; font-size: 12px; }
-.gi-node { position: relative; border: 2px solid #1f2a36; box-sizing: border-box; }
+.gi-menu-item:hover { background: var(--gi-menu-hover); }
+.gi-menu-item.gi-menu-danger { color: var(--gi-danger); }
+.gi-menu-item.gi-menu-rule { border-top: 1px solid var(--gi-line); margin-top: 4px; padding-top: 8px; }
+.gi-menu-key { color: var(--gi-ink-3); font-size: 12px; }
+.gi-node { position: relative; border: 2px solid var(--gi-ink); box-sizing: border-box; }
 .gi-node.gi-bus { border-radius: 50%; }
 .gi-node.gi-source_bus { border-radius: 2px; }
 .gi-node.gi-busbar { border-radius: 1px; border-width: 1px; }
@@ -66,14 +81,14 @@ CANVAS_CSS = """
    first (.gi-far), then the bus names and values (.gi-very-far); what is
    selected or under the pointer keeps its name. */
 .gi-label, .gi-infeed { position: absolute; white-space: nowrap; pointer-events: none;
-            line-height: 1.15; text-shadow: 0 0 2px #fbfbfa, 0 0 2px #fbfbfa, 0 0 3px #fbfbfa; }
+            line-height: 1.15; text-shadow: 0 0 2px var(--gi-paper), 0 0 2px var(--gi-paper), 0 0 3px var(--gi-paper); }
 .gi-label { display: flex; flex-direction: column; align-items: flex-start;
-            font-size: calc(13px * var(--gi-s, 1)); color: #1f2a36; transform: translateY(-100%); }
+            font-size: calc(13px * var(--gi-s, 1)); color: var(--gi-ink); transform: translateY(-100%); }
 .gi-value { margin-left: 0.45em; font-weight: 600; font-variant-numeric: tabular-nums; }
-.gi-flash { color: #b84a00; font-weight: 600; }
-.gi-neutral { display: block; color: #2e6b3a; font-weight: 500; white-space: nowrap; }
+.gi-flash { color: var(--gi-fault); font-weight: 600; }
+.gi-neutral { display: block; color: var(--gi-neutral); font-weight: 500; white-space: nowrap; }
 .gi-infeed { left: 50%; bottom: 100%; transform: translateX(-50%); font-size: calc(12px * var(--gi-s, 1));
-             color: #0072B2; line-height: 1; }
+             color: var(--gi-infeed); line-height: 1; }
 .gi-stale .gi-value, .gi-stale .gi-edge-value { opacity: 0.6; font-style: italic; }
 /* Hidden, not removed: the texts keep their place in the layout, so crossing a threshold while
    zooming a large plan repaints but does not lay a thousand texts out again. */
@@ -88,7 +103,7 @@ CANVAS_CSS = """
 .gi-plan-search .q-field__marginal { height: 26px; }
 .gi-plan-run.q-btn { min-height: 26px; height: 26px; font-size: 13px; }
 .gi-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-           padding: 0 15%; text-align: center; color: #6b7480; font-size: 14px; pointer-events: none; z-index: 4; }
+           padding: 0 15%; text-align: center; color: var(--gi-ink-3); font-size: 14px; pointer-events: none; z-index: 4; }
 .gi-handle { position: absolute !important; inset: 0 !important; width: 100% !important;
              height: 100% !important; transform: none !important; border: none !important;
              background: transparent !important; border-radius: inherit; opacity: 0;
@@ -100,13 +115,14 @@ CANVAS_CSS = """
 .gi-tool-bus .vue-flow__pane, .gi-tool-source_bus .vue-flow__pane { cursor: copy; }
 .gi-tool-fault .vue-flow__node { cursor: pointer; }
 .gi-edge-line { fill: none; stroke-width: 2.5; }
+.gi-edge-casing { fill: none; stroke: var(--gi-casing); stroke-width: 4.5; }
 .gi-edge-hit { fill: none; stroke: transparent; stroke-width: 14; }
-.gi-edge.gi-noearth .gi-edge-line { stroke-dasharray: 7 4; }
-.gi-edge.gi-off .gi-edge-line { stroke-dasharray: 2 5; opacity: 0.5; }
+.gi-edge.gi-noearth .gi-edge-line, .gi-edge.gi-noearth .gi-edge-casing { stroke-dasharray: 7 4; }
+.gi-edge.gi-off .gi-edge-line, .gi-edge.gi-off .gi-edge-casing { stroke-dasharray: 2 5; opacity: 0.5; }
 .gi-edge.gi-sel .gi-edge-line { stroke-width: 4.5; filter: drop-shadow(0 0 2px #ffb300); }
-.gi-edge-label { pointer-events: none; paint-order: stroke; stroke: #fbfbfa; stroke-width: 3px;
-                 stroke-linejoin: round; font-size: calc(11px * var(--gi-s, 1)); fill: #3b4652; }
-.gi-edge-value { fill: #1f2a36; font-weight: 600; }
+.gi-edge-label { pointer-events: none; paint-order: stroke; stroke: var(--gi-paper); stroke-width: 3px;
+                 stroke-linejoin: round; font-size: calc(11px * var(--gi-s, 1)); fill: var(--gi-ink-2); }
+.gi-edge-value { fill: var(--gi-ink); font-weight: 600; }
 """
 
 
@@ -137,13 +153,18 @@ class NetworkCanvas(ui.element, component="network_canvas.js", esm={"groundinsig
         greys the values: they belong to a result older than the inputs.
     hint : str
         Shown in the middle of a plan without elements.
+    controls : dict, optional
+        The names of the zoom buttons, ``{"zoom_in", "zoom_out", "fit"}``:
+        each button's tooltip and its name for a screen reader.
     """
 
     def __init__(self, diagram: Dict[str, Any], *, colours: Optional[Dict[str, Any]] = None,
                  tool: str = "select", menus: Optional[Dict[str, List[Dict[str, Any]]]] = None,
-                 annotations: Optional[Dict[str, Any]] = None, hint: str = "") -> None:
+                 annotations: Optional[Dict[str, Any]] = None, hint: str = "",
+                 controls: Optional[Dict[str, str]] = None) -> None:
         super().__init__()
         self._props["menus"] = menus or {}
+        self._props["controls"] = controls or {}
         self._props["annotations"] = annotations or {"nodes": {}, "edges": {}, "stale": False}
         self._props["hint"] = hint
         self._props["focus"] = None

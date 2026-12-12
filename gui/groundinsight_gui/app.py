@@ -39,6 +39,7 @@ text cell; a page reload starts a new session.
 
 import json
 import logging
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -78,10 +79,11 @@ from groundinsight.api import (
 )
 
 from .catalogue import TypeDialogs
-from .colouring import MODES
+from .colouring import MODES, RESULT_MODES
 from .evaluations import EvaluationTabs
-from .formatting import DASH, format_number, format_unit, parse_number
-from .i18n import STRINGS, column_label, template_label, text
+from .formatting import (DASH, format_exact, format_number, format_unit, header_min_width, mains_frequency,
+                         number_formatter, parse_number, words_formatter)
+from .i18n import STRINGS, column_label, template_label, text, value_words
 from .plan import PlanView
 from .files import FileDialog, start_directory
 from .studies import (
@@ -94,7 +96,9 @@ from .studies import (
     transient_chart,
     transient_signals,
     transient_statistics,
+    window_problem,
 )
+from .theme import DARK_CSS, PAGE_JS, SIDE_CSS, THEME_ICONS, THEMES, chart as themed_chart, chart_options
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +144,11 @@ EDITABLE = {
     },
 }
 
+#: Cells that take only a number greater than zero: refused in words before
+#: the library would refuse them with its own explanation.
+POSITIVE_COLUMNS = {("buses", "specific_earth_resistance"), ("branches", "length"),
+                    ("branches", "specific_earth_resistance")}
+
 UPDATE_COMMANDS = {
     "buses": UpdateBus,
     "branches": UpdateBranch,
@@ -182,9 +191,63 @@ KIND_TABLES = {
 #: which are the columns of ``res_fault``.
 KEY_FIGURE_COLUMNS = [name for name in KeyFigureRowDTO.model_fields if name != "dto_schema_version"]
 
-#: Value kinds of the key-figure columns that are not floats.
-_KEY_FIGURE_DTYPES = {"fault": "str", "fault_bus": "str", "EPR_max_bus": "str", "is_rms": "bool",
-                      "n_diagnostics": "int"}
+
+
+def _value_kind(annotation: Any) -> str:
+    """
+    The value kind of a DTO field: ``"str"``, ``"bool"``, ``"int"`` or ``"float"``.
+
+    Parameters
+    ----------
+    annotation : type
+        The field's annotation; ``Optional[X]`` counts as ``X``.
+
+    Returns
+    -------
+    str
+        The kind the result grid formats the column by.
+
+    Examples
+    --------
+    >>> _value_kind(Optional[str]), _value_kind(bool), _value_kind(Optional[float])
+    ('str', 'bool', 'float')
+    """
+    kinds = [kind for kind in getattr(annotation, "__args__", (annotation,)) if kind is not type(None)]
+    return {str: "str", bool: "bool", int: "int"}.get(kinds[0] if kinds else annotation, "float")
+
+
+def _each_problem_once(diagnostics: List[Any]) -> List[Any]:
+    """
+    Messages about the same problem, kept once: the first one, in order.
+
+    The check before a solve and the solve itself may report one problem
+    each in their own words (``SCALINGS_INCOMPLETE`` of a fault, for
+    example); a problem is its code, severity and elements.
+
+    Parameters
+    ----------
+    diagnostics : list of DiagnosticDTO
+        The messages, those of the check first.
+
+    Returns
+    -------
+    list of DiagnosticDTO
+        One message per problem.
+    """
+    seen = set()
+    kept = []
+    for record in diagnostics:
+        key = (record.code, record.severity, tuple((e.kind, e.name) for e in record.elements))
+        if key not in seen:
+            seen.add(key)
+            kept.append(record)
+    return kept
+
+
+#: Value kinds of the key-figure columns, read from the DTO: a text column
+#: added to it (the bus of the largest touch voltage) is never shown as a number.
+_KEY_FIGURE_DTYPES = {name: _value_kind(KeyFigureRowDTO.model_fields[name].annotation)
+                      for name in KEY_FIGURE_COLUMNS}
 
 #: Buses up to which the chart labels every bar.
 MAX_LABELLED_BARS = 40
@@ -382,6 +445,8 @@ class ProjectPage:
     def __init__(self, options: AppOptions) -> None:
         self.options = options
         self.language = options.language
+        # The appearance: a key of THEMES; "auto" follows the system.
+        self.theme = "auto"
         self.templates = options.template_builders()
         self.runner = JobRunner(backend=options.backend, max_runtime_s=options.max_job_runtime_s)
         self.session: Optional[ProjectSession] = None
@@ -399,6 +464,8 @@ class ProjectPage:
         self.view_ids: List[str] = []
         self.view_titles: List[str] = []
         self.durations: Dict[str, Optional[float]] = {}
+        #: Findings of the pre-flight check about a fault, from its last solve.
+        self.preflight: Dict[str, List[Any]] = {}
         self.selected: Dict[str, Optional[str]] = {table: None for table in TABLES}
         self.grids: Dict[str, Any] = {}
         self.expansions: Dict[str, Any] = {}
@@ -422,11 +489,13 @@ class ProjectPage:
 
     def build(self) -> None:
         """Create the page content and the job poller."""
-        ui.add_css(_CSS)
+        ui.add_css(_CSS + SIDE_CSS + DARK_CSS)
         ui.add_head_html(_SHORTCUTS_JS)
         ui.add_head_html(_UNSAVED_JS)
+        ui.add_head_html(PAGE_JS)
         ui.on("gi_shortcut", lambda e: self.shortcut(e.args or {}))
-        ui.colors(primary=ACCENT)
+        ui.colors(primary=ACCENT, dark="#1e2227", dark_page="#14171a")
+        self.dark_mode = ui.dark_mode(THEMES[self.theme])
         self.root()
         ui.timer(0.2, self._poll)
         if self.start_error:
@@ -461,6 +530,7 @@ class ProjectPage:
         self.fault = faults[0] if faults else None
         self.handle = None
         self.durations = {}
+        self.preflight = {}
         self.selected = {table: None for table in TABLES}
         self.table_filter = ""
         self.tab = "plan"
@@ -490,7 +560,9 @@ class ProjectPage:
 
     def _toolbar(self) -> None:
         """Title, file actions, undo/redo, language."""
-        with ui.row().classes("gi-toolbar w-full items-center gap-2 px-4 py-2 bg-white shadow-sm no-wrap"):
+        # In a narrow window the menus move to a second line instead of out of the window.
+        with ui.row().classes("gi-toolbar w-full items-center gap-2 px-4 py-2 bg-white shadow-sm wrap").mark(
+                "toolbar"):
             ui.label(self.t("app_title")).classes("text-lg font-semibold tracking-tight whitespace-nowrap")
             # Project and file name; the folder is in the tooltip (a long path
             # would take the room of the menus).
@@ -520,6 +592,8 @@ class ProjectPage:
                         "colouring"):
                     with ui.menu():
                         for mode in MODES:
+                            if mode == RESULT_MODES[0]:
+                                ui.separator()  # types and topology above, results below
                             ui.menu_item(self.t(f"colour_{mode}"), on_click=lambda _, m=mode: self._colour(m)).mark(
                                 f"colour-{mode}")
                 with ui.button(self.t("calculation"), icon="calculate").props("flat dense no-caps no-wrap").mark(
@@ -549,6 +623,11 @@ class ProjectPage:
                         for how in ("library", "unplaced", "elk"):
                             ui.menu_item(self.t(f"layout_{how}"), on_click=lambda _, h=how: self._layout(h)).mark(
                                 f"layout-{how}")
+            with self._icon_button("theme", THEME_ICONS[self.theme], None) as self.theme_button:
+                with ui.menu():
+                    for theme in THEMES:
+                        ui.menu_item(self.t(f"theme_{theme}"), on_click=lambda _, th=theme: self._set_theme(th)).mark(
+                            f"theme-{theme}")
             ui.toggle(
                 {"de": "DE", "en": "EN"},
                 value=self.language,
@@ -578,6 +657,12 @@ class ProjectPage:
         button = ui.button(icon=icon, on_click=on_click).props(
             f'flat dense aria-label="{self.t(key)}"').tooltip(self.t(key))
         return button.mark(key)
+
+    def _set_theme(self, theme: str) -> None:
+        """Switch to the light or dark appearance, or to that of the system."""
+        self.theme = theme
+        self.dark_mode.set_value(THEMES[theme])
+        self.theme_button.set_icon(THEME_ICONS[theme])
 
     def _refresh_toolbar(self) -> None:
         """Project title, dirty marker and the undo/redo state."""
@@ -746,6 +831,9 @@ class ProjectPage:
             "flat dense no-caps").mark(f"type-new-{kind}")
         ui.button(self.t("type_library"), icon="library_books", on_click=lambda: self.types.open_library(kind)).props(
             "flat dense no-caps").mark(f"type-library-{kind}")
+        if kind == "branch":
+            ui.button(self.t("type_design"), icon="calculate", on_click=self.types.open_design).props(
+                "flat dense no-caps").mark("type-design-branch")
         ui.button(self.t("type_edit"), icon="edit", on_click=lambda: selected(self.types.open_edit)).props(
             "flat dense no-caps").mark(f"type-edit-{kind}")
         ui.button(self.t("type_copy"), icon="content_copy", on_click=lambda: selected(self.types.copy)).props(
@@ -754,17 +842,23 @@ class ProjectPage:
     def _open_frequency_dialog(self) -> None:
         """Change the network's frequencies (one undoable command)."""
         language = self.language
-        current = "; ".join(format_number(f, language, 6) for f in self.session.summary().frequencies)
+        current = "; ".join(format_exact(f, language) for f in self.session.summary().frequencies)
         with self.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[30rem]").mark("frequency-dialog"):
             ui.label(self.t("frequencies_edit")).classes("text-base font-medium")
-            field = ui.input(self.t("frequencies_hint"), value=current).classes("w-full").mark("frequency-input")
+            field = ui.input(self.t("frequencies_hint"), value=current).classes("w-full").props(
+                "autofocus").on("keydown.enter", lambda: submit()).mark("frequency-input")
 
             def submit() -> None:
-                try:
-                    values = [parse_number(v) for v in str(field.value or "").split(";") if v.strip()]
-                except ValueError as exc:
-                    ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative")
-                    return
+                field.error = None
+                values = []
+                for part in (v.strip() for v in str(field.value or "").split(";")):
+                    if not part:
+                        continue
+                    try:
+                        values.append(parse_number(part))
+                    except ValueError:
+                        field.error = self.t("not_a_number", value=part)
+                        return
                 if self.plan.apply(SetFrequencies(frequencies=values)):
                     dialog.close()
 
@@ -775,8 +869,15 @@ class ProjectPage:
         dialog.open()
 
     def _open_criteria_dialog(self) -> None:
-        """Edit the assessment criteria of the project (one undoable command)."""
-        from .studies import parse_curve
+        """
+        Edit the assessment criteria of the project (one undoable command).
+
+        Typing starts in the first field and Enter applies. Every limit is
+        checked as the library checks it when the result is assessed -- a
+        number greater than zero, a curve of at least two points with
+        increasing times -- and refused at its field, with the reason.
+        """
+        from .studies import LimitError, parse_curve, parse_positive
 
         language = self.language
         criteria = self.session.criteria()
@@ -785,9 +886,8 @@ class ProjectPage:
             if value is None:
                 return ""
             if isinstance(value, list):
-                return "; ".join(f"{format_number(t, language, 6)}:{format_number(u, language, 6)}"
-                                 for t, u in value)
-            return format_number(value, language, 12)
+                return "; ".join(f"{format_exact(t, language)}:{format_exact(u, language)}" for t, u in value)
+            return format_exact(value, language)
 
         with self.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[36rem]").mark("criteria-dialog"):
             ui.label(self.t("criteria_edit")).classes("text-base font-medium")
@@ -799,27 +899,43 @@ class ProjectPage:
                 "r_to_x": ui.input(self.t("criteria_r_to_x"), value=shown(criteria.r_to_x)),
             }
             for key, box in fields.items():
-                box.classes("w-full").mark(f"criteria-{key}")
+                box.classes("w-full").on("keydown.enter", lambda: submit()).mark(f"criteria-{key}")
+            fields["u_e_limit_V"].props("autofocus")
             ui.label(self.t("criteria_branch_limits")).classes("text-xs text-gray-500")
             limits = {}
             for name in self.session.summary().branch_types:
                 limits[name] = ui.input(name, value=shown(criteria.branch_current_limits_A.get(name))).classes(
-                    "w-full").mark(f"criteria-limit-{name}")
+                    "w-full").on("keydown.enter", lambda: submit()).mark(f"criteria-limit-{name}")
+
+            def read(box: Any, curve: bool) -> Any:
+                """The value of a field (``None`` when empty); a refusal is shown at the field."""
+                text = str(box.value or "").strip()
+                if not text:
+                    return None
+                try:
+                    return parse_curve(text) if curve else parse_positive(text)
+                except LimitError as exc:
+                    box.error = self.t(exc.key, value=exc.value)
+                    raise
 
             def submit() -> None:
-                try:
-                    values: Dict[str, Any] = {}
-                    for key, box in fields.items():
-                        text = str(box.value or "").strip()
-                        if text:
-                            values[key] = parse_curve(text) if key == "u_touch_limit" else parse_number(text)
-                    values["branch_current_limits_A"] = {
-                        name: parse_number(box.value) for name, box in limits.items()
-                        if str(box.value or "").strip()
-                    }
-                except ValueError as exc:
-                    ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative")
+                for box in (*fields.values(), *limits.values()):
+                    box.error = None
+                values: Dict[str, Any] = {}
+                branch_limits: Dict[str, float] = {}
+                refused = False
+                for target, boxes in ((values, fields), (branch_limits, limits)):
+                    for key, box in boxes.items():
+                        try:
+                            value = read(box, curve=(boxes is fields and key == "u_touch_limit"))
+                        except LimitError:
+                            refused = True
+                            continue
+                        if value is not None:
+                            target[key] = value
+                if refused:
                     return
+                values["branch_current_limits_A"] = branch_limits
                 if self.plan.apply(SetCriteria(criteria=values)):
                     dialog.close()
                     self.plan.refresh()
@@ -874,10 +990,7 @@ class ProjectPage:
             }
             if column.dtype in ("float", "int"):
                 definition["type"] = "numericColumn"
-                definition[":valueFormatter"] = (
-                    f"p => p.value == null ? '{DASH}' : Number(p.value).toLocaleString('{locale}', "
-                    "{maximumSignificantDigits: 6, useGrouping: false})"
-                )
+                definition[":valueFormatter"] = number_formatter(locale, 6)
                 if kind is not None:
                     definition["cellDataType"] = False  # a text editor: accepts a decimal comma
             elif column.dtype == "bool":
@@ -905,6 +1018,7 @@ class ProjectPage:
             "rowSelection": {"mode": "singleRow", "checkboxes": False, "enableClickSelection": True},
             "stopEditingWhenCellsLoseFocus": True,
             "quickFilterText": self.table_filter,
+            "localeText": {"noRowsToShow": self.t("no_rows")},
         }
 
     @staticmethod
@@ -950,6 +1064,9 @@ class ProjectPage:
             if kind is None:
                 raise ValueError(f"'{column}' cannot be edited here")
             value = self._read_value(kind, args.get("newValue"))
+            if (table, column) in POSITIVE_COLUMNS and (value is None or not (math.isfinite(value) and value > 0.0)):
+                label = column_label(self.language, column).partition(" [")[0]  # in a sentence, without the unit
+                raise ValueError(f"{label}: {self.t('not_positive')}")
             report = self.session.apply(UPDATE_COMMANDS[table](name=name, fields={column: value}))
         except ValueError as exc:  # CommandError is a ValueError
             ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative", multi_line=True)
@@ -1311,16 +1428,49 @@ class ProjectPage:
             Whether the job was started (not without a fault, not while
             another job runs).
         """
-        if self._busy() or self.fault is None:
+        if self._busy() or self.fault is None or not self._checked(self.fault):
             return False
         self.handle = self.session.submit_solve(self.fault)
         self.progress_label.set_text(self.t("running"))
         self._update_busy()
         return True
 
+    def _checked(self, fault: Optional[str]) -> bool:
+        """
+        Run the pre-flight check before a solve.
+
+        A network the check calls unsolvable as described (a finding of
+        severity ``"error"``, such as no source) is not solved: the page says
+        so and points to the check. A warning about a solved fault -- such as
+        a fault the sources cannot reach -- is shown when the solve starts and
+        kept beside its result, which would otherwise be a silent zero.
+
+        Parameters
+        ----------
+        fault : str, optional
+            The fault to be solved; ``None`` for every fault.
+
+        Returns
+        -------
+        bool
+            Whether the solve may start.
+        """
+        report = self.session.check(fault=fault)
+        if not report.ok:
+            codes = ", ".join(dict.fromkeys(d.code for d in report.diagnostics if d.severity == "error"))
+            ui.notify(self.t("run_refused", n=report.n_errors, codes=codes, tab=self.t("tab_check")),
+                      type="negative", multi_line=True)
+            return False
+        faults = [fault] if fault is not None else self.session.summary().faults
+        for name in faults:
+            self.preflight[name] = [d for d in report.diagnostics
+                                    if any(e.kind == "fault" and e.name == name for e in d.elements)]
+        self._notify_diagnostics([d for name in faults for d in self.preflight[name]])
+        return True
+
     def _run_all(self) -> None:
         """Solve every fault as one job, cancellable between faults."""
-        if self._busy():
+        if self._busy() or not self._checked(None):
             return
         self.handle = self.session.submit(SolveAllRequestDTO())
         self.progress_label.set_text(self.t("running"))
@@ -1396,7 +1546,7 @@ class ProjectPage:
         self._tiles(result)
         with ui.row().classes("w-full gap-3 no-wrap items-stretch"):
             with ui.card().classes("w-1/2 p-3"):
-                ui.echart(self._chart(result)).classes("w-full h-80").mark("epr-chart")
+                themed_chart(self._chart(result), self.language).classes("w-full h-80").mark("epr-chart")
             with ui.card().classes("w-1/2 p-3"):
                 ui.label(self.t("bus_results")).classes("text-sm font-medium text-gray-700")
                 rms_rows = [row for row in result.buses.rows if row["is_rms"]]
@@ -1410,7 +1560,10 @@ class ProjectPage:
                   auto_size_columns=False).classes("h-48").mark("grid-key_figures")
         self._earth_current_panel(result.fault)
         self._assessment_panel(result.fault)
-        self._diagnostics_panel(result.diagnostics, title=self.t("diagnostics"))
+        # What the check said about this fault when it was solved, then the solve's own messages;
+        # a problem both report stands once.
+        self._diagnostics_panel(_each_problem_once([*self.preflight.get(result.fault, []), *result.diagnostics]),
+                                title=self.t("diagnostics"))
         duration = self.durations.get(result.fault)
         parts = [
             f"{self.t('revision')} {result.revision if result.revision is not None else DASH}",
@@ -1460,7 +1613,7 @@ class ProjectPage:
             title = self.t(f"study_{dto.study}") if f"study_{dto.study}" in STRINGS[self.language] else dto.study
             ui.label(f"{title}{' · ' + dto.fault if dto.fault else ''}").classes("text-base font-medium")
             if dto.values:
-                ui.label(" · ".join(f"{column_label(self.language, k)}: {self._cell(v)}"
+                ui.label(" · ".join(f"{column_label(self.language, k)}: {self._study_value(k, v)}"
                                     for k, v in dto.values.items())).classes("text-sm text-gray-700").mark(
                     "study-values")
             for name, reason in dto.failures.items():
@@ -1470,13 +1623,22 @@ class ProjectPage:
             else:
                 chart = study_chart(dto, self.language)
                 if chart is not None:
-                    ui.echart(chart).classes("w-full h-72").mark("study-chart")
+                    themed_chart(chart, self.language).classes("w-full h-72").mark("study-chart")
             for name, table in study_tables(dto):
                 ui.label(self.t(f"study_table_{name}") if f"study_table_{name}" in STRINGS[self.language]
                          else name).classes("text-sm font-medium text-gray-700")
                 ui.aggrid(grid_options(table, self.language, lambda lang: "de-DE" if lang == "de" else "en-US"),
                           theme="quartz").classes("h-64").mark(f"study-table-{name}")
             self._diagnostics_panel(dto.diagnostics, title=self.t("diagnostics"))
+
+    def _study_value(self, key: str, value: Any) -> str:
+        """A value of a study's summary line; the scope of the thermal study in the words of its dialog."""
+        if key == "scope" and f"study_{value}" in STRINGS[self.language]:
+            return self.t(f"study_{value}")
+        words = value_words(self.language, key) or {}
+        if isinstance(value, str) and value in words:  # the stop of the rho search, as words
+            return words[value]
+        return self._cell(value)
 
     def _transient_view(self, dto: StudyResultDTO) -> None:
         """The signals of a transient: chosen ones in the chart, statistics over a window."""
@@ -1487,11 +1649,11 @@ class ProjectPage:
         def pairs(keys: List[str]) -> List[Tuple[str, str]]:
             return [tuple(key.split(":", 1)) for key in keys]  # type: ignore[misc]
 
-        chart = ui.echart(transient_chart(dto, pairs(chosen))).classes("w-full h-72").mark("study-chart")
+        chart = themed_chart(transient_chart(dto, pairs(chosen)), self.language).classes("w-full h-72").mark("study-chart")
 
         def show(event: Any) -> None:
             chart.options.clear()
-            chart.options.update(transient_chart(dto, pairs(list(event.value or []))))
+            chart.options.update(chart_options(transient_chart(dto, pairs(list(event.value or []))), self.language))
             chart.update()
 
         ui.select(labels, multiple=True, value=chosen, label=self.t("transient_signals"),
@@ -1501,14 +1663,35 @@ class ProjectPage:
             end = ui.input(self.t("transient_t_end"), value="").classes("w-40").mark("transient-t-end")
         holder = ui.column().classes("w-full")
 
-        def statistics() -> None:
+        times = sorted({row["time_s"] for row in dto.tables["series"].rows})
+
+        def bound(field: Any) -> Optional[float]:
+            """The time typed in a field, ``None`` for an empty one; the reason at the field otherwise."""
+            typed = str(field.value or "").strip()
             try:
-                t_start = parse_number(start.value) if str(start.value or "").strip() else None
-                t_end = parse_number(end.value) if str(end.value or "").strip() else None
-                table = transient_statistics(dto, t_start, t_end)
-            except ValueError as exc:
-                ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative")
+                return parse_number(typed) if typed else None
+            except ValueError:
+                field.error = self.t("not_a_number", value=typed)
+                raise
+
+        def statistics() -> None:
+            # A window the library would refuse is named at its field, in the page's language;
+            # the last table stays.
+            start.error = end.error = None
+            try:
+                t_start, t_end = bound(start), bound(end)
+            except ValueError:
                 return
+            problem = window_problem(times, t_start, t_end)
+            if problem == "window_reversed":
+                end.error = self.t(problem, value=format_number(t_start, self.language, 6))
+                return
+            if problem == "window_empty":
+                (start if t_start is not None else end).error = self.t(
+                    problem, first=format_number(times[0] if times else 0.0, self.language, 6),
+                    last=format_number(times[-1] if times else 0.0, self.language, 6))
+                return
+            table = transient_statistics(dto, t_start, t_end)
             holder.clear()
             with holder:
                 ui.aggrid(grid_options(table, self.language, lambda lang: "de-DE" if lang == "de" else "en-US"),
@@ -1541,10 +1724,16 @@ class ProjectPage:
             path = ui.input(self.t("directory") if action != "import_pandapower" else self.t("path"),
                             placeholder="~/…").classes("w-full").mark("io-path")
             extra: Dict[str, Any] = {}
+            if action == "export_tables":
+                # The form a spreadsheet of the page's language opens; the import tells them apart itself.
+                extra["csv_format"] = ui.select(
+                    {name: self.t(f"csv_{name}") for name in ("excel", "standard")},
+                    value="excel" if self.language == "de" else "standard", label=self.t("csv_format"),
+                ).classes("w-full").mark("io-csv-format")
             if action == "import_pandapower" and self.session is not None:
                 summary = self.session.summary()
                 extra["voltage"] = ui.input(self.t("voltage_level_kv"), value="20").mark("io-voltage")
-                extra["rho"] = ui.input("ρ / Ω·m", value="100").mark("io-rho")
+                extra["rho"] = ui.input("ρ [Ω·m]", value="100").mark("io-rho")
                 extra["bus_type"] = ui.select(summary.bus_types, value=summary.bus_types[0] if summary.bus_types
                                               else None, label=self.t("new_bus_type")).classes("w-full")
                 extra["branch_type"] = ui.select(summary.branch_types, value=summary.branch_types[0]
@@ -1562,7 +1751,7 @@ class ProjectPage:
         path = (path or "").strip()
         try:
             if action == "export_tables":
-                written = await run.io_bound(self.session.export_tables, path)
+                written = await run.io_bound(self.session.export_tables, path, extra["csv_format"].value)
                 ui.notify(f"{self.t('exported')}: {len(written)} · {path}", type="positive")
                 dialog.close()
                 return
@@ -1578,17 +1767,22 @@ class ProjectPage:
         except ValueError as exc:  # ProjectError is a ValueError
             ui.notify(f"{self.t('open_failed')}: {exc}", type="negative", multi_line=True)
             return
-        # What the importer skipped or changed; notified while the dialog's slot still exists.
-        self._notify_diagnostics(session.import_diagnostics)
+        # What the importer skipped or changed, in one message (the list is in
+        # the check tab); notified while the dialog's slot still exists.
+        records = session.import_diagnostics
+        if records:
+            ui.notify(self.t("import_notes_one" if len(records) == 1 else "import_notes", n=len(records),
+                             tab=self.t("tab_check")),
+                      type="info" if all(r.severity == "info" for r in records) else "warning",
+                      timeout=10000, close_button=True)
         dialog.close()
         self._replace_session(session)
 
     def _tiles(self, result: FaultResultDTO) -> None:
-        """The key-figure tiles: RMS row and the row of the fundamental."""
+        """The key-figure tiles: RMS row and the row of the mains frequency."""
         rms = result.key_figures.rms()
         frequencies = [r.frequency_Hz for r in result.key_figures.rows if not r.is_rms]
-        positive = [f for f in frequencies if f and f > 0]
-        reference = min(positive) if positive else (frequencies[0] if frequencies else None)
+        reference = mains_frequency(frequencies)
         row = result.key_figures.at(reference) if reference is not None else None
         at = f"{self.t('at')} {format_number(reference, self.language, 6)} Hz" if reference is not None else ""
         tiles = [
@@ -1630,7 +1824,7 @@ class ProjectPage:
             "xAxis": {"type": "category", "data": names,
                       "axisLabel": {"interval": 0 if len(names) <= MAX_LABELLED_BARS else "auto",
                                     "rotate": 45, "fontSize": 10}},
-            "yAxis": {"type": "value", "name": "V"},
+            "yAxis": {"type": "value", "name": "EPR [V]"},
             "series": [{"type": "bar", "name": "EPR", "data": data, "barMaxWidth": 24,
                         "itemStyle": {"borderRadius": [4, 4, 0, 0]}}],
         }
@@ -1664,22 +1858,24 @@ class ProjectPage:
             name = column["name"] if isinstance(column, dict) else column.name
             dtype = column["dtype"] if isinstance(column, dict) else column.dtype
             header = column_label(self.language, name)
-            definition: Dict[str, Any] = {"field": name, "headerName": header, "sortable": True, "resizable": True}
+            definition: Dict[str, Any] = {"field": name, "headerName": header, "sortable": True, "resizable": True,
+                                          "minWidth": header_min_width(header)}
             if fit == "content":
                 definition["width"] = 40 + 8 * max(len(header), 6)
+            words = value_words(self.language, name)
             if dtype == "bool":
                 definition["cellDataType"] = "boolean"
             elif dtype in ("float", "int"):
                 definition["type"] = "numericColumn"
-                definition[":valueFormatter"] = (
-                    f"p => p.value == null ? '{DASH}' : Number(p.value).toLocaleString('{locale}', "
-                    f"{{maximumSignificantDigits: {digits}, useGrouping: false}})"
-                )
+                definition[":valueFormatter"] = number_formatter(locale, digits)
+            elif words is not None:
+                definition[":valueFormatter"] = words_formatter(words)  # the row keeps the library's value
             definitions.append(definition)
         default = {"minWidth": 70} if fit == "content" else {"flex": 1, "minWidth": 80}
         # A long header takes a second line instead of ending in dots.
         default.update({"wrapHeaderText": True, "autoHeaderHeight": True})
-        return {"defaultColDef": default, "columnDefs": definitions, "rowData": rows}
+        return {"defaultColDef": default, "columnDefs": definitions, "rowData": rows,
+                "localeText": {"noRowsToShow": self.t("no_rows")}}
 
     def _assessment_panel(self, fault: str) -> None:
         """The result held to the project's criteria: percent of each limit."""
@@ -1696,11 +1892,11 @@ class ProjectPage:
                 ui.aggrid(self._result_grid(table.columns, table.rows, digits=4), theme="quartz").classes(
                     "h-56").mark(marker)
 
-    def _diagnostics_panel(self, diagnostics: List[Any], title: str) -> None:
+    def _diagnostics_panel(self, diagnostics: List[Any], title: str, marker: str = "diagnostics") -> None:
         """Diagnostics with severity, code, element links and message."""
         count = len(diagnostics)
         with ui.expansion(f"{title} ({count})", icon="notes", value=count > 0).classes(
-                "w-full bg-white rounded").mark("diagnostics"):
+                "w-full bg-white rounded").mark(marker):
             ui.label(self.t("diagnostics_hint")).classes("text-xs text-gray-500")
             if not count:
                 ui.label(self.t("no_diagnostics")).classes("text-sm text-gray-600")
@@ -1721,6 +1917,10 @@ class ProjectPage:
                                 ui.label(f"+{len(record.elements) - MAX_ELEMENT_LINKS}").classes("text-xs")
                         ui.label(record.message).classes("text-sm text-gray-800 whitespace-normal")
 
+    def _count(self, what: str, n: int) -> str:
+        """``n`` errors or warnings, in the singular for one."""
+        return self.t(f"count_{what}_one") if n == 1 else self.t(f"count_{what}", n=n)
+
     def _kind_label(self, kind: str) -> str:
         """An element kind of a diagnostic in the page's language."""
         key = f"kind_{kind}"
@@ -1737,9 +1937,12 @@ class ProjectPage:
             ui.label(self.t("check_ok")).classes("text-green-800").mark("check-ok")
         else:
             ui.label(self.t("check_errors")).classes("text-red-800 font-medium").mark("check-errors")
-        ui.label(self.t("check_counts", errors=report.n_errors, warnings=report.n_warnings)).classes(
-            "text-sm text-gray-600")
+        ui.label(self.t("check_counts", errors=self._count("errors", report.n_errors),
+                        warnings=self._count("warnings", report.n_warnings))).classes("text-sm text-gray-600")
         self._diagnostics_panel(report.diagnostics, title=self.t("tab_check"))
+        if self.session.import_diagnostics:
+            self._diagnostics_panel(self.session.import_diagnostics, title=self.t("import_diagnostics"),
+                                    marker="import-diagnostics")
 
     # -- files and language -----------------------------------------------------
 

@@ -31,7 +31,7 @@ with a `DeprecationWarning` for at least two releases and six months).
 | Location response | `BusResponse`, `bus_response` | [Location response](response.md) |
 | Supply areas, earth current by source location | `supply_areas`, `SUPPLY_AREAS_SCHEMA`, `earth_current_contributions`, `EARTH_CURRENT_SCHEMA` | [Neutral-point elements and supply areas](supply.md) |
 | Reference cases | `ReferenceCase`, `REFERENCE_CASES`, `run_reference_cases` | [Reference cases](reference.md) |
-| Standard types | `standard_branch_types`, `standard_bus_types`, `cable_system_type`, `lv_cable_type` | [Standard library of types](library.md) |
+| Standard types | `standard_branch_types`, `standard_bus_types`, `cable_system_type`, `lv_cable_type`, `overhead_line_type`, `CableDesign`, `OverheadLineDesign`, `BranchTypeDesign`, `design_branch_type`, `branch_design_options` | [Standard library of types](library.md) |
 | Parameter sweeps | `SweepPoint`, `SweepResult`, `rho_f_points`, `run_sweep` | [Parameter sweeps](sweep.md) |
 | Statistics | `summarize`, `classify` | [Statistics](statistics.md) |
 | Outage studies | `Outage`, `OutageStudyResult`, `outage_context`, `run_outage_study` | [Outage studies](outage.md) |

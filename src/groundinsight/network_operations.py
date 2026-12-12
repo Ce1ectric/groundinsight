@@ -180,7 +180,7 @@ def create_branch(
     ------
     ValueError
         If the specified ``from_bus`` or ``to_bus`` does not exist in the
-        provided network, if ``length`` is not a finite positive number of
+        provided network, if both are the same bus, if ``length`` is not a finite positive number of
         km, or if the impedances cannot be derived from ``type``. The
         network is unchanged in every case.
 

@@ -30,8 +30,7 @@ Double-click a bus and open the tab **Earthing characteristic**:
 An imported characteristic goes to the bus; a computed one to the bus or to
 its type, and then every bus of that type uses it. Either is one step that
 **Undo** takes back, and **Remove own characteristic** returns the bus to its
-type. The tab shows the table and where the bus impedance comes from;
-**Colouring → Origin of the earthing impedance** shows it for the whole plan.
+type. The tab shows the table and where the bus impedance comes from.
 
 ## From a groundfield BusType file
 

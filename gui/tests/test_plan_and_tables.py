@@ -86,3 +86,28 @@ async def test_the_search_of_the_plan_finds_buses_and_branches_by_name(user: Use
     # A new bus is found at once.
     user.find(marker="canvas").trigger("place", {"x": 0, "y": 600, "symbol": "bus"})
     assert "bus:B1" in _element(user, "plan-search").options
+
+
+def test_enter_in_the_search_means_the_element_of_that_name_else_the_first_offered():
+    from groundinsight_gui.plan import search_match
+
+    options = {"bus:b119": "b119", "bus:b19": "b19", "branch:K1": "K1 (Zweig)"}
+    assert search_match(options, "B19") == "bus:b19"  # the whole name, though b119 is offered first
+    assert search_match(options, "b19 ") == "bus:b19"
+    assert search_match(options, "19") == "bus:b119"  # a part: what the list shows first
+    assert search_match(options, "k1") == "branch:K1"
+    assert search_match(options, "zweig") == "branch:K1"
+    assert search_match(options, "x") is None and search_match(options, " ") is None
+
+
+async def test_enter_in_the_search_of_the_plan_shows_the_element(user: User):
+    page = await _page(user)
+    search = user.find(marker="plan-search")
+    search.trigger("keydown.enter", "b17")
+    assert page.plan.selected == ("bus", "b17")
+    assert _element(user, "canvas")._props["focus"]["name"] == "b17"
+    search.trigger("keydown.enter", "L_07")
+    assert page.plan.selected == ("branch", "L_07_08")
+    search.trigger("keydown.enter", "nichts")  # nothing of that name: nothing changes
+    assert page.plan.selected == ("branch", "L_07_08")
+    assert _element(user, "plan-search").value is None

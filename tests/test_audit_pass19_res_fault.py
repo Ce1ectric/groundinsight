@@ -286,9 +286,9 @@ def test_the_rms_row_is_the_root_sum_of_squares_and_matches_res_buses(kind):
 
 
 def test_a_frequency_without_fault_current_has_no_ratio():
-    """Scaling 0 at 250 Hz: no fault current there, so ``r`` and ``I_E``
-    are undefined (``None`` in the result) and null in the table, while the
-    EPR of that frequency is a number."""
+    """Scaling 0 at 250 Hz: no fault current there, so ``r`` is undefined
+    (``None`` in the result) and null in the table, while the EPR and the
+    earth current ``U_E / Z_E`` of that frequency are the number 0."""
     net = _ring()
     net.faults["F1"].scalings = {50.0: 1.0, 250.0: 0.0}
     with warnings.catch_warnings():
@@ -297,7 +297,7 @@ def test_a_frequency_without_fault_current_has_no_ratio():
     per_frequency, rms = _rows(net.res_fault("F1"))
     row = per_frequency[250.0]
     assert result.reduction_factor.value[250.0] is None
-    assert row["r"] is None and row["I_E_A"] is None
+    assert row["r"] is None and row["I_E_A"] == 0.0
     assert row["I_F_A"] == abs(complex(result.reduction_factor.i_fault[250.0]))
     assert row["EPR_fault_V"] is not None
     # A frequency without an earth current adds nothing to the RMS sum.

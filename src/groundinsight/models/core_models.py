@@ -55,7 +55,8 @@ from pydantic import (
     model_validator,
 )
 from typing import (
-    TYPE_CHECKING, Annotated, Any, ClassVar, Dict, FrozenSet, List, Literal, Optional, Tuple, Union,
+    TYPE_CHECKING, Annotated, Any, ClassVar, Dict, FrozenSet, Iterable, List, Literal, Optional, Tuple,
+    Union,
 )
 from groundinsight.diagnostics import (
     Diagnostic,
@@ -890,6 +891,9 @@ class _NetworkElement(ValidatedAssignmentModel):
                 "by that name). Remove it and add a renamed copy instead."
             )
 
+    def _check_ends(self, changed: Iterable[str] = ("from_bus", "to_bus")) -> None:
+        """Refuse bus references that contradict each other; :class:`Branch` overrides it."""
+
     def _after_field_assignment(self, name: str) -> None:
         """
         Keep an element that belongs to a network consistent with it.
@@ -902,9 +906,9 @@ class _NetworkElement(ValidatedAssignmentModel):
         Raises
         ------
         ValueError
-            If a bus reference names a bus the network does not have, or if
-            the impedances cannot be derived from the new input. The field is
-            then rolled back by :meth:`ValidatedAssignmentModel.__setattr__`.
+            If a bus reference names a bus the network does not have, if a
+            branch would join a bus to itself, or if the impedances cannot be
+            derived from the new input. The field is then rolled back by :meth:`ValidatedAssignmentModel.__setattr__`.
         """
         if name not in self._BUS_REFERENCES and name not in self._DERIVATION_INPUTS:
             return
@@ -918,6 +922,7 @@ class _NetworkElement(ValidatedAssignmentModel):
                     f"{self._KIND.capitalize()} '{self.name}': {name} '{bus}' is "
                     f"not a bus of network '{network.name}'."
                 )
+            self._check_ends()
         if name in self._DERIVATION_INPUTS:
             self.calculate_impedance(network.frequencies)
 
@@ -2085,6 +2090,35 @@ class Branch(_NetworkElement):
     _DERIVED_TABLES: ClassVar[FrozenSet[str]] = frozenset(
         {"self_impedance", "mutual_impedance", "phase_impedance"}
     )
+
+    def _check_ends(self, changed: Iterable[str] = ("from_bus", "to_bus")) -> None:
+        """
+        Refuse a branch from a bus to itself.
+
+        Such a branch carries nothing and changes no result: it is a slip of
+        the input. It is refused where a branch enters a network or one of
+        its ends is changed, not when a stored network is read:
+        :func:`groundinsight.check_network` reports it there
+        (``BRANCH_SELF_LOOP``).
+
+        Parameters
+        ----------
+        changed : iterable of str, optional
+            The fields that change. Without one of the ends among them
+            nothing is refused, so the other values of a stored branch can
+            still be edited.
+
+        Raises
+        ------
+        ValueError
+            If ``from_bus`` and ``to_bus`` are the same bus.
+        """
+        if self.from_bus == self.to_bus and not {"from_bus", "to_bus"}.isdisjoint(changed):
+            raise ValueError(
+                f"Branch '{self.name}' would join bus '{self.from_bus}' to itself. "
+                "from_bus and to_bus have to be two buses; to move both ends, "
+                "change them together with Network.update_branch(name, from_bus=..., to_bus=...)."
+            )
 
     def calculate_impedance(self, frequencies: List[float]):
         """
@@ -3345,8 +3379,10 @@ class ResultReductionFactor(BaseModel):
         where no source has a value.
     i_earth : dict of float to complex, optional
         The earth current ``I_E = U_E / Z_E`` per frequency, in the package's
-        sign convention (that of ``u_earthing``). ``None`` where ``value``
-        is ``None``.
+        sign convention (that of ``u_earthing``). ``None`` where ``Z_E`` is
+        undefined or no source has a value; where the fault current is zero
+        it is a number (0 A where nothing excites the network), although
+        ``value`` is ``None`` there.
     u_earthing : dict of float to complex, optional
         The earthing voltage ``U_E`` of EN 50522: the **EPR at the fault bus**,
         the same complex number as ``ResultBus.uepr_freq`` of the fault bus.
@@ -3494,7 +3530,8 @@ def _recomputed_factor(data: dict) -> Tuple[Dict[Any, Optional[complex]], Dict[A
     -------
     tuple of (dict, dict)
         ``i_earth`` and ``value`` per stored frequency key; ``None`` where a
-        quantity is missing, ``Z_E`` is zero or there is no fault current.
+        quantity is missing or ``Z_E`` is zero, ``value`` also where the
+        fault current is zero.
     """
     earth_currents: Dict[Any, Optional[complex]] = {}
     factors: Dict[Any, Optional[float]] = {}
@@ -3503,9 +3540,8 @@ def _recomputed_factor(data: dict) -> Tuple[Dict[Any, Optional[complex]], Dict[A
     for f, raw_u in (data.get("u_earthing") or {}).items():
         earth = _earth_current(raw_u, z_map.get(f))
         i_fault = _stored_complex(i_map.get(f))
-        defined = earth is not None and bool(i_fault)
-        earth_currents[f] = earth if defined else None
-        factors[f] = abs(earth) / abs(i_fault) if defined else None
+        earth_currents[f] = earth if i_fault is not None else None
+        factors[f] = abs(earth) / abs(i_fault) if earth is not None and i_fault else None
     return earth_currents, factors
 
 
@@ -4695,8 +4731,8 @@ class Network(ValidatedAssignmentModel):
         ------
         ValueError
             If a branch with the same name already exists, if the connected
-            buses are not in the network, or if the impedances cannot be
-            derived from the branch type. In every case neither the network
+            buses are not in the network or are one and the same, or if the
+            impedances cannot be derived from the branch type. In every case neither the network
             nor ``branch`` is changed.
         """
         replacing = branch.name in self.branches
@@ -4715,6 +4751,7 @@ class Network(ValidatedAssignmentModel):
             raise ValueError(
                 f"to_bus '{branch.to_bus}' is not in the network '{self.name}'"
             )
+        branch._check_ends()
         # Derive first, insert second -- see add_bus (ARC9).
         derived = branch._derive(self.frequencies)
         branch._apply_derived(derived)
@@ -5185,6 +5222,7 @@ class Network(ValidatedAssignmentModel):
                     f"{cls.__name__} '{name}': {field} '{getattr(scratch, field)}' "
                     f"is not a bus of network '{self.name}'."
                 )
+        scratch._check_ends(fields)
         derived_values = (
             scratch._derive(self.frequencies)
             if set(fields) & set(cls._DERIVATION_INPUTS)
@@ -5262,7 +5300,8 @@ class Network(ValidatedAssignmentModel):
         ValueError
             If the branch does not exist, a field is unknown, derived or
             ``name``, a value is invalid, a bus reference names no bus of
-            the network, or the impedances cannot be derived. The branch is
+            the network, both ends are the same bus, or the impedances cannot
+            be derived. The branch is
             unchanged then.
 
         Examples

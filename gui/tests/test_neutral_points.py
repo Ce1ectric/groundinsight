@@ -199,13 +199,13 @@ async def test_the_earth_current_by_source_location_is_shown_with_the_result(use
     assert "EARTH_CURRENT_EXCEEDS_FAULT_CURRENT" in codes                # ... and the result says where to look
 
 
-def test_the_supply_area_colouring_and_the_voltage_level_of_branches(project):
+def test_the_supply_area_colouring(project):
     from groundinsight.api import ProjectSession
 
     session = ProjectSession.from_file(project)
     session.apply({"op": "add_neutral", "name": "N", "bus": "UW", "kind": "isolated", "voltage_level": 20.0})
     diagram = session.diagram()
-    assert MODES[:2] == ("voltage_level", "supply_area")
+    assert "supply_area" in MODES
     import json
 
     areas = [{**row, **{key: json.loads(row[key]) for key in ("feeding_elements", "buses", "branches")}}
@@ -215,11 +215,6 @@ def test_the_supply_area_colouring_and_the_voltage_level_of_branches(project):
     assert shown.nodes["S3"] == shown.edges["K1"]
     assert [(entry.label, entry.key) for entry in shown.entries] == [("20 kV · N", False), ("legend_unfed", True)]
     assert set(colour("supply_area", diagram, areas=[]).edges.values()) == {NEUTRAL}
-    levels = {row["name"]: 20.0 for row in session.table("branches").rows}
-    by_level = colour("voltage_level", diagram, levels=levels)
-    assert by_level.edges["K1"] == by_level.nodes["UW"] != NEUTRAL
-    assert [entry.label for entry in by_level.entries] == ["20 kV"]
-    assert set(colour("voltage_level", diagram).edges.values()) == {NEUTRAL}     # without levels as before
     session.close()
 
 

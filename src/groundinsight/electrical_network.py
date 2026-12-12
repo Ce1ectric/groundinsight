@@ -3700,7 +3700,9 @@ class ElectricalNetwork:
         impedance values, and a proxy there is a modelling assumption the user
         needs to know about. It is emitted as a ``ModelAssumptionWarning`` with
         code ``PHASE_PROXY`` and the proxied branches of that component as
-        elements, so a program can find it in ``Result.diagnostics``.
+        elements, so a program can find it in ``Result.diagnostics``. The
+        message names the first few of them only: a ring of 1000 branches
+        would otherwise write all 1000 names to the console on every solve.
 
         The cycle test counts every branch with a non-zero phase admittance.
         The proxy does not open the phase conductor of a broken shield, so
@@ -3742,7 +3744,7 @@ class ElectricalNetwork:
         self._phase_proxy_warned = True
         broken = sorted(set(broken_shields or ()) & set(relevant))
         broken_note = (
-            f" The shield of {', '.join(broken)} is broken (self impedance "
+            f" The shield of {_shortlist(broken)} is broken (self impedance "
             f"'nan'); its phase conductor is kept in the phase network with the "
             f"length proxy, since a broken shield does not open the phase "
             f"conductor next to it."
@@ -3755,7 +3757,7 @@ class ElectricalNetwork:
             f"The phase network around fault '{fault_name}' carries at least one "
             f"cycle, so the source current genuinely divides between routes -- "
             f"and {len(relevant)} of the branches in it declare no "
-            f"'phase_impedance_formula': {', '.join(relevant)}. Their phase "
+            f"'phase_impedance_formula': {_shortlist(relevant)}. Their phase "
             f"admittance falls back to 1/Z_self for a branch with an intact "
             f"grounding conductor and to 1/length (purely real) for one without, "
             f"two quantities that are not comparable. The split between routes "
@@ -4483,8 +4485,10 @@ class ElectricalNetwork:
         galvanic return of the fault current to a source inside the earthing
         network as earth current).
 
-        ``r`` and ``I_E`` are ``None`` where the frequency carries no fault
-        current and where ``Z_E`` is undefined (``EARTHING_IMPEDANCE_UNDEFINED``).
+        ``r`` and ``I_E`` are ``None`` where ``Z_E`` is undefined
+        (``EARTHING_IMPEDANCE_UNDEFINED``). Where the fault current is zero,
+        ``I_E`` is the number ``U_E / Z_E`` -- 0 A where nothing excites the
+        network -- and only the ratio ``r`` is ``None``.
         A fault on the bus of every source that feeds it injects nothing:
         ``r = 0`` there, said by the info diagnostic ``FAULT_AT_FEEDING_BUS``.
 
@@ -4521,12 +4525,15 @@ class ElectricalNetwork:
         for freq in frequencies:
             i_fault = fault_currents[freq]
             z_earthing = z_driving_point.get(freq)
-            if z_earthing is None or i_fault is None or i_fault == 0:
+            if z_earthing is None or i_fault is None:
                 factors[freq] = None
                 earth_currents[freq] = None
                 continue
             i_earth = fault_potentials[freq] / z_earthing
             earth_currents[freq] = i_earth
+            if i_fault == 0:  # a current of 0 A is a value, the ratio 0/0 is none
+                factors[freq] = None
+                continue
             factors[freq] = abs(i_earth) / abs(i_fault)
             if not self._is_excited(freq):
                 unexcited.append(freq)

@@ -35,6 +35,7 @@ with Shift and a dragged frame; a selected group is moved and deleted as one. Ne
 
 import json
 import logging
+import math
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from nicegui import events, ui
@@ -51,7 +52,6 @@ from groundinsight.api import (
     ImportCharacteristic,
     MoveNodes,
     PlaceBus,
-    ProjectError,
     RemoveFault,
     RemoveNeutral,
     RemoveSource,
@@ -72,9 +72,10 @@ from groundinsight.api import (
 )
 
 from .canvas import CANVAS_CSS, TOOLS, NetworkCanvas
-from .colouring import MODES, RESULT_MODES, UTILISATION_MODES, Colouring, colour
-from .formatting import DASH, format_number, format_scale, format_unit, format_value, parse_number
+from .colouring import RESULT_MODES, Colouring, colour, mode_of
+from .formatting import DASH, format_exact, format_number, format_scale, format_unit, format_value, parse_number
 from .i18n import column_label
+from .theme import side_toggle
 from .studies import grid_options
 
 logger = logging.getLogger(__name__)
@@ -136,6 +137,42 @@ def free_name(prefix: str, taken: List[str]) -> str:
     while f"{prefix}{n}" in used:
         n += 1
     return f"{prefix}{n}"
+
+
+def search_match(options: Dict[str, str], text: str) -> Optional[str]:
+    """
+    The element a text typed into the search of the plan means, for Enter.
+
+    The element of exactly that name, else the first one whose label contains
+    the text: the one the list of the search shows first. Upper and lower
+    case are the same, spaces around the text are ignored.
+
+    Parameters
+    ----------
+    options : dict of str to str
+        The options of the search, ``"bus:<name>"`` or ``"branch:<name>"`` to
+        their label.
+    text : str
+        The typed text.
+
+    Returns
+    -------
+    str or None
+        The key of the option, None if no element has the text in its label.
+
+    Examples
+    --------
+    >>> options = {"bus:b119": "b119", "bus:b19": "b19"}
+    >>> search_match(options, "B19"), search_match(options, "19")
+    ('bus:b19', 'bus:b119')
+    """
+    needle = text.strip().lower()
+    if not needle:
+        return None
+    for key in options:
+        if key.split(":", 1)[1].lower() == needle:
+            return key
+    return next((key for key, label in options.items() if needle in label.lower()), None)
 
 
 class PlanView:
@@ -237,16 +274,9 @@ class PlanView:
         if self.mode in RESULT_MODES and self.page.fault:
             result = self.session.result(self.page.fault)
         self.result_stale = bool(result is not None and result.stale)
-        check = self.session.check() if self.mode == "diagnostics" else None
-        assessment = None
-        if self.mode in UTILISATION_MODES and result is not None:
-            try:
-                assessment = self.session.assessment(self.page.fault)
-            except ProjectError:
-                assessment = None
-        self.colours = colour(self.mode, diagram, result=result, check=check, assessment=assessment,
+        self.colours = colour(self.mode, diagram, result=result,
                               areas=self._supply_rows() if self.mode == "supply_area" else None,
-                              levels=self._branch_levels() if self.mode == "voltage_level" else None)
+                              language=self.page.language)
         return self.colours
 
     def _supply_rows(self) -> List[Dict[str, Any]]:
@@ -257,11 +287,6 @@ class PlanView:
             return []
         return [{**row, **{key: json.loads(row[key]) for key in ("feeding_elements", "buses", "branches")}}
                 for row in rows]
-
-    def _branch_levels(self) -> Dict[str, Optional[float]]:
-        """Voltage level of the type of every branch, in kV."""
-        of_type = {row["name"]: row.get("voltage_level") for row in self.session.table("branch_types").rows}
-        return {row["name"]: of_type.get(row["type"]) for row in self.session.table("branches").rows}
 
     def neutral_texts(self) -> Dict[str, List[str]]:
         """
@@ -336,8 +361,9 @@ class PlanView:
             digits, like the tiles; a numerical zero as ``0``), the tooltip,
             and for a bus the names of its faults and sources.
         """
-        language = self.page.language
-        quantity = self.t(f"value_{self.mode}") if (colours.node_values or colours.edge_values) else ""
+        # A bus and a branch may carry different quantities (electrode and shield current).
+        at_node = self.t(colours.node_quantity) if colours.node_values else ""
+        at_edge = self.t(colours.edge_quantity) if colours.edge_values else ""
         largest = max((abs(v) for v in [*colours.node_values.values(), *colours.edge_values.values()]), default=0.0)
         at_bus: Dict[str, Dict[str, List[str]]] = {"faults": {}, "sources": {}}
         for table, names in at_bus.items():
@@ -350,9 +376,7 @@ class PlanView:
         for node in diagram.nodes:
             note: Dict[str, Any] = {}
             tip = [node.name, node.bus_type]
-            if node.name in colours.node_values:
-                note["value"] = f"{format_value(colours.node_values[node.name], largest, language)} {colours.unit}"
-                tip.append(f"{quantity} {note['value']}")
+            self._write_value(note, tip, at_node, colours.node_values.get(node.name), largest, colours.unit)
             for table, kind in (("faults", "fault"), ("sources", "source")):
                 if node.name in at_bus[table]:
                     note[table] = at_bus[table][node.name]
@@ -365,17 +389,43 @@ class PlanView:
             note["tip"] = " · ".join(str(part) for part in tip if part)
             nodes[node.name] = note
         edges: Dict[str, Dict[str, Any]] = {}
+        out_of_service = {node.name for node in diagram.nodes if not node.active}
         for edge in diagram.edges:
             note = {}
             tip = [edge.name, edge.branch_type]
-            if edge.name in colours.edge_values:
-                note["value"] = f"{format_value(colours.edge_values[edge.name], largest, language)} {colours.unit}"
-                tip.append(f"{quantity} {note['value']}")
+            self._write_value(note, tip, at_edge, colours.edge_values.get(edge.name), largest, colours.unit)
             if not edge.active:
                 tip.append(self.t("switch_is_open"))
+            ends_off = self._ends_out_of_service(edge, out_of_service)
+            if ends_off:
+                note["dead"] = True
+                tip.extend(ends_off)
             note["tip"] = " · ".join(str(part) for part in tip if part)
             edges[edge.name] = note
-        return {"nodes": nodes, "edges": edges, "stale": bool(quantity) and self.result_stale}
+        return {"nodes": nodes, "edges": edges, "stale": bool(at_node or at_edge) and self.result_stale}
+
+    def _write_value(self, note: Dict[str, Any], tip: List[Any], quantity: str, value: Optional[float],
+                     largest: float, unit: str) -> None:
+        """
+        Write the value of the colouring at an element, and into its tooltip.
+
+        The number has four significant digits like the tiles, on the scale
+        of the largest value shown; an element without a value gets none.
+        """
+        if value is None:
+            return
+        note["value"] = f"{format_value(value, largest, self.page.language)} {unit}"
+        tip.append(f"{quantity} {note['value']}")
+
+    def _ends_out_of_service(self, edge: Any, out_of_service: Any) -> List[str]:
+        """
+        What the tooltip of a branch says about end buses out of service.
+
+        A branch at a bus out of service carries nothing, whatever its own
+        switch says; the plan draws it like an open branch.
+        """
+        return [self.t("bus_out_of_service", bus=bus) for bus in (edge.from_bus, edge.to_bus)
+                if bus in out_of_service]
 
     def _hint(self) -> str:
         """The text in the middle of a plan without elements; empty once it has one."""
@@ -383,8 +433,7 @@ class PlanView:
 
     def _mode_of_diagram(self) -> str:
         """The colouring the project keeps (``Diagram.color_scheme``), or by type."""
-        scheme = self.session.diagram_model.color_scheme
-        return scheme if scheme in MODES else "type"
+        return mode_of(self.session.diagram_model.color_scheme)
 
     # -- layout -------------------------------------------------------------------
 
@@ -397,8 +446,9 @@ class PlanView:
             self.bus_type = summary.bus_types[0] if summary.bus_types else None
         if self.branch_type not in summary.branch_types:
             self.branch_type = summary.branch_types[0] if summary.branch_types else None
-        with ui.row().classes("w-full no-wrap gap-2 items-stretch grow min-h-0"):
+        with ui.row().classes("w-full no-wrap gap-1 items-stretch grow min-h-0"):
             self._palette(summary)
+            side_toggle("tools", self.t("side_tools"))
             with ui.column().classes("grow gap-1 min-w-0 min-h-0"):
                 diagram = self.session.diagram()
                 colours = self.colouring(diagram)
@@ -427,11 +477,18 @@ class PlanView:
                             "dense outlined hide-dropdown-icon options-dense "
                             f'placeholder="{self.t("plan_search")}" aria-label="{self.t("plan_search")}"').classes(
                             "gi-plan-search w-40 shrink-0").mark("plan-search")
+                        # Enter takes the element of the typed name, unless the arrow keys went to one in
+                        # the list: then the list takes it itself.
+                        self.search.on("keydown.enter", self._on_search_enter, js_handler=(
+                            "(e) => { if (!document.querySelector('.q-menu .q-manual-focusable--focused')) "
+                            "emit(e.target.value) }"))
                 self.canvas = NetworkCanvas(diagram.model_dump(mode="json"),
                                             colours={"nodes": colours.nodes, "edges": colours.edges},
                                             tool=self.tool, menus=self._menus(),
                                             annotations=self.annotations(colours, diagram),
-                                            hint=self._hint()).classes(
+                                            hint=self._hint(),
+                                            controls={"zoom_in": self.t("zoom_in"), "zoom_out": self.t("zoom_out"),
+                                                      "fit": self.t("menu_fit")}).classes(
                     "w-full rounded border bg-white grow min-h-0").mark("canvas")
                 for name, handler in (("place", self._on_place), ("move", self._on_move),
                                       ("connect", self._on_connect), ("fault", self._on_fault),
@@ -440,7 +497,8 @@ class PlanView:
                                       ("delete", self._on_delete), ("layout", self._on_layout),
                                       ("key", self._on_key), ("menu", self._on_menu)):
                     self.canvas.on(name, lambda e, h=handler: h(e.args or {}))
-            with ui.column().classes("w-72 shrink-0 gap-1 overflow-auto"):
+            side_toggle("properties", self.t("side_properties"))
+            with ui.column().classes("gi-side-properties w-72 shrink-0 gap-1 overflow-auto"):
                 self.properties()
         # Dialogs are created here: an event handler runs in the slot of the
         # element that fired it, and the canvas renders no slot.
@@ -459,7 +517,7 @@ class PlanView:
 
     def _palette(self, summary: Any) -> None:
         """Tools and the types new elements get."""
-        with ui.column().classes("w-56 shrink-0 gap-1 bg-white rounded border p-2 overflow-auto").mark("palette"):
+        with ui.column().classes("gi-side-tools w-56 shrink-0 gap-1 bg-white rounded border p-2 overflow-auto").mark("palette"):
             ui.label(self.t("palette")).classes("text-xs uppercase tracking-wide text-gray-500")
             self.tool_toggle = ui.toggle({tool: self.t(f"tool_{tool}") for tool in TOOLS}, value=self.tool,
                                          on_change=lambda e: self.set_tool(e.value)).props(
@@ -518,7 +576,7 @@ class PlanView:
             for entry in colours.entries:
                 with ui.row().classes("items-center gap-1 no-wrap"):
                     ui.element("span").style(f"display:inline-block;width:12px;height:12px;"
-                                             f"border-radius:50%;background:{entry.colour}")
+                                             f"border-radius:50%;background:{entry.colour}").classes("gi-swatch")
                     ui.label(self.t(entry.label) if entry.key else entry.label).classes("text-xs")
 
     def set_mode(self, mode: str) -> None:
@@ -658,6 +716,15 @@ class PlanView:
         kind, name = str(event.value).split(":", 1)
         self.show(kind, name)
         self.search.set_value(None)
+
+    def _on_search_enter(self, event: Any) -> None:
+        """Enter in the search: show the element of the typed name, and empty the field for the next one."""
+        key = search_match(self._search_options(), str(event.args or ""))
+        if key is None:
+            return
+        kind, name = key.split(":", 1)
+        self.show(kind, name)
+        self.search.run_method("updateInputValue", "", True)
 
     def show(self, kind: str, name: str) -> None:
         """
@@ -1042,10 +1109,11 @@ class _ElementDialog:
     Base of the element dialogs: a dialog with tabs and an Apply button.
 
     The name has the focus when the dialog opens, Enter in a text field
-    applies, Escape cancels. An entry that cannot be read (no number, a name
-    that is missing or taken) is reported at its field, in the page's
-    language, its tab is shown, and nothing is applied; what the library
-    rejects is reported as a notification and the dialog stays open.
+    applies, Escape cancels. An entry that cannot be read or is out of range
+    (no number, a name that is missing or taken, a length or resistivity not
+    greater than zero) is reported at its field, in the page's language, its
+    tab is shown, and nothing is applied; what the library rejects is
+    reported as a notification and the dialog stays open.
     """
 
     TABS: Tuple[str, ...] = ()
@@ -1141,6 +1209,34 @@ class _ElementDialog:
             return parse_number(value)
         except ValueError:
             raise _FieldError(element, self.t("not_a_number", value=str(value).strip())) from None
+
+    def positive(self, fields: Dict[str, Any], key: str) -> None:
+        """
+        Refuse a changed value that is missing or not greater than zero.
+
+        Only a value that changed is checked, so an element read from a file
+        stays editable in its other fields.
+
+        Parameters
+        ----------
+        fields : dict
+            The changed fields, from :meth:`changed`.
+        key : str
+            The field (and key of its input) that must be greater than zero.
+
+        Raises
+        ------
+        _FieldError
+            If the field was emptied, or holds a number that is not finite
+            and greater than zero.
+        """
+        if key not in fields:
+            return
+        value = fields[key]
+        if value is None:
+            raise _FieldError(self.inputs[key], self.t("value_missing"))
+        if not (math.isfinite(value) and value > 0.0):
+            raise _FieldError(self.inputs[key], self.t("not_positive"))
 
     def new_name(self, element: Any, current: Optional[str], taken: List[str]) -> str:
         """
@@ -1275,8 +1371,8 @@ class BusDialog(_ElementDialog):
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(summary.bus_types, value=row["type"], label=self.t("type")).classes(
                 "grow basis-0 min-w-0"), "type").mark("dlg-type")
-            self.field(ui.input("ρ / Ω·m", value=format_number(
-                row["specific_earth_resistance"], self.plan.page.language, 12)).classes("grow basis-0 min-w-0"),
+            self.field(ui.input("ρ [Ω·m]", value=format_exact(
+                row["specific_earth_resistance"], self.plan.page.language)).classes("grow basis-0 min-w-0"),
                 "specific_earth_resistance").mark("dlg-rho")
         self.field(ui.switch(self.t("active"), value=row["active"]), "active").mark("dlg-active")
         self.field(ui.input(self.t("description"), value=row.get("description") or "").classes("w-full"),
@@ -1300,8 +1396,8 @@ class BusDialog(_ElementDialog):
         self.field(ui.input(self.t("source_name"), value=name).classes("w-full"), "source_name").mark(
             "dlg-source-name")
         level = sources[0].get("voltage_level") if sources else None
-        self.field(ui.input(self.t("source_level"), value="" if level is None else format_number(
-            level, language, 12)).classes("w-full"), "source_voltage").mark("dlg-source-voltage")
+        self.field(ui.input(self.t("source_level"), value="" if level is None else format_exact(
+            level, language)).classes("w-full"), "source_voltage").mark("dlg-source-voltage")
         ui.label(self.t("source_values_hint")).classes("text-xs text-gray-500")
         self.source_inputs: Dict[float, Tuple[Any, Any]] = {}
         for f in self.plan.session.summary().frequencies:
@@ -1309,9 +1405,9 @@ class BusDialog(_ElementDialog):
             with ui.row().classes("w-full items-center gap-4 no-wrap"):
                 ui.label(f"{format_number(f, language, 6)} Hz").classes("w-20 text-sm")
                 default = 0.0 if sources else DEFAULT_SOURCE_A
-                real = self.field(ui.input("Re / A", value=format_number(row.get("real", default), language, 12)).classes(
+                real = self.field(ui.input("Re [A]", value=format_exact(row.get("real", default), language)).classes(
                     "grow basis-0 min-w-0"))
-                imag = self.field(ui.input("Im / A", value=format_number(row.get("imag", 0.0), language, 12)).classes(
+                imag = self.field(ui.input("Im [A]", value=format_exact(row.get("imag", 0.0), language)).classes(
                     "grow basis-0 min-w-0"))
                 self.source_inputs[f] = (real, imag)
 
@@ -1355,7 +1451,7 @@ class BusDialog(_ElementDialog):
 
         def shown(value: Any, default: Any = "") -> str:
             value = default if value is None else value
-            return value if isinstance(value, str) else format_number(value, language, 12)
+            return value if isinstance(value, str) else format_exact(value, language)
 
         bus_type = self.plan.session.type_definition("bus", self.row("buses")["type"])
         self.field(ui.switch(self.t("neutral_here"), value=bool(neutrals)), "has_neutral").mark("dlg-neutral")
@@ -1482,18 +1578,18 @@ class BusDialog(_ElementDialog):
             self.field(ui.input(self.t("fault_name"), value=name).classes("grow basis-0 min-w-0"),
                        "fault_name").mark("dlg-fault-name")
             self.field(ui.input(column_label(language, "t_k_s"),
-                                value="" if t_k_s is None else format_number(t_k_s, language, 12)).classes(
+                                value="" if t_k_s is None else format_exact(t_k_s, language)).classes(
                 "grow basis-0 min-w-0"), "t_k_s").mark("dlg-t-k")
         level = faults[0].get("voltage_level") if faults else None
-        self.field(ui.input(self.t("fault_level"), value="" if level is None else format_number(
-            level, language, 12)).classes("w-full"), "fault_voltage").mark("dlg-fault-voltage")
+        self.field(ui.input(self.t("fault_level"), value="" if level is None else format_exact(
+            level, language)).classes("w-full"), "fault_voltage").mark("dlg-fault-voltage")
         ui.label(self.t("fault_scalings_hint")).classes("text-xs text-gray-500")
         self.scaling_inputs: Dict[float, Any] = {}
         for f in self.plan.session.summary().frequencies:
             with ui.row().classes("w-full items-center gap-4 no-wrap"):
                 ui.label(f"{format_number(f, language, 6)} Hz").classes("w-20 text-sm")
-                self.scaling_inputs[f] = self.field(ui.input(column_label(language, "scaling"), value=format_number(
-                    scalings.get(f, 1.0), language, 12)).classes("grow")).mark(
+                self.scaling_inputs[f] = self.field(ui.input(column_label(language, "scaling"), value=format_exact(
+                    scalings.get(f, 1.0), language)).classes("grow")).mark(
                     f"dlg-scaling-{format_number(f, 'en', 6)}")
 
     def _tab_characteristic(self) -> None:
@@ -1556,6 +1652,7 @@ class BusDialog(_ElementDialog):
         commands: List[Command] = []
         fields = self.changed(row, {"type": _value, "specific_earth_resistance": self.number,
                                     "active": _flag, "description": _text})
+        self.positive(fields, "specific_earth_resistance")
         if fields:
             commands.append(UpdateBus(name=self.name, fields=fields))
         commands += self._source_commands()
@@ -1646,7 +1743,7 @@ class BranchDialog(_ElementDialog):
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(summary.branch_types, value=row["type"], label=self.t("type")).classes(
                 "grow basis-0 min-w-0"), "type").mark("dlg-type")
-            self.field(ui.input(self.t("length_km"), value=format_number(row["length"], language, 12)).classes(
+            self.field(ui.input(self.t("length_km"), value=format_exact(row["length"], language)).classes(
                 "grow basis-0 min-w-0"), "length").mark("dlg-length")
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(buses, value=row["from_bus"], label=self.t("from_bus")).classes(
@@ -1689,6 +1786,7 @@ class BranchDialog(_ElementDialog):
         commands: List[Command] = []
         fields = self.changed(row, {"type": _value, "length": self.number, "from_bus": _value,
                                     "to_bus": _value, "active": _flag, "description": _text})
+        self.positive(fields, "length")
         if fields:
             commands.append(UpdateBranch(name=self.name, fields=fields))
         if new_name != self.name:

@@ -164,10 +164,12 @@ const LineEdge = {
     },
   },
   template: `
-    <g :class="['gi-edge', { 'gi-sel': selected, 'gi-off': !data.active, 'gi-noearth': !data.grounding_conductor }]"
+    <g :class="['gi-edge', { 'gi-sel': selected, 'gi-off': !data.active || data.note.dead,
+                             'gi-noearth': !data.grounding_conductor }]"
        :data-branch="id">
       <title>{{ data.note.tip || id }}</title>
       <path :d="path" class="gi-edge-hit" />
+      <path :d="path" class="gi-edge-casing" />
       <path :d="path" class="gi-edge-line" :style="{ stroke: data.colour }" />
       <text :x="label.x" :y="label.y" :text-anchor="label.anchor" :dominant-baseline="label.baseline"
             :style="label.style" class="gi-edge-label">{{ id }}<tspan v-if="data.note.value" dx="0.45em"
@@ -186,6 +188,7 @@ export default {
     annotations: { type: Object, default: () => ({ nodes: {}, edges: {}, stale: false }) },
     hint: { type: String, default: "" },
     focus: { type: Object, default: null },
+    controls: { type: Object, default: () => ({}) },
     flowId: String,
   },
   setup(props) {
@@ -241,6 +244,7 @@ export default {
     window.addEventListener("pointermove", this.onPointerMove, true);
     window.addEventListener("keydown", this.onWindowKey);
     this.stopZoomWatch = this.$watch(() => this.flow.viewport.value.zoom, this.onZoom, { immediate: true });
+    this.$nextTick(this.nameControls);
   },
   unmounted() {
     window.removeEventListener("pointerdown", this.onPointer, true);
@@ -258,6 +262,9 @@ export default {
       if (target) {
         this.centreOn(target, 20);
       }
+    },
+    controls() {
+      this.$nextTick(this.nameControls);
     },
   },
   computed: {
@@ -310,6 +317,16 @@ export default {
     },
   },
   methods: {
+    // The zoom buttons of Vue Flow have no names: a tooltip and a name for a screen reader.
+    nameControls() {
+      for (const [name, key] of [["zoomin", "zoom_in"], ["zoomout", "zoom_out"]]) {
+        const button = this.$el.querySelector && this.$el.querySelector(`.vue-flow__controls-${name}`);
+        if (button && this.controls[key]) {
+          button.title = this.controls[key];
+          button.setAttribute("aria-label", this.controls[key]);
+        }
+      }
+    },
     onZoom(zoom) {
       const element = this.$el;
       if (!element || !element.style) {
@@ -348,6 +365,9 @@ export default {
     },
     onDragStop(event) {
       // A selected symbol drags the whole selection along; all of them move in one command.
+      // Dragging the frame of a selection ends in Vue Flow's nodeDragStop as well as in its
+      // selectionDragStop, so only the first is listened to: both would move twice and take
+      // two undo steps.
       const positions = {};
       for (const node of event.nodes) {
         const [x, y] = centre(node);
@@ -593,7 +613,7 @@ export default {
                connection-mode="loose" :delete-key-code="null"
                :selection-key-code="tool === 'select' ? 'Shift' : null"
                :multi-selection-key-code="multiKeys" :zoom-on-double-click="false" :min-zoom="0.1" :max-zoom="4"
-               @nodes-initialized="fitOnce" @selection-end="onSelectionEnd" @selection-drag-stop="onDragStop"
+               @nodes-initialized="fitOnce" @selection-end="onSelectionEnd"
                @node-drag-stop="onDragStop" @pane-click="onPaneClick" @node-click="onNodeClick"
                @edge-click="onEdgeClick" @node-double-click="onNodeDoubleClick"
                @edge-double-click="onEdgeDoubleClick" @connect="onConnect"
@@ -603,7 +623,8 @@ export default {
         <Background :gap="grid" pattern-color="#d6dbe1" />
         <MiniMap pannable zoomable :width="150" :height="100" />
         <Controls :show-interactive="false" :show-fit-view="false">
-          <button type="button" class="vue-flow__controls-button vue-flow__controls-fitview" @click="fitNow">
+          <button type="button" class="vue-flow__controls-button vue-flow__controls-fitview" @click="fitNow"
+                  :title="controls.fit" :aria-label="controls.fit">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30"><path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0027.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94c-.531 0-.939-.4-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"/></svg>
           </button>
         </Controls>

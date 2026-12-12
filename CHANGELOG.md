@@ -85,7 +85,74 @@ version section when a release is cut.
   2026.11 are read with `r` and `I_E` recomputed exactly from their `U_E`,
   `Z_E` and `I_F` (info diagnostic `LEGACY_REDUCTION_FACTOR`).
 
+- **A branch from a bus to itself is refused.** `create_branch`,
+  `Network.add_branch`, `update_branch`, the table import and the commands of
+  `groundinsight.api` raise a `ValueError`: such a branch carries nothing and
+  is a slip of the input. *Migration:* leave it out, or give it the second
+  bus it was meant for. A stored network that holds one still loads, and
+  `check_network` reports it as `BRANCH_SELF_LOOP`.
+
 ### Added
+
+- **Type designer: a branch type from a few accessible values.**
+  `gi.design_branch_type(design)` makes the type of a cable system or an
+  overhead line that has no data sheet at hand. A `gi.CableDesign` states
+  conductor and screen (material, cross-section), the voltage level, the
+  construction (three single-core cables or a three-core cable with a common
+  screen), the laying (trefoil or flat, with the axis distance), the bonding
+  of the screens (both ends or one end) and the temperature; a
+  `gi.OverheadLineDesign` names the conductors of the library, the voltage
+  level, one or two earth wires or a PEN, and any distance that differs from
+  the typical geometry. Resistances come from EN 60228 or from the
+  resistivity, missing diameters are estimated from cross-section and voltage
+  level (10, 20 and 30 kV; over the 20 kV cables of the library the estimate
+  moves the reduction factor by at most 0.22 %), and every data-sheet value
+  that is known replaces its estimate -- with all of them the designer writes
+  the type of `gi.cable_system_type` character for character. The result
+  (`gi.BranchTypeDesign`) carries the type, its per-km figures (impedances,
+  reduction factor; for a flat formation also the exact reduction of the
+  three screens, mean and least favourable core) and one sentence per
+  assumption; `gi.branch_design_options()` lists the choices for a form.
+  The formulas are those of the library: Carson's earth-return term in the
+  form of IEC 60909-3, the three screens as one conductor of the radius
+  `(r_S d_m²)^(1/3)`, two earth wires as one conductor of half the resistance
+  and the radius `sqrt(GMR d)`. How-to "Bus and branch types from data
+  sheets", section "Without a data sheet: the type designer".
+- **GUI: dialog "Design a type".** *Design …* under the table of branch types
+  and *Design from key data …* in the dialog of the standard library open a
+  form for the type designer: cable or overhead line, the fields of the
+  design, and next to them the name, the figures and the assumptions, which
+  follow every keystroke. A value the library refuses is reported at its
+  field and blocks *Apply*; adding the type is one undo step.
+- **Standard library: overhead lines from 0.4 to 380 kV.**
+  `gi.standard_branch_types()` has 25 more types, 91 in all, built from the
+  aluminium-steel conductors of EN 50182 and the mean distances of typical
+  lines:
+  - **10 and 20 kV without an earth wire** (`"94-AL1/15-ST1A 20 kV overhead
+    line, no earth wire"`, 14 types). No earthing conductor joins the ends of
+    such a line (`grounding_conductor=False`, open self impedance `"nan"`,
+    no coupling): the fault current it carries enters the soil through the
+    electrodes at the fault, and the reduction factor of the line is 1. The
+    types carry the loop of a phase conductor with earth return as phase
+    impedance (for rings of lines and cables) and the capacitance of a
+    conductor to earth, `c_earth_nf_per_km` (4.5 to 5.3 nF/km). The 20 kV
+    geometry is the worked example of Oeding and Oswald, *Elektrische
+    Kraftwerke und Netze* (5 m, 1.6 m: 4.92 nF/km for Al/St 50/8); the phase
+    distance at 10 kV is that of the reactance of the pandapower standard
+    types.
+  - **0.4 kV with a PEN** (`"94-AL1/15-ST1A 0.4 kV overhead line, PEN"`,
+    4 types): the fourth conductor is the earthing conductor.
+  - **110, 220 and 380 kV with an earth wire** (`"243-AL1/39-ST1A 110 kV
+    overhead line, earth wire St 50"`, 7 types): the single circuits of
+    Oeding and Oswald, Table 9.7 -- Donau tower, conductors Al/St 240/40,
+    single or in bundles of two and four, earth wires of steel, Al/St 44/32
+    and Al/St 240/40. Their positive- and zero-sequence impedances are those
+    of the table within 0.002 Ohm/km. These types carry no capacitance.
+
+  `gi.overhead_line_type(...)` with `groundinsight.library.OverheadLineData`
+  (conductor, `LineGeometry`, earth wire or PEN, bundle) makes the type of
+  another line; `CONDUCTORS` and `LINE_GEOMETRIES` hold the library's.
+  Reference page "Standard types".
 
 - **Capacitive currents: neutral-point elements, charging currents of cables
   and lines, voltage levels.** A system with an isolated, resonant-earthed or
@@ -168,8 +235,7 @@ version section when a release is cut.
   supply area with its capacitive earth-fault current, the sum of the coil
   currents, the detuning and the residual current. The *Network* tab lists
   the neutral points (editable) and the supply areas; the plan colours by
-  supply area, and the colouring by voltage level includes the branches. The
-  results show the earth current by source location. Sources and faults take
+  supply area. The results show the earth current by source location. Sources and faults take
   a voltage level, the type dialog the capacitances and the voltage level of
   a branch type.
 
@@ -206,15 +272,13 @@ version section when a release is cut.
   result lets the user choose the signals of the chart (potentials on the V
   axis, currents on the A axis) and shows the statistics of a window.
 
-- **GUI: assessment criteria and utilisation colouring.** *Assessment criteria
-  …* on the network tab sets the limits of the project; the plan colours by
-  the utilisation of the last result in percent of its limit -- EPR against
-  `U_E`, `U_vT` against `U_T`, and the thermally equivalent short-time
+- **GUI: assessment criteria.** *Assessment criteria …* on the network tab
+  sets the limits of the project; the results tab shows the utilisation of
+  the last result in percent of its limit in the assessment tables -- EPR
+  against `U_E`, `U_vT` against `U_T`, and the thermally equivalent short-time
   current of shields, earthing conductors and electrodes against the
-  admissible one -- on a ramp from green through amber (100 %) to red, and the
-  results tab shows the assessment tables. The colouring after the last
-  EN 50522 study is replaced by these. The type dialog edits the initial and
-  final conductor temperature of a branch type (20 °C by default).
+  admissible one. The type dialog edits the initial and final conductor
+  temperature of a branch type (20 °C by default).
 
 - **Assessment criteria of a project, and the utilisation of a fault.**
   `api.CriteriaDTO` holds the user's limits -- earth potential rise `U_E`,
@@ -337,10 +401,12 @@ version section when a release is cut.
   source, the fault and the earthing characteristic (import of a groundfield
   BusType JSON) or, for a branch, the type parameters and the switch state,
   a properties panel, and a selection shared with the tables. The toolbar
-  gains *Open*, *Colouring* (voltage level, type, earthing group, infeed and
-  fault, EPR, touch voltage, branch current, origin of the earthing
-  impedance, diagnostics, with a legend) and *Auto layout* (groundinsight's
-  layout, or elkjs in the browser). Every gesture is a command of the service
+  gains *Open*, *Colouring* (with a legend) and *Auto layout* (groundinsight's
+  layout, or elkjs in the browser). The colouring offers what an earthing
+  engineer reads off a plan and no more: the types, the topology (earthing
+  groups, supply areas), the EPR, and the currents -- the current into the
+  earth electrode of every bus and the shield current of every branch on one
+  scale, so the fault current is seen dividing. Every gesture is a command of the service
   layer; the browser decides nothing about the network.
 - **GUI: the plan is edited like a drawing.** Several elements are selected
   with Shift, Ctrl or Cmd and a click or with Shift and a dragged frame, and
@@ -402,9 +468,8 @@ version section when a release is cut.
   jobs with progress and cancel; their tables (the library frames) and charts
   appear in the results tab. Evaluation tabs with chart and table blocks are
   saved in the project. An *Import/Export* menu exports and imports the
-  tables (CSV) and imports a pandapower net. The plan gains the colouring by
-  touch-voltage utilisation of the last EN 50522 check, and the chosen
-  colouring is kept in the project.
+  tables (CSV) and imports a pandapower net. The chosen colouring is kept in
+  the project.
 - **Earthing characteristics of typical electrodes, also from the GUI.**
   `integrations.groundfield.add_electrode` builds a station ring with rods,
   a house foundation or a rod in a groundfield world (the same geometry alone
@@ -449,6 +514,19 @@ version section when a release is cut.
   new template *Empty project*, and the network's frequencies can be changed
   above the tables. Every action is one undo step.
 
+- **Tables for and from a German Excel.** `write_tables(..., csv_format="excel")`
+  and `ProjectSession.export_tables(..., csv_format="excel")` write CSV files
+  with semicolons and decimal commas that Excel opens as a table in a German
+  setting; `network_from_tables` reads them back, also with `WAHR`/`FALSCH`
+  and in the Windows code page. The standard form stays the default of the
+  library; the export dialog of the GUI offers both.
+
+- **GUI: dark appearance and narrow windows.** *Appearance* in the toolbar
+  switches between light, dark and the setting of the system (the default);
+  plan, tables and charts follow. Below a window width of 1024 px the tools
+  and the properties beside the plan are folded, so that the plan keeps the
+  width; the arrows beside the plan fold and unfold them at any width.
+
 ### Changed
 
 - **One calculation method: phase conductors, shields and earth are solved
@@ -483,6 +561,16 @@ version section when a release is cut.
   `load_project` / `save_project`, which default to the network alone, as
   `DatabaseStore` keeps it.
 
+- **The summary of a sweep covers the RMS values only.** The statistics of a
+  rho-f sweep in `groundinsight.api` counted every frequency and the RMS value
+  of a point as samples of one quantity.
+
+- **GUI: one spelling for units, one message for an import, tiles at mains
+  frequency.** Every label writes its unit in brackets (`Length [km]`). An
+  import reports in one message, its details are in the tab *Check*. The
+  tiles of the results show impedance, earth current and reduction factor at
+  mains frequency instead of at the lowest frequency.
+
 ### Deprecated
 
 - **`phase_current_mode="paths"`.** The path-based phase split with
@@ -506,6 +594,24 @@ version section when a release is cut.
 
 ### Fixed
 
+- **A formula that divides by zero is refused where it is typed.** `1/0`,
+  `rho/0` or `log(0)` passed as the formula of a `BusType` or `BranchType`
+  and failed only when an element was built from the type ("Error compiling
+  impedance formula '1/0': 'ComplexInfinity'"). The formula check now refuses
+  an expression that is complex infinity for every `f` and `rho`. A pole at
+  one frequency (`1/(f - 50)`) stays a matter of the evaluation.
+
+- **GUI: a branch at a bus out of service is drawn as out of service.** The
+  plan drew it like a branch in service, although it carries no current; it
+  is now dotted like an open branch and its tooltip names the bus. The
+  branch's own switch and its menu are unchanged.
+
+- **GUI: the dialog of a bus type says when a characteristic table decides.**
+  The types of the standard library carry a table from groundfield, and the
+  table wins over the formula: a changed formula had no effect and nothing
+  said so. The dialog now shows a hint at such a type. An empty formula is
+  refused with the name of its field instead of the parser's message.
+
 - **`Database.save_network` on a file of the legacy schema names the schema.**
   With `migrate=False` the method queried the network before it checked the
   layout of the file, so a file that lacked a newer column failed with the
@@ -528,6 +634,13 @@ version section when a release is cut.
   at the added frequencies warned `SCALINGS_INCOMPLETE`. In the GUI the
   fault tab of the bus dialog edits the scaling per frequency and the fault
   duration.
+
+- **The earth current is 0 A where no fault current flows.** `i_earth` and
+  `I_E_A` were undefined at a frequency with `I_F = 0`, although
+  `I_E = U_E / Z_E` has a value there. The reduction factor stays undefined.
+
+- The message of `PHASE_PROXY` names five branches and their number instead
+  of every branch of the network; its `elements` stay complete.
 
 ### Docs
 
