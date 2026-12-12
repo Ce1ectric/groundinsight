@@ -3345,8 +3345,10 @@ class ResultReductionFactor(BaseModel):
         where no source has a value.
     i_earth : dict of float to complex, optional
         The earth current ``I_E = U_E / Z_E`` per frequency, in the package's
-        sign convention (that of ``u_earthing``). ``None`` where ``value``
-        is ``None``.
+        sign convention (that of ``u_earthing``). ``None`` where ``Z_E`` is
+        undefined or no source has a value; where the fault current is zero
+        it is a number (0 A where nothing excites the network), although
+        ``value`` is ``None`` there.
     u_earthing : dict of float to complex, optional
         The earthing voltage ``U_E`` of EN 50522: the **EPR at the fault bus**,
         the same complex number as ``ResultBus.uepr_freq`` of the fault bus.
@@ -3494,7 +3496,8 @@ def _recomputed_factor(data: dict) -> Tuple[Dict[Any, Optional[complex]], Dict[A
     -------
     tuple of (dict, dict)
         ``i_earth`` and ``value`` per stored frequency key; ``None`` where a
-        quantity is missing, ``Z_E`` is zero or there is no fault current.
+        quantity is missing or ``Z_E`` is zero, ``value`` also where the
+        fault current is zero.
     """
     earth_currents: Dict[Any, Optional[complex]] = {}
     factors: Dict[Any, Optional[float]] = {}
@@ -3503,9 +3506,8 @@ def _recomputed_factor(data: dict) -> Tuple[Dict[Any, Optional[complex]], Dict[A
     for f, raw_u in (data.get("u_earthing") or {}).items():
         earth = _earth_current(raw_u, z_map.get(f))
         i_fault = _stored_complex(i_map.get(f))
-        defined = earth is not None and bool(i_fault)
-        earth_currents[f] = earth if defined else None
-        factors[f] = abs(earth) / abs(i_fault) if defined else None
+        earth_currents[f] = earth if i_fault is not None else None
+        factors[f] = abs(earth) / abs(i_fault) if earth is not None and i_fault else None
     return earth_currents, factors
 
 

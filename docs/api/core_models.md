@@ -131,8 +131,8 @@ is pinned in `gi.RES_FAULT_SCHEMA`:
 | `U_transfer_max_V` | Float64 | the largest transferred potential of any bus with an earthing characteristic |
 | `U_transfer_max_bus` | Utf8 | the bus it occurs at |
 
-A value the result marks as undefined is null — for example `r`
-and `I_E_A` at a frequency without fault current. The RMS row carries the
+A value the result marks as undefined is null — for example `r` at a
+frequency without fault current, where `I_E_A` is 0. The RMS row carries the
 stored RMS EPR of the fault bus and the largest one of any bus, and the root
 sum of squares of `I_F`, `I_E` and `U_E` over the frequencies; ratios,
 impedances and angles are null there.

@@ -4483,8 +4483,10 @@ class ElectricalNetwork:
         galvanic return of the fault current to a source inside the earthing
         network as earth current).
 
-        ``r`` and ``I_E`` are ``None`` where the frequency carries no fault
-        current and where ``Z_E`` is undefined (``EARTHING_IMPEDANCE_UNDEFINED``).
+        ``r`` and ``I_E`` are ``None`` where ``Z_E`` is undefined
+        (``EARTHING_IMPEDANCE_UNDEFINED``). Where the fault current is zero,
+        ``I_E`` is the number ``U_E / Z_E`` -- 0 A where nothing excites the
+        network -- and only the ratio ``r`` is ``None``.
         A fault on the bus of every source that feeds it injects nothing:
         ``r = 0`` there, said by the info diagnostic ``FAULT_AT_FEEDING_BUS``.
 
@@ -4521,12 +4523,15 @@ class ElectricalNetwork:
         for freq in frequencies:
             i_fault = fault_currents[freq]
             z_earthing = z_driving_point.get(freq)
-            if z_earthing is None or i_fault is None or i_fault == 0:
+            if z_earthing is None or i_fault is None:
                 factors[freq] = None
                 earth_currents[freq] = None
                 continue
             i_earth = fault_potentials[freq] / z_earthing
             earth_currents[freq] = i_earth
+            if i_fault == 0:  # a current of 0 A is a value, the ratio 0/0 is none
+                factors[freq] = None
+                continue
             factors[freq] = abs(i_earth) / abs(i_fault)
             if not self._is_excited(freq):
                 unexcited.append(freq)
