@@ -1584,6 +1584,9 @@ class ProjectPage:
         """A value of a study's summary line; the scope of the thermal study in the words of its dialog."""
         if key == "scope" and f"study_{value}" in STRINGS[self.language]:
             return self.t(f"study_{value}")
+        words = value_words(self.language, key) or {}
+        if isinstance(value, str) and value in words:  # the stop of the rho search, as words
+            return words[value]
         return self._cell(value)
 
     def _transient_view(self, dto: StudyResultDTO) -> None:

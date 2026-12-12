@@ -136,8 +136,8 @@ async def test_outage_study(user: User):
     await _page(user, "mv_ring")
     await _study(user, "outage", branches=["L_05_06", "L_15_16"])
     study = _quiet(gi.run_outage_study, EXAMPLES["mv_ring"](), fault="F1", scenarios=[
-        gi.Outage(name="L_05_06 open", disabled_branches=["L_05_06"]),
-        gi.Outage(name="L_15_16 open", disabled_branches=["L_15_16"])])
+        gi.Outage(name="L_05_06 offen", disabled_branches=["L_05_06"]),
+        gi.Outage(name="L_15_16 offen", disabled_branches=["L_15_16"])])
     assert _shown(user, "buses") == _rows(study.compare_buses())
     await user.should_see(marker="study-chart")
 
@@ -145,7 +145,7 @@ async def test_outage_study(user: User):
 async def test_rho_f_sweep_with_statistics(user: User):
     await _page(user, "quickstart")
     await _study(user, "sweep", buses=["bus_fault"], rho="50; 100; 200")
-    points = [gi.SweepPoint(label=f"rho {r:g}", bus_rho={"bus_fault": r}, parameters={"rho_Ohm_m": r})
+    points = [gi.SweepPoint(label=f"ρ = {r:g} Ω·m", bus_rho={"bus_fault": r}, parameters={"rho_Ohm_m": r})
               for r in (50.0, 100.0, 200.0)]
     study = _quiet(gi.run_sweep, EXAMPLES["quickstart"](), fault="fault_at_remote_bus", points=points)
     assert _shown(user, "summary") == _rows(gi.summarize(study.buses(), "EPR_V", by=["bus_name"]))
@@ -169,7 +169,7 @@ async def test_bus_response(user: User):
     _quiet(gi.run_fault, twin, "F1")
     response = gi.bus_response(twin, fault="F1")
     assert _shown(user, "extremes") == _rows(response.extremes())
-    assert _shown(user, "sweep") == _rows(response.sweep([1.0, 5.0], labels=["1 Ohm", "5 Ohm"]))
+    assert _shown(user, "sweep") == _rows(response.sweep([1.0, 5.0], labels=["1 Ω", "5 Ω"]))
 
 
 async def test_max_rho_scaling(user: User):
@@ -413,3 +413,62 @@ async def test_the_thermal_study_names_its_columns_and_elements_in_german(user: 
     element = next(c for c in grid.options["columnDefs"] if c["field"] == "element")
     assert '"earthing_conductor": "Erdungsleiter"' in element[":valueFormatter"]
     assert "Umfang: Erdungsleiter und Erder" in _element(user, "study-values").text
+
+
+async def test_a_cut_offers_the_branches_at_the_fault_only(user: User):
+    """Pass 20, D.2: every branch was offered; one away from the fault failed with the library's ValueError."""
+    from groundinsight.api import AddFault, UpdateBranch
+
+    page = await _page(user, "mv_ring")
+    page.apply(AddFault(name="F2", bus="b03"))
+    page.apply(UpdateBranch(name="L_03_04", fields={"active": False}))  # no cut through an open branch
+    user.find(marker="calc-cuts").click()
+    await user.should_see(marker="study-dialog")
+    branches = _element(user, "study-branches")
+    assert list(branches.options) == ["L_09_10", "L_10_11"]  # F1 at b10
+    branches.set_value(["L_10_11"])
+    _element(user, "study-fault").set_value("F2")
+    assert list(branches.options) == ["L_02_03"] and branches.value == []
+
+
+async def test_the_study_tables_name_their_columns_and_words_in_german(user: User):
+    """Pass 20, D.2: "Wärmefaktor n" over the count of a sweep, "std", "p05", "base", "EPR_V", "50.0", "open"."""
+    await _page(user, "mv_ring")
+    await _study(user, "outage", branches=["L_05_06"])
+    columns = {c["field"]: c for c in _element(user, "study-table-buses").options["columnDefs"]}
+    assert {r["scenario"] for r in _shown(user, "buses")} == {"base", "L_05_06 offen"}
+    assert '"base": "Grundzustand"' in columns["scenario"][":valueFormatter"]
+    assert '"EPR_V": "EPR [V]"' in columns["metric"][":valueFormatter"]
+    assert "Effektivwert" in columns["frequency_Hz"][":valueFormatter"]
+    assert "toLocaleString('de-DE'" in columns["frequency_Hz"][":valueFormatter"]  # 50, not 50.0
+    await _study(user, "sweep", rho="50; 100")
+    await user.should_see(marker="study-table-summary", retries=JOB_RETRIES)  # the next result
+    headers = {c["field"]: c["headerName"] for c in _element(user, "study-table-summary").options["columnDefs"]}
+    assert headers["n"] == "Anzahl n" and headers["std"] == "Standardabweichung" and headers["p05"] == "5-%-Quantil"
+    assert {r["point"] for r in _shown(user, "buses")} == {"ρ = 50 Ω·m", "ρ = 100 Ω·m"}
+    await _study(user, "bus_response", electrodes="0,5")
+    await user.should_see(marker="study-table-extremes", retries=JOB_RETRIES)  # the next result
+    extremes = {c["field"]: c for c in _element(user, "study-table-extremes").options["columnDefs"]}
+    assert extremes["Z_network_Ohm"]["headerName"] == "Impedanz des Netzes [Ω]"
+    assert '"worst_passive": "ungünstigster passiver Erder"' in extremes["case"][":valueFormatter"]
+    assert {r["case"] for r in _shown(user, "sweep")} == {"0,5 Ω"}
+    await _study(user, "max_rho", u_limit="1000")
+    await user.should_see(marker="study-table-rho_max", retries=JOB_RETRIES)  # the next result
+    values = _element(user, "study-values").text
+    assert "Status: im ganzen Suchbereich zulässig" in values and "u epr" not in values and "bracket" not in values
+    await _study(user, "cuts", branches=["L_09_10"])
+    await user.should_see(marker="study-table-cuts", retries=JOB_RETRIES)  # the next result
+    from groundinsight_gui.i18n import COLUMN_LABELS
+    for column in _element(user, "study-table-cuts").options["columnDefs"]:
+        assert column["field"] in COLUMN_LABELS["de"], column["field"]
+    assert "Schnitte: 1" in _element(user, "study-values").text
+
+
+def test_a_decimal_comma_alone_is_one_number_not_two():
+    """Pass 20, D.2: "0,5" as the electrode of the bus response gave two electrodes, 0 Ω and 5 Ω."""
+    from groundinsight_gui.studies import parse_numbers
+
+    assert parse_numbers("0,5") == [0.5]
+    assert parse_numbers("0,5; 1") == [0.5, 1.0]
+    assert parse_numbers("0,5, 1,5") == [0.5, 1.5]
+    assert parse_numbers("50, 100, 200") == parse_numbers("50,100,200") == [50.0, 100.0, 200.0]

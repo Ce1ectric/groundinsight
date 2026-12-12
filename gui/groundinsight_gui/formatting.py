@@ -14,8 +14,8 @@ import json
 import math
 from typing import Any, Dict, Optional, Tuple
 
-__all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "header_min_width",
-           "number_formatter", "parse_number", "words_formatter"]
+__all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "frequency_formatter",
+           "header_min_width", "number_formatter", "parse_number", "words_formatter"]
 
 #: Shown where a DTO carries ``None`` (an undefined or non-finite value).
 DASH = "–"
@@ -99,6 +99,38 @@ def number_formatter(locale: str, digits: int, scale: float = 1.0) -> str:
         f"+ e.replace(/^[+-]/, '').padStart(2, '0'); }} "
         f"return v.toLocaleString('{locale}', {options}); }}"
     )
+
+
+def frequency_formatter(locale: str, rms: str) -> str:
+    """
+    The AG Grid value formatter of a frequency column that holds text.
+
+    A long table of the library (the comparison of an outage study) writes
+    the frequency as text, ``"50.0"``, to hold ``"RMS"`` in the same column:
+    a frequency shows as a number of the locale, ``"RMS"`` as the word of the
+    language.
+
+    Parameters
+    ----------
+    locale : str
+        ``"de-DE"`` or ``"en-US"``.
+    rms : str
+        The word for ``"RMS"``.
+
+    Returns
+    -------
+    str
+        A JavaScript arrow function for a ``:valueFormatter``; a missing value
+        shows as a dash, any other text unchanged.
+
+    Examples
+    --------
+    >>> print(frequency_formatter("de-DE", "Effektivwert"))
+    p => p.value == null ? '–' : p.value === 'RMS' ? "Effektivwert" : Number.isFinite(Number(p.value)) ? Number(p.value).toLocaleString('de-DE', {maximumSignificantDigits: 6, useGrouping: false}) : p.value
+    """
+    return (f"p => p.value == null ? '{DASH}' : p.value === 'RMS' ? {json.dumps(rms, ensure_ascii=False)} : "
+            f"Number.isFinite(Number(p.value)) ? Number(p.value).toLocaleString('{locale}', "
+            f"{{maximumSignificantDigits: 6, useGrouping: false}}) : p.value")
 
 
 def words_formatter(words: Dict[Any, str]) -> str:

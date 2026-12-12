@@ -29,6 +29,7 @@ reference cases    ``ReferenceCasesRequestDTO``
 
 import logging
 import math
+import re
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from nicegui import ui
@@ -52,8 +53,9 @@ from groundinsight.api import (
     series_statistics,
 )
 
-from .formatting import format_number, header_min_width, number_formatter, parse_number, words_formatter
-from .i18n import column_label, text, value_words
+from .formatting import (format_number, frequency_formatter, header_min_width, number_formatter, parse_number,
+                         words_formatter)
+from .i18n import COLUMN_LABELS, column_label, text, value_words
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +69,17 @@ STUDIES = ("outage", "sweep", "cuts", "bus_response", "max_rho", "thermal", "tou
 
 def parse_numbers(text: str) -> List[float]:
     """
-    Numbers separated by semicolons, or by commas when no decimal comma is used.
+    Numbers separated by semicolons, or by commas where a comma is not a decimal comma.
+
+    A comma followed by a space, or one of several commas without one,
+    separates; a single comma between digits is the decimal comma of
+    ``"0,5"``, one number.
 
     Parameters
     ----------
     text : str
-        ``"50; 100; 200"``, ``"50, 100, 200"`` or ``"0,5; 1,5"``.
+        ``"50; 100; 200"``, ``"50, 100, 200"``, ``"0,5; 1,5"``, ``"0,5, 1,5"``
+        or ``"0,5"``.
 
     Returns
     -------
@@ -86,11 +93,18 @@ def parse_numbers(text: str) -> List[float]:
 
     Examples
     --------
-    >>> parse_numbers("50, 100, 200"), parse_numbers("0,5; 1,5")
-    ([50.0, 100.0, 200.0], [0.5, 1.5])
+    >>> parse_numbers("50, 100, 200"), parse_numbers("0,5; 1,5"), parse_numbers("0,5")
+    ([50.0, 100.0, 200.0], [0.5, 1.5], [0.5])
     """
-    separator = ";" if ";" in text else ","
-    values = [parse_number(part) for part in text.split(separator) if part.strip()]
+    if ";" in text:
+        parts = text.split(";")
+    elif re.search(r",\s", text):
+        parts = re.split(r",\s+", text)
+    elif text.count(",") > 1:
+        parts = text.split(",")
+    else:
+        parts = [text]
+    values = [parse_number(part) for part in parts if part.strip()]
     if not values:
         raise ValueError("no number given")
     return values
@@ -347,8 +361,9 @@ def study_chart(dto: StudyResultDTO, language: str) -> Optional[Dict[str, Any]]:
         rows = [r for r in dto.tables["buses"].rows if r["frequency_Hz"] == "RMS" and r["metric"] == "EPR_V"]
         buses = list(dict.fromkeys(r["bus_name"] for r in rows))
         scenarios = list(dict.fromkeys(r["scenario"] for r in rows))
-        values = {s: [next((r["value"] for r in rows if r["scenario"] == s and r["bus_name"] == b), None)
-                      for b in buses] for s in scenarios}
+        words = value_words(language, "scenario") or {}
+        values = {words.get(s, s): [next((r["value"] for r in rows if r["scenario"] == s and r["bus_name"] == b),
+                                         None) for b in buses] for s in scenarios}
         return _bars(buses, values, "EPR [V]")
     return None
 
@@ -476,7 +491,7 @@ class StudyDialog:
         if not branches:
             raise ValueError(self.t("study_choose_branches"))
         return OutageStudyRequestDTO(fault=self.value("fault"), scenarios=[
-            OutageScenarioDTO(name=f"{b} open", disabled_branches=[b]) for b in branches])
+            OutageScenarioDTO(name=self.t("outage_scenario", name=b), disabled_branches=[b]) for b in branches])
 
     def _fields_sweep(self) -> None:
         self._fault()
@@ -485,7 +500,8 @@ class StudyDialog:
 
     def _request_sweep(self) -> SweepRequestDTO:
         buses = list(self.value("buses") or []) or self._names("buses")
-        points = [SweepPointDTO(label=f"rho {format_number(r, 'en', 6)}", bus_rho={b: r for b in buses},
+        language = self.page.language
+        points = [SweepPointDTO(label=f"ρ = {format_number(r, language, 6)} Ω·m", bus_rho={b: r for b in buses},
                                 parameters={"rho_Ohm_m": r})
                   for r in parse_numbers(self.value("rho"))]
         return SweepRequestDTO(fault=self.value("fault"), points=points)
@@ -493,6 +509,30 @@ class StudyDialog:
     def _fields_cuts(self) -> None:
         self._fault()
         self._multi("branches", "branches", self.t("study_cut_branches"))
+        self._offer_branches_at_fault()
+        self.inputs["fault"].on_value_change(lambda _: self._offer_branches_at_fault())
+
+    def _offer_branches_at_fault(self) -> None:
+        """Offer the branches a cut can name: the ones at the bus of the chosen fault."""
+        offered = self._branches_at_fault()
+        chosen = [name for name in (self.value("branches") or []) if name in offered]
+        self.inputs["branches"].set_options(offered, value=chosen)
+
+    def _branches_at_fault(self) -> List[str]:
+        """
+        The branches at the bus of the chosen fault, as the library's cuts take them.
+
+        Active, with a grounding conductor, between two active buses (the
+        grounding branches of ``groundinsight.analysis.decomposition``): a
+        cut through any other is refused by the library.
+        """
+        session = self.page.session
+        bus = next((row["bus"] for row in session.table("faults").rows if row["name"] == self.value("fault")), None)
+        active = {row["name"] for row in session.table("buses").rows if row["active"]}
+        grounded = {row["name"] for row in session.table("branch_types").rows if row["grounding_conductor"]}
+        return [row["name"] for row in session.table("branches").rows
+                if row["active"] and row["type"] in grounded and bus in (row["from_bus"], row["to_bus"])
+                and {row["from_bus"], row["to_bus"]} <= active]
 
     def _request_cuts(self) -> CutsRequestDTO:
         branches = list(self.value("branches") or [])
@@ -509,7 +549,7 @@ class StudyDialog:
     def _request_bus_response(self) -> BusResponseRequestDTO:
         values = parse_numbers(self.value("electrodes")) if (self.value("electrodes") or "").strip() else []
         return BusResponseRequestDTO(fault=self.value("fault"), bus=self.value("bus") or None,
-                                     electrodes={f"{format_number(z, 'en', 6)} Ohm": z for z in values})
+                                     electrodes={f"{format_number(z, self.page.language, 6)} Ω": z for z in values})
 
     def _fields_max_rho(self) -> None:
         self._fault()
@@ -671,11 +711,18 @@ def grid_options(table: Any, language: str, format_cell: Callable[[str], str]) -
     columns = []
     for column in table.columns:
         ratio = column.name in RATIO_COLUMNS
-        header = column_label(language, column.name, "%" if ratio else None)
+        own = f"{table.name}.{column.name}"  # a name this table means otherwise, e.g. the count n of a sweep
+        header = column_label(language, own if own in COLUMN_LABELS[language] else column.name,
+                              "%" if ratio else None)
         definition = {"field": column.name, "headerName": header, "sortable": True, "resizable": True,
                       "minWidth": max(90, header_min_width(header))}
         words = value_words(language, column.name)
-        if column.dtype in ("float", "int"):
+        if column.name == "metric":  # the library's column names, e.g. EPR_V: their headers
+            words = {value: column_label(language, value) for value in {row.get("metric") for row in table.rows}
+                     if value}
+        if column.name == "frequency_Hz" and column.dtype == "str":  # "50.0" beside "RMS"
+            definition[":valueFormatter"] = frequency_formatter(locale, text(language, "rms"))
+        elif column.dtype in ("float", "int"):
             definition["type"] = "numericColumn"
             definition[":valueFormatter"] = number_formatter(locale, 4, scale=100.0 if ratio else 1.0)
         elif column.dtype == "bool":
