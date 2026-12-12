@@ -12,10 +12,10 @@ functions, tested on their own.
 
 import json
 import math
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 __all__ = ["DASH", "format_number", "format_scale", "format_unit", "format_value", "frequency_formatter",
-           "header_min_width", "number_formatter", "parse_number", "words_formatter"]
+           "header_min_width", "mains_frequency", "number_formatter", "parse_number", "words_formatter"]
 
 #: Shown where a DTO carries ``None`` (an undefined or non-finite value).
 DASH = "–"
@@ -198,6 +198,38 @@ def words_formatter(words: Dict[Any, str]) -> str:
                        ensure_ascii=False)
     fallback = "" if all(isinstance(k, bool) for k in words) else " || p.value"
     return f"p => p.value == null ? '{DASH}' : ({table})[String(p.value)]{fallback}"
+
+
+def mains_frequency(frequencies: Sequence[Optional[float]]) -> Optional[float]:
+    """
+    The frequency the key figures of a result are shown at.
+
+    The quantities of EN 50522 are those of the power frequency, also where a
+    network is solved below it (a low frequency stands for direct current).
+
+    Parameters
+    ----------
+    frequencies : sequence of float or None
+        The frequencies of a result in Hz.
+
+    Returns
+    -------
+    float or None
+        50 Hz if it is one of them, else 60 Hz, else the lowest positive
+        one, else the first; ``None`` without any.
+
+    Examples
+    --------
+    >>> mains_frequency([0.01, 50.0, 1000.0]), mains_frequency([0.0, 16.7, 150.0]), mains_frequency([])
+    (50.0, 16.7, None)
+    """
+    given = [f for f in frequencies if f is not None]
+    for mains in (50.0, 60.0):
+        match = next((f for f in given if math.isclose(f, mains)), None)
+        if match is not None:
+            return match
+    positive = [f for f in given if f > 0]
+    return min(positive) if positive else next(iter(given), None)
 
 
 def header_min_width(header: str) -> int:

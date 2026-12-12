@@ -81,8 +81,8 @@ from groundinsight.api import (
 from .catalogue import TypeDialogs
 from .colouring import MODES
 from .evaluations import EvaluationTabs
-from .formatting import (DASH, format_exact, format_number, format_unit, header_min_width, number_formatter,
-                         parse_number, words_formatter)
+from .formatting import (DASH, format_exact, format_number, format_unit, header_min_width, mains_frequency,
+                         number_formatter, parse_number, words_formatter)
 from .i18n import STRINGS, column_label, template_label, text, value_words
 from .plan import PlanView
 from .files import FileDialog, start_directory
@@ -1745,11 +1745,10 @@ class ProjectPage:
         self._replace_session(session)
 
     def _tiles(self, result: FaultResultDTO) -> None:
-        """The key-figure tiles: RMS row and the row of the fundamental."""
+        """The key-figure tiles: RMS row and the row of the mains frequency."""
         rms = result.key_figures.rms()
         frequencies = [r.frequency_Hz for r in result.key_figures.rows if not r.is_rms]
-        positive = [f for f in frequencies if f and f > 0]
-        reference = min(positive) if positive else (frequencies[0] if frequencies else None)
+        reference = mains_frequency(frequencies)
         row = result.key_figures.at(reference) if reference is not None else None
         at = f"{self.t('at')} {format_number(reference, self.language, 6)} Hz" if reference is not None else ""
         tiles = [

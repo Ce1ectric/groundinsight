@@ -16,6 +16,7 @@ import groundinsight as gi
 from groundinsight.api import EXAMPLES, AddFault, AddView, KeyFigureRowDTO
 
 from groundinsight_gui.app import AppOptions, build_app
+from groundinsight_gui.formatting import DASH, format_number
 
 pytestmark = pytest.mark.anyio
 
@@ -172,3 +173,42 @@ async def test_a_header_is_never_broken_inside_a_word(user: User):
             assert column["minWidth"] == header_min_width(column["headerName"]) >= 8 * longest + 32, column
     assert header_min_width("Berührungsspannung UvT [V]") == 8 * len("Berührungsspannung") + 40
     assert header_min_width("Bus") == 80  # a short header keeps the grid's own minimum
+
+
+async def test_the_tiles_show_the_mains_frequency(user: User):
+    """Pass 20, PH-12 b: a network with 0.01/50/1000 Hz showed the tiles at 0.01 Hz."""
+    from groundinsight.api import SetFrequencies, UpdateFault, UpdateSource
+    page = await _page(user, "mv_ring")
+    frequencies = [0.01, 50.0, 1000.0]
+    page.session.apply(SetFrequencies(frequencies=frequencies))
+    for source in page.session.table("sources").rows:
+        page.session.apply(UpdateSource(name=source["name"], fields={"values": {f: 1000.0 for f in frequencies}}))
+    page.session.apply(UpdateFault(name="F1", fields={"scalings": {f: 1.0 for f in frequencies}}))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page.session.solve("F1")
+    page.result_view.refresh()
+    page.show_tab("results")
+    await user.should_see(marker="tile-z_e")
+    row = page.session.result("F1").key_figures.at(50.0)
+    other = page.session.result("F1").key_figures.at(0.01)
+    assert format_number(row.Z_E_Ohm, "de") != format_number(other.Z_E_Ohm, "de")
+    assert _element(user, "tile-z_e").text == format_number(row.Z_E_Ohm, "de")
+    assert _element(user, "tile-r").text == format_number(row.r, "de")
+    assert "50 Hz" in _element(user, "tile-z_e-note").text
+
+
+async def test_the_tiles_show_no_earth_current_as_zero(user: User):
+    """Pass 20, PH-14: a dash for I_E where I_F is 0 A; the ratio r has no value there."""
+    from groundinsight.api import UpdateFault
+    page = await _page(user, "mv_ring")
+    page.session.apply(UpdateFault(name="F1", fields={"scalings": {
+        f: 0.0 for f in page.session.summary().frequencies}}))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page.session.solve("F1")
+    page.result_view.refresh()
+    page.show_tab("results")
+    await user.should_see(marker="tile-i_e")
+    assert _element(user, "tile-i_f").text == "0" and _element(user, "tile-i_e").text == "0"
+    assert _element(user, "tile-r").text == DASH
