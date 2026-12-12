@@ -12,7 +12,7 @@ rounding could be ambiguous.
 
 import pytest
 
-from groundinsight_gui.formatting import format_number, format_scale, format_unit, parse_number
+from groundinsight_gui.formatting import format_exact, format_number, format_scale, format_unit, parse_number
 
 
 @pytest.mark.parametrize(
@@ -123,3 +123,19 @@ def test_a_library_value_is_shown_in_words():
     assert _run_formatter(words_formatter(value_words("de", "limit_source")), ["criteria", "thermal", None, "other"]) \
         == ["Kriterien", "thermisch", "–", "other"]
     assert _run_formatter(words_formatter({True: "ja", False: "nein"}), [True, False, None]) == ["ja", "nein", "–"]
+
+
+@pytest.mark.parametrize("value", [213.4467315844493, 0.1, 0.025, 1000.0, 1 / 3, 2.5e-7, 1e16, -0.5,
+                                   123456789.12345679, 0.30000000000000004])
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_a_field_shows_a_number_that_reads_back_as_the_same_number(value, language):
+    """Pass 20, B.8: a dialog showed twelve digits, and applying it unchanged rounded the value to them."""
+    text = format_exact(value, language)
+    assert parse_number(text) == value
+    assert ("." not in text) if language == "de" else ("," not in text)
+
+
+def test_a_field_shows_a_whole_number_without_a_decimal_place():
+    assert format_exact(1000.0, "de") == "1000" and format_exact(0.025, "de") == "0,025"
+    assert format_exact(213.4467315844493, "de") == "213,4467315844493"
+    assert format_exact(None, "de") == format_number(None, "de")

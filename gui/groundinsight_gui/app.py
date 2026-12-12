@@ -81,8 +81,8 @@ from groundinsight.api import (
 from .catalogue import TypeDialogs
 from .colouring import MODES
 from .evaluations import EvaluationTabs
-from .formatting import (DASH, format_number, format_unit, header_min_width, number_formatter, parse_number,
-                         words_formatter)
+from .formatting import (DASH, format_exact, format_number, format_unit, header_min_width, number_formatter,
+                         parse_number, words_formatter)
 from .i18n import STRINGS, column_label, template_label, text, value_words
 from .plan import PlanView
 from .files import FileDialog, start_directory
@@ -821,7 +821,7 @@ class ProjectPage:
     def _open_frequency_dialog(self) -> None:
         """Change the network's frequencies (one undoable command)."""
         language = self.language
-        current = "; ".join(format_number(f, language, 6) for f in self.session.summary().frequencies)
+        current = "; ".join(format_exact(f, language) for f in self.session.summary().frequencies)
         with self.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[30rem]").mark("frequency-dialog"):
             ui.label(self.t("frequencies_edit")).classes("text-base font-medium")
             field = ui.input(self.t("frequencies_hint"), value=current).classes("w-full").props(
@@ -865,9 +865,8 @@ class ProjectPage:
             if value is None:
                 return ""
             if isinstance(value, list):
-                return "; ".join(f"{format_number(t, language, 6)}:{format_number(u, language, 6)}"
-                                 for t, u in value)
-            return format_number(value, language, 12)
+                return "; ".join(f"{format_exact(t, language)}:{format_exact(u, language)}" for t, u in value)
+            return format_exact(value, language)
 
         with self.dialog_host, ui.dialog() as dialog, ui.card().classes("w-[36rem]").mark("criteria-dialog"):
             ui.label(self.t("criteria_edit")).classes("text-base font-medium")

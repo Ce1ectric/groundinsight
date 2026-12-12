@@ -57,6 +57,44 @@ def format_number(value: Optional[float], language: str, digits: int = 4) -> str
     return text.replace(".", ",") if language == "de" else text
 
 
+def format_exact(value: Optional[float], language: str) -> str:
+    """
+    Format a number for an input field: the shortest text that reads back as it.
+
+    A dialog compares what it reads from a field with the value it showed;
+    a field rounded to fewer digits than the value has would change it when
+    the dialog is applied unchanged (``213.4467315844493`` read back as
+    ``213.446731584``).
+
+    Parameters
+    ----------
+    value : float or None
+        The number; ``None`` and non-finite values show as a dash, as in
+        :func:`format_number`.
+    language : {"de", "en"}
+        ``"de"`` uses a decimal comma.
+
+    Returns
+    -------
+    str
+        The text; :func:`parse_number` reads it back as ``value``.
+
+    Examples
+    --------
+    >>> format_exact(213.4467315844493, "de"), format_exact(1000.0, "de"), format_exact(2.5e-07, "en")
+    ('213,4467315844493', '1000', '2.5e-07')
+    """
+    if value is None or isinstance(value, bool):
+        return DASH
+    number = float(value)
+    if not math.isfinite(number):
+        return DASH
+    text = repr(number)
+    if text.endswith(".0"):
+        text = text[:-2]
+    return text.replace(".", ",") if language == "de" else text
+
+
 def number_formatter(locale: str, digits: int, scale: float = 1.0) -> str:
     """
     The AG Grid value formatter of a number column: a number as :func:`format_number` writes it.

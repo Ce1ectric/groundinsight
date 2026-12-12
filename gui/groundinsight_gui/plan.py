@@ -74,7 +74,7 @@ from groundinsight.api import (
 
 from .canvas import CANVAS_CSS, TOOLS, NetworkCanvas
 from .colouring import MODES, RESULT_MODES, UTILISATION_MODES, Colouring, colour
-from .formatting import DASH, format_number, format_scale, format_unit, format_value, parse_number
+from .formatting import DASH, format_exact, format_number, format_scale, format_unit, format_value, parse_number
 from .i18n import column_label
 from .studies import grid_options
 
@@ -1358,8 +1358,8 @@ class BusDialog(_ElementDialog):
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(summary.bus_types, value=row["type"], label=self.t("type")).classes(
                 "grow basis-0 min-w-0"), "type").mark("dlg-type")
-            self.field(ui.input("ρ / Ω·m", value=format_number(
-                row["specific_earth_resistance"], self.plan.page.language, 12)).classes("grow basis-0 min-w-0"),
+            self.field(ui.input("ρ / Ω·m", value=format_exact(
+                row["specific_earth_resistance"], self.plan.page.language)).classes("grow basis-0 min-w-0"),
                 "specific_earth_resistance").mark("dlg-rho")
         self.field(ui.switch(self.t("active"), value=row["active"]), "active").mark("dlg-active")
         self.field(ui.input(self.t("description"), value=row.get("description") or "").classes("w-full"),
@@ -1383,8 +1383,8 @@ class BusDialog(_ElementDialog):
         self.field(ui.input(self.t("source_name"), value=name).classes("w-full"), "source_name").mark(
             "dlg-source-name")
         level = sources[0].get("voltage_level") if sources else None
-        self.field(ui.input(self.t("source_level"), value="" if level is None else format_number(
-            level, language, 12)).classes("w-full"), "source_voltage").mark("dlg-source-voltage")
+        self.field(ui.input(self.t("source_level"), value="" if level is None else format_exact(
+            level, language)).classes("w-full"), "source_voltage").mark("dlg-source-voltage")
         ui.label(self.t("source_values_hint")).classes("text-xs text-gray-500")
         self.source_inputs: Dict[float, Tuple[Any, Any]] = {}
         for f in self.plan.session.summary().frequencies:
@@ -1392,9 +1392,9 @@ class BusDialog(_ElementDialog):
             with ui.row().classes("w-full items-center gap-4 no-wrap"):
                 ui.label(f"{format_number(f, language, 6)} Hz").classes("w-20 text-sm")
                 default = 0.0 if sources else DEFAULT_SOURCE_A
-                real = self.field(ui.input("Re / A", value=format_number(row.get("real", default), language, 12)).classes(
+                real = self.field(ui.input("Re / A", value=format_exact(row.get("real", default), language)).classes(
                     "grow basis-0 min-w-0"))
-                imag = self.field(ui.input("Im / A", value=format_number(row.get("imag", 0.0), language, 12)).classes(
+                imag = self.field(ui.input("Im / A", value=format_exact(row.get("imag", 0.0), language)).classes(
                     "grow basis-0 min-w-0"))
                 self.source_inputs[f] = (real, imag)
 
@@ -1438,7 +1438,7 @@ class BusDialog(_ElementDialog):
 
         def shown(value: Any, default: Any = "") -> str:
             value = default if value is None else value
-            return value if isinstance(value, str) else format_number(value, language, 12)
+            return value if isinstance(value, str) else format_exact(value, language)
 
         bus_type = self.plan.session.type_definition("bus", self.row("buses")["type"])
         self.field(ui.switch(self.t("neutral_here"), value=bool(neutrals)), "has_neutral").mark("dlg-neutral")
@@ -1565,18 +1565,18 @@ class BusDialog(_ElementDialog):
             self.field(ui.input(self.t("fault_name"), value=name).classes("grow basis-0 min-w-0"),
                        "fault_name").mark("dlg-fault-name")
             self.field(ui.input(column_label(language, "t_k_s"),
-                                value="" if t_k_s is None else format_number(t_k_s, language, 12)).classes(
+                                value="" if t_k_s is None else format_exact(t_k_s, language)).classes(
                 "grow basis-0 min-w-0"), "t_k_s").mark("dlg-t-k")
         level = faults[0].get("voltage_level") if faults else None
-        self.field(ui.input(self.t("fault_level"), value="" if level is None else format_number(
-            level, language, 12)).classes("w-full"), "fault_voltage").mark("dlg-fault-voltage")
+        self.field(ui.input(self.t("fault_level"), value="" if level is None else format_exact(
+            level, language)).classes("w-full"), "fault_voltage").mark("dlg-fault-voltage")
         ui.label(self.t("fault_scalings_hint")).classes("text-xs text-gray-500")
         self.scaling_inputs: Dict[float, Any] = {}
         for f in self.plan.session.summary().frequencies:
             with ui.row().classes("w-full items-center gap-4 no-wrap"):
                 ui.label(f"{format_number(f, language, 6)} Hz").classes("w-20 text-sm")
-                self.scaling_inputs[f] = self.field(ui.input(column_label(language, "scaling"), value=format_number(
-                    scalings.get(f, 1.0), language, 12)).classes("grow")).mark(
+                self.scaling_inputs[f] = self.field(ui.input(column_label(language, "scaling"), value=format_exact(
+                    scalings.get(f, 1.0), language)).classes("grow")).mark(
                     f"dlg-scaling-{format_number(f, 'en', 6)}")
 
     def _tab_characteristic(self) -> None:
@@ -1730,7 +1730,7 @@ class BranchDialog(_ElementDialog):
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(summary.branch_types, value=row["type"], label=self.t("type")).classes(
                 "grow basis-0 min-w-0"), "type").mark("dlg-type")
-            self.field(ui.input(self.t("length_km"), value=format_number(row["length"], language, 12)).classes(
+            self.field(ui.input(self.t("length_km"), value=format_exact(row["length"], language)).classes(
                 "grow basis-0 min-w-0"), "length").mark("dlg-length")
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(buses, value=row["from_bus"], label=self.t("from_bus")).classes(

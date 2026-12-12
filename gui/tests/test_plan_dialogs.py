@@ -11,7 +11,7 @@ left without doing anything.
 import pytest
 from nicegui.testing import User
 
-from groundinsight.api import UpdateBus, groundfield_available
+from groundinsight.api import UpdateBranch, UpdateBus, groundfield_available
 
 from groundinsight_gui.app import AppOptions, build_app
 
@@ -49,6 +49,42 @@ async def test_a_wrong_number_is_reported_at_its_field_and_changes_nothing(user:
     assert session.network.buses["bus2"].specific_earth_resistance == 250.5
     assert len(session.history()) == 1
     await user.should_not_see(marker="element-dialog")
+
+
+@pytest.mark.parametrize(("kind", "name", "command", "field", "value"), [
+    ("bus", "bus2", UpdateBus, "specific_earth_resistance", 213.4467315844493),
+    ("branch", "b12", UpdateBranch, "length", 0.12345678901234568),
+])
+async def test_a_dialog_applied_unchanged_changes_no_value(user: User, kind, name, command, field, value):
+    """Pass 20, B.8: "Übernehmen" without an edit set ρ 213.4467315844493 Ω·m to the twelve digits the
+    field showed, so the result went stale and the input digest changed."""
+    page = await _page(user)
+    session = page.session
+    session.apply(command(name=name, fields={field: value}))
+    session.solve("fault")
+    before = len(session.history())
+    _fire(user, "open", kind=kind, name=name)
+    await user.should_see(marker="element-dialog")
+    user.find(marker="dialog-apply").click()
+    await user.should_not_see(marker="element-dialog")
+    element = session.network.buses[name] if kind == "bus" else session.network.branches[name]
+    assert getattr(element, field) == value
+    assert len(session.history()) == before
+    # Second way: the library's own verdict on the result.
+    assert not session.network.is_result_stale("fault") and not session.result("fault").stale
+
+
+async def test_frequencies_applied_unchanged_stay_as_they_are(user: User):
+    """Pass 20, B.8: the frequency dialog showed six digits; 16.666666666666668 Hz came back as 16.6667 Hz."""
+    from groundinsight.api import SetFrequencies
+
+    page = await _page(user)
+    session = page.session
+    session.apply(SetFrequencies(frequencies=[16.666666666666668, 50.0]))
+    user.find(marker="frequencies-edit").click()
+    await user.should_see(marker="frequency-dialog")
+    user.find(marker="frequency-apply").click()
+    assert session.network.frequencies == [16.666666666666668, 50.0]
 
 
 async def test_a_name_that_exists_or_is_missing_is_reported_at_the_name(user: User):
