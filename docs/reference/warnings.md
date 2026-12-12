@@ -140,6 +140,7 @@ the input has no effect.
 | `NO_FAULT` | `InputWarning` | error | the network | The network has no fault. | Add a fault. |
 | `FAULT_UNKNOWN` | `InputWarning` | error | the fault | The `fault=` argument names no fault of the network. | Check the name. |
 | `BRANCH_UNKNOWN_BUS` | `InputWarning` | error | the branch | A branch end names a bus that does not exist; the solver would drop the branch. | Fix the reference. |
+| `BRANCH_SELF_LOOP` | `InputWarning` | warning | the branch, the bus | A branch joins a bus to itself and carries nothing; new ones are refused, a stored network may hold one. | Move one end or remove the branch. |
 | `SOURCE_UNKNOWN_BUS` | `InputWarning` | error | the source | A source names a bus that does not exist; the solver would ignore it. | Fix the reference. |
 | `FAULT_UNKNOWN_BUS` | `InputWarning` | error | the fault | A fault names a bus that does not exist. | Fix the reference. |
 | `FAULT_BUS_INACTIVE` | `InputWarning` | error | the fault, the bus | A fault sits on an inactive bus. | Activate the bus or move the fault. |

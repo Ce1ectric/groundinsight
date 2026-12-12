@@ -103,6 +103,11 @@ CHECK_CODES: Dict[str, Tuple[str, str]] = {
         "A branch end names a bus that does not exist; the solver would drop "
         "the branch.",
     ),
+    "BRANCH_SELF_LOOP": (
+        _WARNING,
+        "A branch joins a bus to itself; it carries nothing. New ones are "
+        "refused, a stored network may hold one.",
+    ),
     "SOURCE_UNKNOWN_BUS": (
         _ERROR,
         "A source names a bus that does not exist; the solver would ignore it.",
@@ -487,6 +492,13 @@ def _check_references(report: _Report) -> None:
                     [("branch", name), ("bus", end)],
                 )
                 report.consistent = False
+        if branch.from_bus == branch.to_bus and branch.from_bus in report.buses:
+            report.add(
+                "BRANCH_SELF_LOOP",
+                f"Branch '{name}' joins bus '{branch.from_bus}' to itself and "
+                "carries nothing. Move one end or remove the branch.",
+                [("branch", name), ("bus", branch.from_bus)],
+            )
     for name, source in report.sources.items():
         if source.bus not in report.buses:
             report.add(
