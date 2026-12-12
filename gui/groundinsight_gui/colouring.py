@@ -20,6 +20,8 @@ which is perceptually uniform and prints in greyscale.
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from .formatting import format_number
+
 __all__ = ["MODES", "NEUTRAL", "UTILISATION_MODES", "Colouring", "LegendEntry", "colour", "utilisation_colour"]
 
 #: The colouring modes, in menu order.
@@ -395,7 +397,7 @@ def _severities(report: Any) -> Dict[Tuple[str, str], str]:
     return worst
 
 
-def _colour_supply_areas(out: "Colouring", areas: List[Dict[str, Any]]) -> None:
+def _colour_supply_areas(out: "Colouring", areas: List[Dict[str, Any]], language: str = "en") -> None:
     """
     Colour buses and branches by the supply area they belong to.
 
@@ -406,6 +408,9 @@ def _colour_supply_areas(out: "Colouring", areas: List[Dict[str, Any]]) -> None:
         feeding element reaches stays neutral.
     areas : list of dict
         The rows of ``ProjectSession.supply_areas``.
+    language : {"en", "de"}, optional
+        The language the voltage level is written in; ``"de"`` uses a
+        decimal comma.
     """
     for index, area in enumerate(areas):
         shade = PALETTE[index % len(PALETTE)]
@@ -416,13 +421,14 @@ def _colour_supply_areas(out: "Colouring", areas: List[Dict[str, Any]]) -> None:
         for branch in area["branches"]:
             if branch in out.edges:
                 out.edges[branch] = shade
-        out.entries.append(LegendEntry(shade, f"{area['voltage_level_kV']:g} kV · {', '.join(area['feeding_elements'])}"))
+        level = format_number(area["voltage_level_kV"], language, 6)
+        out.entries.append(LegendEntry(shade, f"{level} kV · {', '.join(area['feeding_elements'])}"))
     out.entries.append(LegendEntry(NEUTRAL, "legend_unfed", True))
 
 
 def colour(mode: str, diagram: Any, *, result: Any = None, check: Any = None,
            assessment: Any = None, areas: Optional[List[Dict[str, Any]]] = None,
-           levels: Optional[Dict[str, Optional[float]]] = None) -> Colouring:
+           levels: Optional[Dict[str, Optional[float]]] = None, language: str = "en") -> Colouring:
     """
     Colour the diagram in one mode.
 
@@ -447,6 +453,9 @@ def colour(mode: str, diagram: Any, *, result: Any = None, check: Any = None,
         (``ProjectSession.assessment``), which the utilisation modes read:
         percent of the limit on a ramp from green through amber (100 %) to
         red; neutral where nothing was assessed.
+    language : {"en", "de"}, optional
+        The language the voltage levels of the legend are written in;
+        ``"de"`` uses a decimal comma (``0,4 kV``).
 
     Returns
     -------
@@ -476,11 +485,11 @@ def colour(mode: str, diagram: Any, *, result: Any = None, check: Any = None,
         # (``levels``); a branch without one stays neutral.
         values = {("bus", n.name): n.voltage_level for n in diagram.nodes}
         values.update({("branch", name): level for name, level in (levels or {}).items() if level is not None})
-        colours, out.entries = _categorical(values, label=lambda v: f"{v:g} kV")
+        colours, out.entries = _categorical(values, label=lambda v: f"{format_number(v, language, 6)} kV")
         out.nodes = {name: c for (kind, name), c in colours.items() if kind == "bus"}
         out.edges.update({name: c for (kind, name), c in colours.items() if kind == "branch"})
     elif mode == "supply_area":
-        _colour_supply_areas(out, areas or [])
+        _colour_supply_areas(out, areas or [], language)
     elif mode == "type":
         values: Dict[Any, Any] = {("bus", n.name): n.bus_type for n in diagram.nodes}
         values.update({("branch", e.name): e.branch_type for e in diagram.edges})

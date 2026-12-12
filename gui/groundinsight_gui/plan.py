@@ -283,7 +283,8 @@ class PlanView:
                 assessment = None
         self.colours = colour(self.mode, diagram, result=result, check=check, assessment=assessment,
                               areas=self._supply_rows() if self.mode == "supply_area" else None,
-                              levels=self._branch_levels() if self.mode == "voltage_level" else None)
+                              levels=self._branch_levels() if self.mode == "voltage_level" else None,
+                              language=self.page.language)
         return self.colours
 
     def _supply_rows(self) -> List[Dict[str, Any]]:

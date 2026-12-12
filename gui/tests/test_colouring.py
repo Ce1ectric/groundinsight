@@ -121,6 +121,21 @@ def test_categorical_modes_and_their_legends():
     assert [e.label for e in out.entries] == ["20 kV"]
 
 
+@pytest.mark.parametrize(("language", "level"), [("de", "0,4 kV"), ("en", "0.4 kV")])
+def test_a_voltage_level_in_a_legend_is_written_in_the_language_of_the_page(language, level):
+    """Pass 20, A.16: the German legend of the voltage levels showed "0.4 kV"."""
+    diagram = _session("minimal").diagram()
+    branch, bus = diagram.edges[0].name, diagram.nodes[0].name
+    out = colour("voltage_level", diagram, levels={branch: 0.4}, language=language)
+    assert level in [e.label for e in out.entries]
+    assert out.edges[branch] != NEUTRAL
+    area = {"voltage_level_kV": 0.4, "feeding_elements": ["N1"], "buses": [bus], "branches": [branch]}
+    out = colour("supply_area", diagram, areas=[area], language=language)
+    assert out.entries[0].label == f"{level} · N1"
+    # Without a language the legend stays as before (English).
+    assert [e.label for e in colour("voltage_level", _session().diagram()).entries] == ["20 kV"]
+
+
 def test_unknown_modes_are_refused_and_the_scale_has_its_ends():
     with pytest.raises(ValueError, match="unknown colouring"):
         colour("rainbow", _session("minimal").diagram())
