@@ -308,8 +308,11 @@ class TestUnchanged:
             result = gi.run_fault(net, "F")
         assert result.input_digest == "gi1:33a04214cbdcdd6697665eab7b4f7f2f"
         rows = net.res_fault("F").select("U_E_V", "r", "I_E_A").to_dicts()
-        assert rows[0] == {"U_E_V": 359.25024088244555, "r": 0.3053173200938621, "I_E_A": 274.7855880844759}
-        assert rows[1] == {"U_E_V": 2.9965544705001035, "r": 0.08085562836455726, "I_E_A": 1.617112567291145}
+        # The numbers of the release; another platform's BLAS may round the last place differently.
+        assert rows[0] == pytest.approx(
+            {"U_E_V": 359.25024088244555, "r": 0.3053173200938621, "I_E_A": 274.7855880844759}, rel=1e-12)
+        assert rows[1] == pytest.approx(
+            {"U_E_V": 2.9965544705001035, "r": 0.08085562836455726, "I_E_A": 1.617112567291145}, rel=1e-12)
         assert net.electrical_network.sources is net.sources
 
 

@@ -668,6 +668,12 @@ version section when a release is cut.
 
 ### Internal
 
+- **The regression tests against release 2026.11.1 run on Linux and
+  Windows.** Pinned results are compared bit for bit on the platform that
+  wrote them and to a relative 1e-12 elsewhere, where BLAS may round the last
+  place differently; the angle of a phasor that is zero but for rounding is
+  compared on the reference platform only. Two tests found their files by
+  splitting a path at `/`, which Windows does not use.
 - **MathJax is served with the documentation, and a browser checks every
   formula.** MathJax 3.2.2 is vendored under `docs/javascripts/mathjax/`
   (`scripts/vendor_mathjax.py build` fetches the pinned npm tarball, checks

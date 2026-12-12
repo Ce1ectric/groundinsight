@@ -12,6 +12,7 @@ independently solved twin.
 
 import json
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -102,7 +103,7 @@ def test_tables_export_and_import_round_trip(tmp_path, monkeypatch):
     monkeypatch.setenv("GI_TABLES", str(tmp_path / "tables"))
     session = api.ProjectSession.from_example("mv_ring")
     written = session.export_tables("$GI_TABLES")
-    assert sorted(p.split("/")[-1] for p in written) == sorted(f"{t}.csv" for t in session.network.to_tables())
+    assert sorted(Path(p).name for p in written) == sorted(f"{t}.csv" for t in session.network.to_tables())
     again = api.ProjectSession.from_tables("$GI_TABLES")
     # Second way: the library's own reader of the same directory.
     direct = gi.network_from_tables(str(tmp_path / "tables"))

@@ -16,7 +16,9 @@ the comparison is exact, bit for bit. Elsewhere sparse LU and BLAS may round
 differently in the last place, so it allows a relative 1e-12 there -- and so
 it does for the meshed MV ring in the default mode, whose phase currents now
 come from the coupled solve: the same numbers in exact arithmetic (one cable
-type in the ring), another order of operations.
+type in the ring), another order of operations. The angle of a phasor that
+is zero but for rounding (the bus in the middle of a symmetric line) is
+rounding noise and is compared on the reference platform only.
 """
 
 import json
@@ -57,6 +59,15 @@ def _same(actual, expected, exact=EXACT):
             return actual == expected
         return actual == pytest.approx(expected, rel=1e-12, abs=1e-12)
     return actual == expected
+
+
+def _angle_of_a_numerical_zero(column, row):
+    """Whether ``column`` is the angle of a phasor whose stored magnitude is zero but for rounding."""
+    if not column.endswith("_degree"):
+        return False
+    stem = column[:-len("_degree")]
+    magnitudes = [row[key] for key in (f"{stem}_V", f"{stem}_A", f"{stem}_Ohm") if row.get(key) is not None]
+    return bool(magnitudes) and abs(magnitudes[0]) < 1e-9
 
 
 def _compute(name, mode):
@@ -148,6 +159,8 @@ def test_results_without_characteristic_equal_release_2026_11_1(case):
                     want = (i_e_rms.get(row_expected["fault"]) if row_expected["is_rms"]
                             else i_e[(row_expected["fault"], row_expected["frequency_Hz"])])
                     assert _close(row_got[column], want), (table, column, row_got)
+                    continue
+                if not exact and _angle_of_a_numerical_zero(column, row_expected):
                     continue
                 assert _same(row_got[column], value, exact), (table, column, row_got, row_expected)
             if table.startswith("res_fault["):

@@ -51,7 +51,7 @@ from groundinsight.library import (
 )
 from groundinsight.library.cables import BEDDING_MM, SCREEN_WIRE_MM, SEMICON_MM
 
-sys.path.insert(0, str(gi.__file__).rsplit("/src/", 1)[0] + "/docs/snippets")
+sys.path.insert(0, str(pathlib.Path(gi.__file__).resolve().parents[2] / "docs" / "snippets"))
 import types_from_datasheets as page  # noqa: E402 -- the documentation page's own derivation
 
 

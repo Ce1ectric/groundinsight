@@ -170,9 +170,16 @@ def test_a_file_written_by_2026_11_1_loads_as_a_project_without_diagram():
     fresh = examples.build_quickstart()
     for fault in fresh.faults:
         gi.run_fault(fresh, fault)
-        stored = project.network.res_buses(fault)
-        assert stored.drop("U_vT_V", "U_transfer_V").equals(
-            fresh.res_buses(fault).drop("U_vT_V", "U_transfer_V"))
+        stored = project.network.res_buses(fault).drop("U_vT_V", "U_transfer_V")
+        solved = fresh.res_buses(fault).drop("U_vT_V", "U_transfer_V")
+        assert stored.columns == solved.columns and stored.height == solved.height
+        # The file was solved on another machine: its BLAS may round the last place differently.
+        for row_stored, row_solved in zip(stored.rows(named=True), solved.rows(named=True), strict=True):
+            for column, value in row_solved.items():
+                if isinstance(value, float):
+                    assert row_stored[column] == pytest.approx(value, rel=1e-12, abs=1e-12), (fault, column)
+                else:
+                    assert row_stored[column] == value, (fault, column)
 
 
 def test_saving_a_version_1_project_writes_version_2(tmp_path):
