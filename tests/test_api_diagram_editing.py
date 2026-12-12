@@ -413,12 +413,13 @@ def test_home_and_environment_variables_are_expanded(tmp_path, monkeypatch):
     (tmp_path / "projekte").mkdir()
     with _session() as session:
         location = session.save("~/a.json")
-        assert location == os.path.join(str(tmp_path), "a.json")
+        # "~" becomes the home folder; what follows keeps its "/", which Windows reads as well.
+        assert os.path.normpath(location) == os.path.join(str(tmp_path), "a.json")
         assert (tmp_path / "a.json").exists()
         session.save(os.path.join("$GI_PROJECTS", "b.json"))
         assert (tmp_path / "projekte" / "b.json").exists()
     with api.ProjectSession.from_file("~/a.json") as reopened:
-        assert reopened.location == os.path.join(str(tmp_path), "a.json")
+        assert os.path.normpath(reopened.location) == os.path.join(str(tmp_path), "a.json")
     with pytest.raises(api.ProjectError, match="missing.json"):
         api.ProjectSession.from_file("~/missing.json")
 

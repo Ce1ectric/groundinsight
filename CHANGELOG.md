@@ -674,6 +674,13 @@ version section when a release is cut.
   place differently; the angle of a phasor that is zero but for rounding is
   compared on the reference platform only. Two tests found their files by
   splitting a path at `/`, which Windows does not use.
+- **Vendored files are checked out byte for byte** (`.gitattributes`): on
+  Windows the conversion of line endings changed three files of MathJax and
+  with them their checksums.
+- **The two search timing tests tolerate a stalled runner as well**
+  (`tests/test_audit_pass19_studies_session.py`): a timing over its limit is
+  measured once more on a freshly built network and the faster attempt
+  counts.
 - **MathJax is served with the documentation, and a browser checks every
   formula.** MathJax 3.2.2 is vendored under `docs/javascripts/mathjax/`
   (`scripts/vendor_mathjax.py build` fetches the pinned npm tarball, checks
