@@ -1358,7 +1358,7 @@ class BusDialog(_ElementDialog):
         with ui.row().classes("w-full no-wrap gap-4"):
             self.field(ui.select(summary.bus_types, value=row["type"], label=self.t("type")).classes(
                 "grow basis-0 min-w-0"), "type").mark("dlg-type")
-            self.field(ui.input("ρ / Ω·m", value=format_exact(
+            self.field(ui.input("ρ [Ω·m]", value=format_exact(
                 row["specific_earth_resistance"], self.plan.page.language)).classes("grow basis-0 min-w-0"),
                 "specific_earth_resistance").mark("dlg-rho")
         self.field(ui.switch(self.t("active"), value=row["active"]), "active").mark("dlg-active")
@@ -1392,9 +1392,9 @@ class BusDialog(_ElementDialog):
             with ui.row().classes("w-full items-center gap-4 no-wrap"):
                 ui.label(f"{format_number(f, language, 6)} Hz").classes("w-20 text-sm")
                 default = 0.0 if sources else DEFAULT_SOURCE_A
-                real = self.field(ui.input("Re / A", value=format_exact(row.get("real", default), language)).classes(
+                real = self.field(ui.input("Re [A]", value=format_exact(row.get("real", default), language)).classes(
                     "grow basis-0 min-w-0"))
-                imag = self.field(ui.input("Im / A", value=format_exact(row.get("imag", 0.0), language)).classes(
+                imag = self.field(ui.input("Im [A]", value=format_exact(row.get("imag", 0.0), language)).classes(
                     "grow basis-0 min-w-0"))
                 self.source_inputs[f] = (real, imag)
 

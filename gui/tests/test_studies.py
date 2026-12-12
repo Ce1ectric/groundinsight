@@ -400,8 +400,22 @@ async def test_pandapower_import(user: User, tmp_path):
     direct = _quiet(gi.from_pandapower, pp.from_json(str(path)), defaults=defaults, voltage_level_kV=20.0)
     assert imported.model_dump_json() == direct.model_dump_json()
     # The importer's reports (a transformer and a bus-to-bus switch are skipped) reach the user.
-    codes = [d.code for d in page.session.import_diagnostics]
-    assert codes and all(user.notify.contains(code) for code in codes)
+    # In one message with the way to the list, not one message each (pass 20, C.2).
+    records = page.session.import_diagnostics
+    assert len(records) > 1
+    assert user.notify.messages == [f"{len(records)} Meldungen zum Import. Einzelheiten im Reiter „Prüfung“."]
+    user.find(marker="tab-check").click()
+    await user.should_see(marker="import-diagnostics")
+    await user.should_see(f"Meldungen des Imports ({len(records)})")
+    for record in records:
+        await user.should_see(record.message)
+
+
+async def test_a_project_that_was_not_imported_has_no_import_list(user: User):
+    await _page(user, "mv_ring")
+    user.find(marker="tab-check").click()
+    await user.should_see(marker="check-ok")
+    await user.should_not_see(marker="import-diagnostics")
 
 
 def _loose(text):
@@ -533,3 +547,20 @@ def test_a_decimal_comma_alone_is_one_number_not_two():
     assert parse_numbers("0,5; 1") == [0.5, 1.0]
     assert parse_numbers("0,5, 1,5") == [0.5, 1.5]
     assert parse_numbers("50, 100, 200") == parse_numbers("50,100,200") == [50.0, 100.0, 200.0]
+
+
+@pytest.mark.parametrize(("csv_format", "start"), [(None, b"\xef\xbb\xbfname;type;"), ("standard", b"name,type,")])
+async def test_the_export_is_for_excel_or_standard(user: User, tmp_path, csv_format, start):
+    """Pass 20, IO-06: semicolons and decimal commas by default on a German page; both are read back."""
+    page = await _page(user, "mv_ring")
+    user.find(marker="io-export_tables").click()
+    await user.should_see(marker="io-csv-format")
+    user.find(marker="io-path").type(str(tmp_path / "t"))
+    if csv_format:
+        _element(user, "io-csv-format").set_value(csv_format)
+    user.find(marker="io-apply").click()
+    await user.should_see("Exportiert", retries=50)
+    assert (tmp_path / "t" / "branches.csv").read_bytes().startswith(start)
+    direct = gi.network_from_tables(str(tmp_path / "t"))
+    assert direct.model_dump_json() == gi.network_from_tables(EXAMPLES["mv_ring"]().to_tables()).model_dump_json()
+    assert page.session.network.name == direct.name

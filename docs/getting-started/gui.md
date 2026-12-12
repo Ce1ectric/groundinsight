@@ -52,7 +52,7 @@ In the **Tools** palette on the left:
 
 Double-click `B1`. In the dialog, set *Name* to `station_3` and keep
 ρ = 100 Ω·m; **Apply** (or Enter). Double-click the cable `L1`, set *Name* to
-`cable_2` and *Length / km* to `3`; **Apply**. An entry that cannot be read —
+`cable_2` and *Length [km]* to `3`; **Apply**. An entry that cannot be read —
 text where a number belongs, a name that is taken — is marked at its field
 and nothing is applied.
 

@@ -161,7 +161,7 @@ async def test_the_bus_dialog_keeps_the_values_of_an_existing_source(user: User)
     _fire(user, "open", kind="bus", name="bus_source")
     await user.should_see(marker="dlg-source")
     # The source tab shows the stored phasors, not zeros.
-    shown = [e.value for e in user.find(kind=ui.input).elements if e.props.get("label") == "Re / A"]
+    shown = [e.value for e in user.find(kind=ui.input).elements if e.props.get("label") == "Re [A]"]
     assert sorted(shown, key=float) == ["25", "50", "100", "200", "1000"]
     user.find(marker="dlg-name").clear().type("Station 1")
     user.find(marker="dialog-apply").click()

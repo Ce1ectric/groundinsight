@@ -206,7 +206,7 @@ def test_double_click_opens_the_dialog_and_apply_changes_the_bus(page):
     _node(page, "bus2").dblclick()
     dialog = page.locator(".q-dialog")
     dialog.wait_for()
-    rho = dialog.get_by_label("ρ / Ω·m")
+    rho = dialog.get_by_label("ρ [Ω·m]")
     rho.fill("333")
     dialog.get_by_role("button", name="Übernehmen").click()
     dialog.wait_for(state="hidden")
@@ -222,7 +222,7 @@ def test_the_dialog_takes_the_keyboard_and_reports_a_wrong_entry_at_its_field(pa
     page.wait_for_timeout(400)
     # The name has the focus: typing replaces nothing else.
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Name"
-    rho = dialog.get_by_label("ρ / Ω·m")
+    rho = dialog.get_by_label("ρ [Ω·m]")
     rho.fill("abc")
     rho.press("Enter")
     dialog.get_by_text("Keine Zahl: abc").wait_for()  # under the field, not in a toast
@@ -663,12 +663,12 @@ def test_a_neutral_point_is_entered_in_the_bus_dialog(page):
     switch = dialog.get_by_text("Sternpunktbehandlung an diesem Bus")
     switch.wait_for()
     switch.click()
-    coil = dialog.get_by_label("Spulenstrom / A")
+    coil = dialog.get_by_label("Spulenstrom [A]")
     assert not coil.is_visible()                               # isolated: nothing more to enter
     dialog.get_by_label("Art der Sternpunktbehandlung").click()
     page.get_by_role("option", name="gelöscht (Erdschlussspule)").click()
     coil.wait_for()                                            # the coil has its fields now
-    assert not dialog.get_by_label("Strom durch den Sternpunkt, Re / A").is_visible()
+    assert not dialog.get_by_label("Strom durch den Sternpunkt, Re [A]").is_visible()
     dialog.get_by_role("button", name="Übernehmen").click()
     dialog.get_by_text("Hier wird ein Wert gebraucht").wait_for()   # at the field, the dialog stays
     coil.fill("28,5")

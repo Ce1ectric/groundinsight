@@ -300,7 +300,7 @@ def transient_chart(dto: StudyResultDTO, signals: Sequence[Tuple[str, str]]) -> 
                                 if r["signal_kind"] == kind and r["name"] == name]})
     return {"tooltip": {"trigger": "axis"}, "legend": {"type": "scroll"},
             "xAxis": {"type": "value", "name": "t [s]"},
-            "yAxis": [{"type": "value", "name": "V"}, {"type": "value", "name": "A"}],
+            "yAxis": [{"type": "value", "name": "[V]"}, {"type": "value", "name": "[A]"}],
             "series": series}
 
 
@@ -662,13 +662,13 @@ class StudyDialog:
         self.inputs["soil"] = ui.toggle({"homogeneous": self.t("soil_homogeneous"),
                                          "two_layer": self.t("soil_two_layer")}, value="two_layer").mark("study-soil")
         with ui.row().classes("w-full no-wrap gap-2"):
-            self._text("rho_1", "ρ1 / Ω·m", "100")
-            self._text("rho_2", "ρ2 / Ω·m", "500")
+            self._text("rho_1", "ρ1 [Ω·m]", "100")
+            self._text("rho_2", "ρ2 [Ω·m]", "500")
             self._text("h_1", "h1 / m", "2")
         self._text("factors", self.t("char_factors"), "0,5; 1; 2; 4")
         frequencies = "; ".join(format_number(f, self.page.language, 6)
                                 for f in self.page.session.summary().frequencies)
-        self._text("frequencies", self.t("frequencies") + " / Hz", frequencies)
+        self._text("frequencies", self.t("frequencies") + " [Hz]", frequencies)
         self._text("transfer", self.t("char_transfer"), "")
         self.inputs["backend"] = ui.toggle({"image": "image", "mom": "mom"}, value="image").mark("study-backend")
 

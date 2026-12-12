@@ -1044,7 +1044,8 @@ class ProjectPage:
                 raise ValueError(f"'{column}' cannot be edited here")
             value = self._read_value(kind, args.get("newValue"))
             if (table, column) in POSITIVE_COLUMNS and (value is None or not (math.isfinite(value) and value > 0.0)):
-                raise ValueError(f"{column_label(self.language, column)}: {self.t('not_positive')}")
+                label = column_label(self.language, column).partition(" [")[0]  # in a sentence, without the unit
+                raise ValueError(f"{label}: {self.t('not_positive')}")
             report = self.session.apply(UPDATE_COMMANDS[table](name=name, fields={column: value}))
         except ValueError as exc:  # CommandError is a ValueError
             ui.notify(f"{self.t('edit_rejected')}: {exc}", type="negative", multi_line=True)
@@ -1702,10 +1703,16 @@ class ProjectPage:
             path = ui.input(self.t("directory") if action != "import_pandapower" else self.t("path"),
                             placeholder="~/…").classes("w-full").mark("io-path")
             extra: Dict[str, Any] = {}
+            if action == "export_tables":
+                # The form a spreadsheet of the page's language opens; the import tells them apart itself.
+                extra["csv_format"] = ui.select(
+                    {name: self.t(f"csv_{name}") for name in ("excel", "standard")},
+                    value="excel" if self.language == "de" else "standard", label=self.t("csv_format"),
+                ).classes("w-full").mark("io-csv-format")
             if action == "import_pandapower" and self.session is not None:
                 summary = self.session.summary()
                 extra["voltage"] = ui.input(self.t("voltage_level_kv"), value="20").mark("io-voltage")
-                extra["rho"] = ui.input("ρ / Ω·m", value="100").mark("io-rho")
+                extra["rho"] = ui.input("ρ [Ω·m]", value="100").mark("io-rho")
                 extra["bus_type"] = ui.select(summary.bus_types, value=summary.bus_types[0] if summary.bus_types
                                               else None, label=self.t("new_bus_type")).classes("w-full")
                 extra["branch_type"] = ui.select(summary.branch_types, value=summary.branch_types[0]
@@ -1723,7 +1730,7 @@ class ProjectPage:
         path = (path or "").strip()
         try:
             if action == "export_tables":
-                written = await run.io_bound(self.session.export_tables, path)
+                written = await run.io_bound(self.session.export_tables, path, extra["csv_format"].value)
                 ui.notify(f"{self.t('exported')}: {len(written)} · {path}", type="positive")
                 dialog.close()
                 return
@@ -1739,8 +1746,14 @@ class ProjectPage:
         except ValueError as exc:  # ProjectError is a ValueError
             ui.notify(f"{self.t('open_failed')}: {exc}", type="negative", multi_line=True)
             return
-        # What the importer skipped or changed; notified while the dialog's slot still exists.
-        self._notify_diagnostics(session.import_diagnostics)
+        # What the importer skipped or changed, in one message (the list is in
+        # the check tab); notified while the dialog's slot still exists.
+        records = session.import_diagnostics
+        if records:
+            ui.notify(self.t("import_notes_one" if len(records) == 1 else "import_notes", n=len(records),
+                             tab=self.t("tab_check")),
+                      type="info" if all(r.severity == "info" for r in records) else "warning",
+                      timeout=10000, close_button=True)
         dialog.close()
         self._replace_session(session)
 
@@ -1790,7 +1803,7 @@ class ProjectPage:
             "xAxis": {"type": "category", "data": names,
                       "axisLabel": {"interval": 0 if len(names) <= MAX_LABELLED_BARS else "auto",
                                     "rotate": 45, "fontSize": 10}},
-            "yAxis": {"type": "value", "name": "V"},
+            "yAxis": {"type": "value", "name": "EPR [V]"},
             "series": [{"type": "bar", "name": "EPR", "data": data, "barMaxWidth": 24,
                         "itemStyle": {"borderRadius": [4, 4, 0, 0]}}],
         }
@@ -1858,11 +1871,11 @@ class ProjectPage:
                 ui.aggrid(self._result_grid(table.columns, table.rows, digits=4), theme="quartz").classes(
                     "h-56").mark(marker)
 
-    def _diagnostics_panel(self, diagnostics: List[Any], title: str) -> None:
+    def _diagnostics_panel(self, diagnostics: List[Any], title: str, marker: str = "diagnostics") -> None:
         """Diagnostics with severity, code, element links and message."""
         count = len(diagnostics)
         with ui.expansion(f"{title} ({count})", icon="notes", value=count > 0).classes(
-                "w-full bg-white rounded").mark("diagnostics"):
+                "w-full bg-white rounded").mark(marker):
             ui.label(self.t("diagnostics_hint")).classes("text-xs text-gray-500")
             if not count:
                 ui.label(self.t("no_diagnostics")).classes("text-sm text-gray-600")
@@ -1906,6 +1919,9 @@ class ProjectPage:
         ui.label(self.t("check_counts", errors=self._count("errors", report.n_errors),
                         warnings=self._count("warnings", report.n_warnings))).classes("text-sm text-gray-600")
         self._diagnostics_panel(report.diagnostics, title=self.t("tab_check"))
+        if self.session.import_diagnostics:
+            self._diagnostics_panel(self.session.import_diagnostics, title=self.t("import_diagnostics"),
+                                    marker="import-diagnostics")
 
     # -- files and language -----------------------------------------------------
 

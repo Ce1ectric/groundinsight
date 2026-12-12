@@ -10,6 +10,9 @@ rounding could be ambiguous.
 """
 
 
+import re
+from pathlib import Path
+
 import pytest
 
 from groundinsight_gui.formatting import format_exact, format_number, format_scale, format_unit, parse_number
@@ -139,3 +142,42 @@ def test_a_field_shows_a_whole_number_without_a_decimal_place():
     assert format_exact(1000.0, "de") == "1000" and format_exact(0.025, "de") == "0,025"
     assert format_exact(213.4467315844493, "de") == "213,4467315844493"
     assert format_exact(None, "de") == format_number(None, "de")
+
+
+# ---------------------------------------------------------------------------
+# pass 20, UI-04: one spelling of units, "[km]", in tables, dialogs and studies
+# ---------------------------------------------------------------------------
+
+#: Texts that are sentences, not labels: "a limit as a number in V".
+_PROSE = {"study_hint_touch", "study_hint_bus_response", "neutral_harmonics_hint", "source_values_hint"}
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_a_label_writes_its_unit_in_brackets(language):
+    from groundinsight_gui.i18n import COLUMN_LABELS, STRINGS
+    unit = r"(km|kV|Hz|A|V|s|m|Ω|Ω·m)"
+    other = re.compile(rf"( / | in ){unit}(?![\w·²])")
+    texts = {**STRINGS[language], **COLUMN_LABELS[language]}
+    assert {key: value for key, value in texts.items() if other.search(value) and key not in _PROSE} == {}
+
+
+def test_no_label_in_the_code_writes_a_unit_after_a_slash():
+    import groundinsight_gui
+    folder = Path(groundinsight_gui.__file__).parent
+    hits = [f"{path.name}: {line.strip()}" for path in folder.glob("*.py") for line in path.read_text("utf-8").splitlines()
+            if re.search(r"\"[^\"]* / (km|kV|Hz|A|V|s|Ω·m|Ω)\"", line)]
+    assert hits == []
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_the_columns_of_the_element_tables_carry_their_unit(language):
+    from groundinsight_gui.i18n import column_label
+    units = {"length": "km", "specific_earth_resistance": "Ω·m", "voltage_level": "kV",
+             "impedance_formula": "Ω", "self_impedance_formula": "Ω", "mutual_impedance_formula": "Ω",
+             "phase_impedance_formula": "Ω", "R_formula": "Ω", "L_formula": "H", "C_formula": "F",
+             "R_self_formula": "Ω", "L_self_formula": "H", "C_self_formula": "F", "R_mutual_formula": "Ω",
+             "M_mutual_formula": "H"}
+    for column, unit in units.items():
+        assert column_label(language, column).endswith(f" [{unit}]"), column
+        # The unit of the DTO is not added a second time.
+        assert column_label(language, column, unit) == column_label(language, column)
