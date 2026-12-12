@@ -288,8 +288,11 @@ def _sweep(network: gi.Network, request: SweepRequestDTO, context: TaskContext) 
         if request.collect_branches:
             tables["branches"] = table_dto("branches", study.branches())
         if request.summary_value is not None and study.labels:
+            # One value per point: the RMS rows alone. Together with the rows
+            # of the single frequencies the statistics would mix quantities.
+            buses = study.buses()
             tables["summary"] = table_dto(
-                "summary", gi.summarize(study.buses(), request.summary_value, by=["bus_name"]))
+                "summary", gi.summarize(buses.filter(buses["is_rms"]), request.summary_value, by=["bus_name"]))
         return {
             "tables": tables,
             "values": {"points": len(study.labels), "failed": len(study.failures)},

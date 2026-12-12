@@ -1311,9 +1311,11 @@ class SweepRequestDTO(BaseDTO):
     collect_branches : bool
         Also collect the branch results.
     summary_value : str, optional
-        A column of the ``buses`` table summarised per bus over the points
-        (:func:`groundinsight.summarize`: count, mean, extremes, quantiles)
-        into the table ``summary``; ``None`` for none.
+        A column of the ``buses`` table whose RMS value is summarised per bus
+        over the points (:func:`groundinsight.summarize`: count, mean,
+        extremes, quantiles) into the table ``summary``; ``None`` for none.
+        A statistic of one frequency is ``gi.summarize`` of the rows of that
+        frequency.
     """
 
     task: Literal["sweep"] = "sweep"

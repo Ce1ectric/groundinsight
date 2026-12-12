@@ -148,7 +148,10 @@ async def test_rho_f_sweep_with_statistics(user: User):
     points = [gi.SweepPoint(label=f"ρ = {r:g} Ω·m", bus_rho={"bus_fault": r}, parameters={"rho_Ohm_m": r})
               for r in (50.0, 100.0, 200.0)]
     study = _quiet(gi.run_sweep, EXAMPLES["quickstart"](), fault="fault_at_remote_bus", points=points)
-    assert _shown(user, "summary") == _rows(gi.summarize(study.buses(), "EPR_V", by=["bus_name"]))
+    buses = study.buses()
+    assert _shown(user, "summary") == _rows(
+        gi.summarize(buses.filter(buses["is_rms"]), "EPR_V", by=["bus_name"]))
+    assert {row["n"] for row in _shown(user, "summary")} == {3}  # one value per point (UI-09)
     assert _shown(user, "buses") == _rows(study.buses())
 
 
