@@ -100,6 +100,7 @@ from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 
 from groundinsight.models.core_models import Network
+from groundinsight.trench import TrenchImpedances, trench_groups
 
 from ._guards import require_complete_results
 
@@ -497,6 +498,107 @@ def _assembled_system(network: Network):
     return electrical
 
 
+def _neighbours_in_trenches(
+    network: Network, freq: float, electrical=None
+) -> Dict[str, List[Tuple[str, complex]]]:
+    """
+    What the trenches add to the shield currents, per branch.
+
+    The shields of a trench are one admittance matrix: the voltage along each
+    of them drives a current in all. The solver writes it as the admittance of
+    every shield on its own plus a change per pair
+    (:meth:`~groundinsight.trench.TrenchImpedances.shield_changes`), and so
+    does this module, whether it reads the solver's matrix or assembles one.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    freq : float
+        Frequency in Hz.
+    electrical : ElectricalNetwork, optional
+        The assembled system from :func:`_assembled_system`.
+
+    Returns
+    -------
+    dict of str to list of tuple
+        For every branch in a trench the branches of the trench, itself
+        included, and the admittance from the voltage along that branch to
+        the current in this one, both from ``from_bus`` to ``to_bus``.
+    """
+    names = list(network.branches)
+    in_grid = {branch.name for branch in _active_branches(network)}
+    shields = [
+        _resolve(electrical, network.branches[name].self_impedance.get(freq), freq) if name in in_grid else None
+        for name in names
+    ]
+    pairs = TrenchImpedances(trench_groups(network), [freq]).shield_changes(
+        np.array([[z or 0.0] for z in shields], dtype=complex).reshape(-1, 1),
+        np.array([[z is not None] for z in shields], dtype=bool).reshape(-1, 1),
+    )
+    neighbours: Dict[str, List[Tuple[str, complex]]] = {}
+    for first, second, admittance in zip(pairs.first, pairs.second, pairs.admittance[:, 0].tolist(), strict=True):
+        neighbours.setdefault(names[first], []).append((names[second], admittance))
+    return neighbours
+
+
+def _own_system(network: Network, freq: float) -> Tuple[csc_matrix, List[str]]:
+    """
+    The nodal matrix from the stored impedances, for a network that was not solved.
+
+    The same matrix as the solver's away from 0 Hz and without voltage
+    sources.
+
+    Parameters
+    ----------
+    network : Network
+        The network to assemble.
+    freq : float
+        Frequency in Hz.
+
+    Returns
+    -------
+    tuple of (scipy.sparse.csc_matrix, list of str)
+        The matrix and the active buses in the order of its rows.
+    """
+    ordered = sorted(name for name, bus in network.buses.items() if bus.active)
+    index = {name: i for i, name in enumerate(ordered)}
+    rows: List[int] = []
+    cols: List[int] = []
+    values: List[complex] = []
+
+    def stamp(current_in: str, voltage_along: str, y: complex) -> None:
+        """Add the current ``y`` times the voltage along one branch to another branch."""
+        i, j = (index[bus] for bus in _ends(network, current_in))
+        k, m = (index[bus] for bus in _ends(network, voltage_along))
+        rows.extend((i, j, i, j))
+        cols.extend((k, m, m, k))
+        values.extend((y, y, -y, -y))
+
+    for name in ordered:
+        z = _finite_impedance(network.buses[name].impedance.get(freq))
+        if z is not None:
+            rows.append(index[name])
+            cols.append(index[name])
+            values.append(1.0 / z)
+    for branch in _active_branches(network):
+        z = _finite_impedance(branch.self_impedance.get(freq))
+        if z is not None:
+            stamp(branch.name, branch.name, 1.0 / z)
+    for name, neighbours in _neighbours_in_trenches(network, freq).items():
+        for other, y in neighbours:
+            stamp(name, other, y)
+    # Duplicate entries are summed by the COO -> CSC conversion.
+    matrix = csc_matrix((np.asarray(values, dtype=complex), (rows, cols)), shape=(len(ordered), len(ordered)))
+    return matrix, ordered
+
+
+def _ends(network: Network, branch_name: str) -> Tuple[str, str]:
+    """The buses a branch joins, ``from_bus`` first."""
+    branch = network.branches[branch_name]
+    return branch.from_bus, branch.to_bus
+
+
 def _unit_injection(
     network: Network,
     fault_bus: str,
@@ -525,8 +627,7 @@ def _unit_injection(
         Frequency to evaluate the impedances at.
     electrical : ElectricalNetwork, optional
         The assembled system from :func:`_assembled_system`. When ``None`` (no
-        solved fault) the matrix is assembled here from the stored impedances,
-        which is the same thing away from 0 Hz and without voltage sources.
+        solved fault) the matrix is assembled here (:func:`_own_system`).
 
     Returns
     -------
@@ -535,42 +636,15 @@ def _unit_injection(
         path to reference earth at this frequency.
     """
     if electrical is not None and freq in electrical.Y_sparse:
-        index = dict(electrical.bus_indices)
-        ordered = sorted(index, key=lambda name: index[name])
+        ordered = sorted(electrical.bus_indices, key=electrical.bus_indices.get)
         Y = electrical.Y_sparse[freq]
     else:
-        ordered = sorted(name for name, bus in network.buses.items() if bus.active)
-        index = {name: i for i, name in enumerate(ordered)}
-        rows: List[int] = []
-        cols: List[int] = []
-        values: List[complex] = []
+        Y, ordered = _own_system(network, freq)
 
-        for name in ordered:
-            z = _finite_impedance(network.buses[name].impedance.get(freq))
-            if z is not None:
-                rows.append(index[name])
-                cols.append(index[name])
-                values.append(1.0 / z)
-
-        for branch in _active_branches(network):
-            z = _finite_impedance(branch.self_impedance.get(freq))
-            if z is None:
-                continue
-            y = 1.0 / z
-            i, j = index[branch.from_bus], index[branch.to_bus]
-            rows.extend((i, j, i, j))
-            cols.extend((i, j, j, i))
-            values.extend((y, y, -y, -y))
-        n = len(ordered)
-        # Duplicate entries are summed by the COO -> CSC conversion.
-        Y = csc_matrix(
-            (np.asarray(values, dtype=complex), (rows, cols)), shape=(n, n)
-        )
-
-    if fault_bus not in index:
+    if fault_bus not in ordered:
         return None
     i_vector = np.zeros(len(ordered), dtype=complex)
-    i_vector[index[fault_bus]] = 1.0
+    i_vector[ordered.index(fault_bus)] = 1.0
     # A sparse LU of the matrix: a dense solve on a copy of a dense ``Y`` is
     # cubic in the number of buses -- 2.8 s on a 2000-bus ring at seven
     # frequencies -- for a system with a handful of entries per row.
@@ -590,19 +664,25 @@ def _branch_current_out(
     u: Dict[str, complex],
     freq: float,
     electrical=None,
+    neighbours: Sequence[Tuple[str, complex]] = (),
 ) -> complex:
     """
     Current leaving ``fault_bus`` through one incident branch.
 
     Computed from the nodal voltages ``u``; zero for an open-circuited or
-    unresolvable branch.
+    unresolvable branch. ``neighbours`` are its entries of
+    :func:`_neighbours_in_trenches`: what the voltages along the branches of
+    its trench add.
     """
     branch = network.branches[branch_name]
     z = _resolve(electrical, branch.self_impedance.get(freq), freq)
     if z is None:
         return 0.0 + 0.0j
     other = branch.to_bus if branch.from_bus == fault_bus else branch.from_bus
-    return (u[fault_bus] - u[other]) / z
+    own = (u[fault_bus] - u[other]) / z
+    drops = ((_ends(network, name), y) for name, y in neighbours)
+    induced = sum(((u[start] - u[end]) * y for (start, end), y in drops), 0j)
+    return own + (induced if branch.from_bus == fault_bus else -induced)
 
 
 def _source_loop_closures(
@@ -868,6 +948,7 @@ def analyze_cuts(
 
         u_fault = u[fault_bus]
         z_driving_point[freq] = u_fault
+        neighbours = _neighbours_in_trenches(network, freq, electrical)
 
         admittance = 0.0 + 0.0j if local is None else 1.0 / local
         for name, branches in resolved.items():
@@ -883,7 +964,7 @@ def analyze_cuts(
                 i_cut = sum(
                     (
                         _branch_current_out(
-                            network, b, fault_bus, u, freq, electrical
+                            network, b, fault_bus, u, freq, electrical, neighbours.get(b, ())
                         )
                         for b in branches
                     ),

@@ -55,7 +55,10 @@ assumption behind a phase-current proxy, arrive with the result in
 
 import logging
 import math
+from itertools import compress
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+
+import numpy as np
 
 from .diagnostics import Diagnostic, collecting, unique
 from .models.characteristic import extrapolation_findings
@@ -68,6 +71,7 @@ from .models.core_models import (
     validate_frequencies,
 )
 from .supply import fault_level, supply_areas
+from .trench import TrenchImpedances, common_lengths, groups_in_trench, trench_members
 from .utils.impedance_calculator import check_passive_impedance
 
 logger = logging.getLogger(__name__)
@@ -189,6 +193,17 @@ CHECK_CODES: Dict[str, Tuple[str, str]] = {
         _ERROR,
         "A group of buses joined by grounding conductors has no reference to "
         "earth; its potential is undefined.",
+    ),
+    "TRENCH_INVALID": (
+        _ERROR,
+        "The values of the branches of a trench are missing or contradict each "
+        "other, or their shields couple more strongly than their self "
+        "impedances allow.",
+    ),
+    "TRENCH_WITHOUT_NEIGHBOUR": (
+        _WARNING,
+        "A branch names a trench but shares its section with no other branch; "
+        "it couples to nothing.",
     ),
 }
 """Every code :func:`check_network` produces itself, mapped to its severity
@@ -913,15 +928,69 @@ def _check_topology(report: _Report) -> None:
         )
 
 
+def _shields(report: _Report) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    The self impedances of all branches, and which of them belong to a shield.
+
+    Parameters
+    ----------
+    report : _Report
+        The report; its network must be consistent.
+
+    Returns
+    -------
+    tuple of (numpy.ndarray, numpy.ndarray)
+        Impedance and mask per branch of the network and frequency.
+    """
+    branches = list(report.network.branches.values())
+    z_shield = np.array([
+        [complex((branch.self_impedance or {}).get(f, math.nan)) for f in report.frequencies] for branch in branches
+    ])
+    return z_shield, np.isfinite(z_shield) & np.array([[branch.type.grounding_conductor] for branch in branches])
+
+
+def _check_trenches(report: _Report) -> None:
+    """
+    Trenches the solver refuses, and branches that lie in one on their own.
+
+    Every trench is read through the functions the solver uses, one at a
+    time, so all that cannot be read are reported and not only the first. A
+    neighbour counts even while it is inactive: the entry is right, the
+    network is just switched that way.
+    """
+    lying: Dict[str, List[Branch]] = {}
+    for branch in report.branches.values():
+        if branch.trench is not None:
+            lying.setdefault(branch.trench, []).append(branch)
+    if not (lying and report.consistent):
+        return
+    members, shields = trench_members(report.network), _shields(report)
+    for name, branches in lying.items():
+        try:
+            groups = groups_in_trench(name, members.get(name, []))
+            TrenchImpedances(groups, report.frequencies).shield_changes(*shields)
+        except ValueError as exc:
+            report.add("TRENCH_INVALID", str(exc), [("branch", branch.name) for branch in branches])
+            continue
+        for branch in compress(branches, common_lengths(branches).max(axis=1) == 0):
+            report.add(
+                "TRENCH_WITHOUT_NEIGHBOUR",
+                f"Branch '{branch.name}' names trench '{name}', but no other branch shares its "
+                "section there, so it couples to none. Check the name of the trench and, where "
+                "sections follow one another along it, trench_start_km and trench_length_km.",
+                [("branch", branch.name)],
+            )
+
+
 def check_network(network: Network, *, fault: Optional[str] = None) -> List[Diagnostic]:
     """
     Every problem of a network, as data, without raising.
 
     Runs the structural checks listed in :data:`CHECK_CODES` -- elements and
     references, frequencies, excitation, the impedances the solver will invert,
-    source coverage, fault location and reachability, isolated buses and
-    earthing islands without a reference to earth -- and returns all findings
-    at once. Package warnings raised along the way (for example the
+    source coverage, fault location and reachability, isolated buses,
+    earthing islands without a reference to earth, trenches -- and returns all
+    findings at once. Package warnings raised along the way (for example the
     ``FREQUENCY_ORDER`` warning of the frequency validator) are included with
     their own codes.
 
@@ -1003,4 +1072,5 @@ def check_network(network: Network, *, fault: Optional[str] = None) -> List[Diag
     report.run("fault", _check_faults)
     report.run("supply", _check_supply)
     report.run("topology", _check_topology)
+    report.run("trench", _check_trenches)
     return unique(report.records)

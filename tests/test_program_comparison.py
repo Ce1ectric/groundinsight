@@ -8,8 +8,8 @@ Four comparisons, from the same equations to a larger model:
   phase currents, fault current, earthing impedance and reduction factor of
   ``run_fault`` against two programs that solve the same coupled circuit: the
   structural networks of ``test_audit_pass19_physics``, random networks from
-  the types of the library, and a ring at the limits of its electrodes and
-  lengths.
+  the types of the library, random networks along a trench, and a ring at the
+  limits of its electrodes and lengths.
 * **The earthing impedance in pandapower**, as the short-circuit impedance of
   the network of shields and electrodes.
 * **The state-space solver and ngspice in the time domain**, for a fault
@@ -43,6 +43,7 @@ from groundinsight.library import MV_CABLES, OVERHEAD_LINES, overhead_line_type
 from tests import _external_solvers as ext
 from tests import _reference_mna as ref
 from tests import test_audit_pass19_physics as physics
+from tests._trench_cases import CABLES, OVERHEAD, TYPES, add_station, street
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 PAGE = DOCS / "explanation" / "program-comparison.md"
@@ -57,17 +58,7 @@ TOLERANCE = {"ngspice": 1e-9, "OpenDSS": 1e-8}
 FREQUENCIES = (50.0, 150.0, 250.0, 350.0)
 RANDOM_NETWORKS = 40
 
-TYPES = gi.standard_branch_types()
-
-#: Medium-voltage cables with 16, 25 and 35 mm2 of screen.
-CABLES = (
-    "NA2XS(F)2Y 1x95RM/16 12/20 kV",
-    "NA2XS(F)2Y 1x150RM/25 12/20 kV",
-    "N2XS(F)2Y 1x240RM/25 12/20 kV",
-    "NA2XS(F)2Y 1x500RM/35 12/20 kV",
-)
-#: An overhead line without earth wire interrupts the screens, one with earth wire continues them.
-OVERHEAD = "94-AL1/15-ST1A 20 kV overhead line, no earth wire"
+#: An overhead line whose earth wire continues the screens; ``OVERHEAD`` has none.
 EARTH_WIRE = "243-AL1/39-ST1A 110 kV overhead line, earth wire 44-AL1/32-ST1A"
 
 
@@ -92,15 +83,6 @@ def program(request) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _station(name: str, impedance: complex, network: gi.Network) -> None:
-    """A bus with an electrode of the given 50 Hz impedance."""
-    gi.create_bus(
-        name=name, network=network,
-        type=gi.BusType(name=f"electrode {name}", system_type="station", voltage_level=20.0,
-                        impedance_formula=f"{impedance.real!r} + j*{impedance.imag!r}*f/50"),
-    )
-
-
 def library_network(seed: int) -> gi.Network:
     """
     A random network from the types of the library, to be solved for fault ``"F1"``.
@@ -115,7 +97,7 @@ def library_network(seed: int) -> gi.Network:
     net = gi.create_network(name=f"library {seed}", frequencies=list(FREQUENCIES))
     stations = [f"S{k}" for k in range(rnd.randint(3, 10))]
     for name in stations:
-        _station(name, complex(round(10 ** rnd.uniform(-1, 2), 4), round(10 ** rnd.uniform(-3, 0), 4)), net)
+        add_station(net, name, complex(round(10 ** rnd.uniform(-1, 2), 4), round(10 ** rnd.uniform(-3, 0), 4)))
     pairs = [(rnd.choice(stations[:k]), stations[k]) for k in range(1, len(stations))]
     pairs += [tuple(rnd.sample(stations, 2)) for _ in range(rnd.randint(0, 3))]
     for k, (a, b) in enumerate(pairs):
@@ -123,8 +105,7 @@ def library_network(seed: int) -> gi.Network:
         names = {"cable": [rnd.choice(CABLES)], "two cables": rnd.sample(CABLES, 2),
                  "no earth wire": [OVERHEAD], "earth wire": [EARTH_WIRE]}[kind]
         if kind == "two cables":
-            gi.create_bus(name=f"joint {k}", network=net, type=gi.BusType(
-                name="joint", system_type="joint", voltage_level=20.0, impedance_formula="nan"))
+            add_station(net, f"joint {k}", None)
         ends = [a, b] if len(names) == 1 else [a, f"joint {k}", b]
         for part, name in enumerate(names):
             gi.create_branch(name=f"L{k}.{part}", type=TYPES[name], from_bus=ends[part], to_bus=ends[part + 1],
@@ -156,7 +137,7 @@ def ring_at_a_limit(substation: float, faulted: float, km: float) -> gi.Network:
     """
     net = gi.create_network(name="limit", frequencies=[50.0])
     for name, resistance in (("A", substation), ("B", faulted), ("C", 5.0)):
-        _station(name, complex(resistance, 0.0), net)
+        add_station(net, name, complex(resistance, 0.0))
     for name, (a, b), cable in zip(("K1", "K2", "K3"), ("AB", "BC", "CA"), CABLES[:2] + CABLES[3:], strict=True):
         gi.create_branch(name=name, type=TYPES[cable], from_bus=a, to_bus=b, length=km, network=net)
     gi.create_source(name="Q", bus="A", values={50.0: 1000.0}, network=net)
@@ -233,6 +214,16 @@ def test_structural_networks(case, program):
 def test_random_networks_from_the_library(seed, program):
     """Cables with 16, 25 and 35 mm2 screens and overhead lines with and without earth wire, 50 to 350 Hz."""
     assert_same(library_network(seed), program)
+
+
+@pytest.mark.parametrize("seed", range(RANDOM_NETWORKS))
+def test_random_networks_along_a_trench(seed, program):
+    """Up to nine branches that couple with each other, in both directions, 0 to 350 Hz.
+
+    The impedances between them do not come from the package but from the
+    reference solver's own reading of the trench (``_reference_mna.trench_mutuals``).
+    """
+    assert_same(street(seed), program)
 
 
 @pytest.mark.parametrize("case", LIMITS)
@@ -336,7 +327,7 @@ def three_phase(electrodes: Dict[str, complex], sections: List[Section], fault: 
 
     net = gi.create_network(name=neutral, frequencies=[F])
     for name, impedance in electrodes.items():
-        _station(name, complex(impedance), net)
+        add_station(net, name, complex(impedance))
     for k, (a, b, km, name) in enumerate(sections):
         gi.create_branch(name=f"L{k}", type=TYPES[name], from_bus=a, to_bus=b, length=km, network=net)
     gi.create_fault(name="F1", bus=fault, network=net)
@@ -610,9 +601,13 @@ def test_other_pages_quote_these_numbers():
 
 def test_the_page_counts_the_networks_and_names_the_limits():
     text = " ".join(PAGE.read_text(encoding="utf-8").split())
-    total = len(physics.STRUCTURAL_CASES) + RANDOM_NETWORKS + len(LIMITS)
+    total = len(physics.STRUCTURAL_CASES) + 2 * RANDOM_NETWORKS + len(LIMITS)
     assert f"for {total} networks" in text and f"on {len(EARTHING_NETWORKS)} of these networks" in text
     assert f"{len(physics.STRUCTURAL_CASES)} structural networks" in text
-    assert f"{RANDOM_NETWORKS} random networks" in text
+    assert f"{RANDOM_NETWORKS} random networks of three to ten stations" in text
+    lying = [sum(branch.trench is not None for branch in street(seed).branches.values())
+             for seed in range(RANDOM_NETWORKS)]
+    assert (min(lying), max(lying)) == (2, 9)
+    assert f"{RANDOM_NETWORKS} random networks along one [trench](trench.md) with two to nine branches in it" in text
     exponents = [round(-math.log10(TOLERANCE[name])) for name in ("ngspice", "OpenDSS")]
     assert "agree to $10^{{-{}}}$ with ngspice and to $10^{{-{}}}$ with OpenDSS".format(*exponents) in text

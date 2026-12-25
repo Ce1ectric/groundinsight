@@ -8,7 +8,7 @@ writes and :func:`load_project` (and :func:`load_network_from_json`) reads:
 two header keys and five sections::
 
     {
-        "schema_version": 2,
+        "schema_version": 3,
         "groundinsight_version": "2026.12.0",
         "network": { ... the network's model_dump_json ... },
         "diagram": { ... the Diagram, or null ... },
@@ -81,6 +81,10 @@ and 2026.11.x refuses the newer schema version (maintainer decision). A
 script that read project files with ``Network.model_validate_json`` uses
 :func:`load_network_from_json` instead.
 
+Version 3 adds the place of a branch in a trench (the ``trench*`` fields of
+:class:`~groundinsight.Branch`). The layout is that of version 2; 2026.12.x
+would drop the fields and compute without the coupling between the branches.
+
 When to increment :data:`SCHEMA_VERSION`
 ----------------------------------------
 Whenever a release writes something an earlier release would ignore or
@@ -117,7 +121,7 @@ from ..models.core_models import BranchType, BusType, Network
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION: int = 2
+SCHEMA_VERSION: int = 3
 """Version of the project-file layout this release writes, and the newest one
 it reads. See the module docstring for when it is incremented."""
 
@@ -128,7 +132,7 @@ they are written."""
 _PathLike = Union[str, "os.PathLike[str]"]
 
 SECTIONS: Tuple[str, ...] = ("network", "diagram", "views", "types", "criteria")
-"""The sections of a version-2 project file, in the order they are written."""
+"""The sections of a project file, in the order they are written."""
 
 
 class Project(BaseModel):
@@ -276,7 +280,7 @@ def load_project(path: _PathLike) -> Project:
     >>> gi.save_project(path, gi.create_network(name="Süd", frequencies=[50.0]))
     >>> project = gi.load_project(path)
     >>> project.network.name, project.schema_version, project.diagram
-    ('Süd', 2, None)
+    ('Süd', 3, None)
     """
     return _read_project(os.fspath(path))
 
@@ -330,7 +334,7 @@ def load_network_from_json(path: _PathLike) -> Network:
 
     Reads files of every release: files with the current or an older
     ``schema_version``, and files without one (written by 0.6.0 or earlier).
-    The diagram and views of a version-2 file are not returned; use
+    The diagram and views of the file are not returned; use
     :func:`load_project` for those.
 
     Parameters
@@ -447,7 +451,7 @@ def project_from_json(text: str, source: str = "<text>") -> Project:
     >>> project = gi.project_from_json(gi.project_to_json(
     ...     gi.create_network(name="n", frequencies=[50.0]), gi.Diagram()))
     >>> project.schema_version, project.diagram == gi.Diagram()
-    (2, True)
+    (3, True)
     """
     return _parse_project(text, None, source)
 
@@ -601,7 +605,7 @@ def _sections(
 
 def _criteria_section(payload: Dict[str, Any], source: str) -> Dict[str, Any]:
     """
-    The ``criteria`` section of a version-2 file.
+    The ``criteria`` section of a file with sections.
 
     Parameters
     ----------

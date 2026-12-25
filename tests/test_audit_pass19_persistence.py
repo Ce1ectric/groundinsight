@@ -451,7 +451,7 @@ def test_the_file_carries_schema_and_package_version_first(tmp_path):
     gi.save_network_to_json(_network(), str(path))
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert list(payload) == ["schema_version", "groundinsight_version", "network", "diagram", "views", "types", "criteria"]
-    assert payload["schema_version"] == _schema_version() == 2
+    assert payload["schema_version"] == _schema_version() == 3
     assert isinstance(payload["schema_version"], int)
     assert payload["groundinsight_version"] == gi.__version__
 
@@ -467,8 +467,8 @@ def test_the_network_section_is_the_models_own_dump(tmp_path):
     assert payload["diagram"] is None and payload["views"] == []
 
 
-def test_model_validate_json_refuses_a_version_2_file_loudly(tmp_path):
-    """Schema version 2 is an envelope on purpose (maintainer decision): a
+def test_model_validate_json_refuses_a_file_with_sections_loudly(tmp_path):
+    """Since version 2 the file is an envelope on purpose (maintainer decision): a
     reader that knows no schema version -- ``Network.model_validate_json``,
     groundinsight 0.6.0 -- fails on the missing fields instead of computing
     without the earthing characteristics. The network section itself still

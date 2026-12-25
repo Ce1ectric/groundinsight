@@ -73,20 +73,32 @@ Data model::
                           "gc": bool, "active": bool, "length": float}},
       "sources":  {name: {"bus": str, "kind": "current", "I": complex}
                    | {"bus": str, "kind": "voltage", "E": complex, "Zsrc": complex}},
+      "mutuals":  {(name, name): complex},   # optional: branches in one trench
       "fault_bus": str,
       "scaling": float,
     }
 
 All quantities are per frequency; callers loop over frequencies.
+
+Trenches
+--------
+``"mutuals"`` holds the impedance between the conductors of two branches that
+lie in the same trench, for currents a -> b in both: it acts between shield
+and shield, shield and phase conductor, phase conductor and phase conductor
+alike. :func:`trench_mutuals` computes it from the fields of the branches and
+from the published formula in 30 digits (``mpmath``), so neither the geometry
+nor the impedance comes from the package.
 """
 
 from __future__ import annotations
 
 import cmath
 import copy
+import itertools
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+import mpmath
 import numpy as np
 
 INF = complex(math.inf, 0.0)
@@ -139,13 +151,107 @@ def _value(table, frequency: float) -> Optional[complex]:
     return complex(entry.real, entry.imag)
 
 
+def earth_return_mutual(distance_m: float, rho: float, frequency: float) -> complex:
+    """Mutual impedance of two parallel conductors on the ground, Ohm/km.
+
+    ``rho / (pi d**2) * (1 - x K_1(x))`` with ``x = d sqrt(j omega mu_0 /
+    rho)``, evaluated in 30 digits, which leaves 20 of them after the
+    cancellation in the bracket.
+
+    Parameters
+    ----------
+    distance_m : float
+        Distance of the conductors in m.
+    rho : float
+        Specific earth resistance in Ohm*m.
+    frequency : float
+        Frequency in Hz.
+
+    Returns
+    -------
+    complex
+        Zero at 0 Hz.
+    """
+    if frequency == 0:
+        return 0j
+    with mpmath.workdps(30):
+        d, soil = mpmath.mpf(distance_m), mpmath.mpf(rho)
+        x = d * mpmath.sqrt(2j * mpmath.pi * frequency * 4e-7 * mpmath.pi / soil)
+        return complex(1000 * soil / (mpmath.pi * d**2) * (1 - x * mpmath.besselk(1, x)))
+
+
+def trench_mutuals(network, frequency: float) -> Dict[Tuple[str, str], complex]:
+    """The impedance between branches that share a trench, from the model fields.
+
+    Two branches couple over the overlap of their sections; both sections are
+    counted from the beginning of the trench. A branch runs forward if its
+    ``from_bus`` is the end at the beginning of its section.
+
+    Parameters
+    ----------
+    network : groundinsight.Network
+        A network built through the public API.
+    frequency : float
+        Frequency in Hz.
+
+    Returns
+    -------
+    dict
+        ``{(branch, branch): Z}`` in Ohm for currents ``from_bus`` ->
+        ``to_bus`` in both, one entry per pair with a common length.
+    """
+    trenches: Dict[str, list] = {}
+    for branch in network.branches.values():
+        ends = [network.buses[bus] for bus in (branch.from_bus, branch.to_bus)]
+        if branch.trench and branch.active and all(bus.active for bus in ends):
+            trenches.setdefault(branch.trench, []).append(branch)
+    mutuals: Dict[Tuple[str, str], complex] = {}
+    for branches in trenches.values():
+        station = None
+        for bus in (branches[0].from_bus, branches[0].to_bus):
+            if all(bus in ({b.trench_start_bus} if b.trench_start_bus else {b.from_bus, b.to_bus}) for b in branches):
+                station = station or bus
+        for one, other in itertools.combinations(branches, 2):
+            begin = max(b.trench_start_km or 0.0 for b in (one, other))
+            end = min((b.trench_start_km or 0.0) + (b.trench_length_km or b.length) for b in (one, other))
+            if end - begin <= 1e-9:
+                continue
+            distance = abs(one.trench_position_m - other.trench_position_m)
+            rho = math.sqrt(one.specific_earth_resistance * other.specific_earth_resistance)
+            z = earth_return_mutual(distance, rho, frequency) * (end - begin)
+            forward = [(b.trench_start_bus or station) == b.from_bus for b in (one, other)]
+            mutuals[one.name, other.name] = z if forward[0] == forward[1] else -z
+    return mutuals
+
+
+def _neighbours(net: dict) -> Dict[str, List[Tuple[str, complex]]]:
+    """Per branch the branches in its trench and the impedance to each of them.
+
+    Parameters
+    ----------
+    net : dict
+        Reference network.
+
+    Returns
+    -------
+    dict
+        An entry, possibly empty, for every branch.
+    """
+    found: Dict[str, List[Tuple[str, complex]]] = {name: [] for name in net["branches"]}
+    for (one, other), z in net.get("mutuals", {}).items():
+        found[one].append((other, complex(z)))
+        found[other].append((one, complex(z)))
+    return found
+
+
 def reference_network(network, frequency: float, fault: str) -> dict:
     """Build the plain-data input of the reference solver from a network.
 
     Only public model fields are read: ``Bus.impedance``, ``Bus.active``,
     ``Branch.self_impedance``, ``Branch.mutual_impedance``,
     ``Branch.phase_impedance``, ``Branch.type.grounding_conductor``,
-    ``Branch.length``, ``Branch.active``, ``Source.values`` /
+    ``Branch.length``, ``Branch.active``, the ``Branch.trench*`` fields
+    (:func:`trench_mutuals`), ``Source.values`` /
     ``Source.voltage`` / ``Source.source_impedance`` and
     ``Fault.scalings``. A missing scaling key means the documented default
     factor ``1.0``.
@@ -203,6 +309,7 @@ def reference_network(network, frequency: float, fault: str) -> dict:
         "buses": buses,
         "branches": branches,
         "sources": sources,
+        "mutuals": trench_mutuals(network, frequency),
         "fault_bus": fault_obj.bus,
         "scaling": scaling,
     }
@@ -433,6 +540,7 @@ def solve_oneway(
         if net["sources"][s]["kind"] == "voltage" and net["sources"][s]["bus"] != fault_bus
     ]
     n_shield = len(shields)
+    neighbours = _neighbours(net)
     size = n_bus + n_shield + len(thevenin)
     A = np.zeros((size, size), dtype=complex)
     rhs = np.zeros(size, dtype=complex)
@@ -461,19 +569,22 @@ def solve_oneway(
         A[row, ia] += 1.0
         A[row, ib] -= 1.0
         A[row, column] -= complex(d["zs"])
+        for m, z in neighbours[n]:
+            if m in shields:
+                A[row, n_bus + shields.index(m)] -= z
         if with_mutual:
-            zm = complex(d["zm"])
             for s in sources:
-                share = alpha[s].get(n, 0j)
-                if share == 0:
+                emf = complex(d["zm"]) * alpha[s].get(n, 0j)  # per ampere of the source
+                emf += sum(z * alpha[s].get(m, 0j) for m, z in neighbours[n])
+                if emf == 0:
                     continue
                 d_s = net["sources"][s]
                 if s in known:
-                    rhs[row] += zm * share * known[s]
+                    rhs[row] += emf * known[s]
                 elif thevenin_phase == "norton":
-                    rhs[row] += zm * share * scaling * complex(d_s["E"]) / complex(d_s["Zsrc"])
+                    rhs[row] += emf * scaling * complex(d_s["E"]) / complex(d_s["Zsrc"])
                 else:
-                    A[row, n_bus + n_shield + thevenin.index(s)] -= zm * share
+                    A[row, n_bus + n_shield + thevenin.index(s)] -= emf
     for t, s in enumerate(thevenin):
         d = net["sources"][s]
         column = n_bus + n_shield + t
@@ -577,12 +688,45 @@ def has_electrode(net: dict, bus: str) -> bool:
     return z is not None and not _isinf(z)
 
 
+def linked_groups(net: dict, bus: str) -> List[List[str]]:
+    """The earthing groups that carry a current when one is injected at ``bus``.
+
+    The group of ``bus`` first, then those a trench couples to it, directly
+    or through a third one.
+
+    Parameters
+    ----------
+    net : dict
+        Reference network.
+    bus : str
+        Start bus.
+
+    Returns
+    -------
+    list of list of str
+        The groups, each in declaration order.
+    """
+    shields = _shield_branches(net, {b: i for i, b in enumerate(_active_buses(net))})
+    neighbours = _neighbours(net)
+    groups = [earthing_group(net, bus)]
+    for group in groups:  # grows while it is read
+        for n in shields:
+            if net["branches"][n]["a"] not in group:
+                continue
+            for m, _ in neighbours[n]:
+                if m in shields and not any(net["branches"][m]["a"] in known for known in groups):
+                    groups.append(earthing_group(net, net["branches"][m]["a"]))
+    return groups
+
+
 def driving_point_system(net: dict, bus: str) -> Tuple[np.ndarray, np.ndarray, List[str]]:
     """The MNA system of the earthing group of ``bus``, one ampere injected there.
 
-    Unknowns: the potential of every bus of :func:`earthing_group` and the
-    current of every shield inside it -- the formulation of
-    :func:`solve_oneway`, without source, coupling or Thevenin loop.
+    Unknowns: the potential of every bus of :func:`linked_groups` and the
+    current of every shield inside them -- the formulation of
+    :func:`solve_oneway`, without source, phase current or Thevenin loop. A
+    group that only a trench links to ``bus`` may have no electrode; its first
+    bus is then its reference, at 0 V.
 
     Parameters
     ----------
@@ -596,10 +740,12 @@ def driving_point_system(net: dict, bus: str) -> Tuple[np.ndarray, np.ndarray, L
     tuple of (numpy.ndarray, numpy.ndarray, list of str)
         Matrix, right-hand side, and the bus names of the first rows.
     """
-    buses = earthing_group(net, bus)
+    groups = linked_groups(net, bus)
+    buses = [b for group in groups for b in group]
     bus_index = {b: i for i, b in enumerate(buses)}
     n_bus = len(buses)
     shields = _shield_branches(net, bus_index)
+    neighbours = _neighbours(net)
     size = n_bus + len(shields)
     A = np.zeros((size, size), dtype=complex)
     rhs = np.zeros(size, dtype=complex)
@@ -615,6 +761,13 @@ def driving_point_system(net: dict, bus: str) -> Tuple[np.ndarray, np.ndarray, L
         A[column, ia] += 1.0
         A[column, ib] -= 1.0
         A[column, column] -= complex(d["zs"])
+        for m, z in neighbours[n]:
+            if m in shields:
+                A[column, n_bus + shields.index(m)] -= z
+    for group in groups[1:]:
+        if not any(has_electrode(net, b) for b in group):
+            A[bus_index[group[0]]] = 0.0
+            A[bus_index[group[0]], bus_index[group[0]]] = 1.0
     rhs[bus_index[bus]] = 1.0
     return A, rhs, buses
 
@@ -626,9 +779,10 @@ def driving_point_impedance(net: dict, bus: str) -> complex:
     earth, with no source, no coupling and no Thevenin loop: the unknowns are
     the potentials and the shield currents, exactly as in
     :func:`solve_oneway`, so the result shares no code with a nodal
-    admittance matrix. Only the earthing group of ``bus`` is solved (the rest
-    of the network cannot influence it), and a group without any electrode
-    is refused before a matrix is factorised.
+    admittance matrix. Only the earthing group of ``bus`` and what a trench
+    couples to it is solved (the rest of the network cannot influence it),
+    and a group without any electrode is refused before a matrix is
+    factorised.
 
     Parameters
     ----------
@@ -761,10 +915,17 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
         if b == fault_bus:
             A[r, column[("IF",)]] -= 1.0
         r += 1
+    neighbours = _neighbours(net)
     for n in branches:  # branch laws
         d = net["branches"][n]
         a, b = d["a"], d["b"]
         zpp, zps = complex(d["zpp"]), complex(d["zm"])
+        # the currents of the neighbours in the trench act on both conductors alike
+        for own in range(r, r + int(has_phase[n]) + int(has_shield[n])):
+            for m, z in neighbours[n]:
+                for conductor in ("Ip", "Is"):
+                    if (conductor, m) in column:
+                        A[own, column[(conductor, m)]] -= z
         if has_phase[n]:
             A[r, column[("V", a)]] += 1.0
             A[r, column[("V", b)]] -= 1.0

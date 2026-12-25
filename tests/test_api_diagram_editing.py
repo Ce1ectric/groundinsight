@@ -6,7 +6,7 @@ Covered here: the automatic layout of the library (``Diagram.with_layout``),
 the rename commands (network and diagram in one step), the diagram commands
 (``PlaceBus``, ``MoveNodes``, ``RouteBranch``, ``UpdateDiagramNode``,
 ``AutoLayout``), the session's project file with diagram and views, ``~`` and
-environment variables in paths, and DTO schema version 2.
+environment variables in paths, and the DTO schema version.
 
 Every command is checked the strict way of the service tests: after undo the
 serialised network *and* the diagram equal the state before, redo gives the
@@ -424,16 +424,16 @@ def test_home_and_environment_variables_are_expanded(tmp_path, monkeypatch):
         api.ProjectSession.from_file("~/missing.json")
 
 
-# --- DTO schema version 2 ---------------------------------------------------
+# --- DTO schema version -----------------------------------------------------
 
 
-def test_dto_version_2_is_written_and_version_1_is_read():
-    assert api.DTO_SCHEMA_VERSION == 2
-    assert api.READABLE_DTO_SCHEMA_VERSIONS == (1, 2)
+def test_dto_version_3_is_written_and_version_1_is_read():
+    assert api.DTO_SCHEMA_VERSION == 3
+    assert api.READABLE_DTO_SCHEMA_VERSIONS == (1, 2, 3)
     old = {"dto_schema_version": 1, "op": "remove_bus", "name": "b7"}
     assert api.parse_command(old).name == "b7"
     row = api.ElementRefDTO.model_validate({"dto_schema_version": 1, "kind": "bus", "name": "b"})
     assert row.kind == "bus"
     with pytest.raises(ValueError):
-        api.ElementRefDTO.model_validate({"dto_schema_version": 3, "kind": "bus", "name": "b"})
-    assert api.ElementRefDTO(kind="bus", name="b").dto_schema_version == 2
+        api.ElementRefDTO.model_validate({"dto_schema_version": 4, "kind": "bus", "name": "b"})
+    assert api.ElementRefDTO(kind="bus", name="b").dto_schema_version == 3

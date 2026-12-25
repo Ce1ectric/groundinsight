@@ -691,6 +691,9 @@ class AddBranch(Command):
         Whether the branch takes part in the solve.
     description : str, optional
         Free text.
+    trench, trench_position_m, trench_start_bus, trench_start_km, trench_length_km
+        Where the branch lies in a trench it shares with others
+        (:class:`~groundinsight.Branch`); default none.
     """
 
     op: Literal["add_branch"] = "add_branch"
@@ -703,6 +706,11 @@ class AddBranch(Command):
     parallel_coefficient: Optional[float] = 1.0
     active: bool = True
     description: Optional[str] = None
+    trench: Optional[str] = None
+    trench_position_m: Optional[float] = None
+    trench_start_bus: Optional[str] = None
+    trench_start_km: Optional[float] = None
+    trench_length_km: Optional[float] = None
 
     @property
     def label(self) -> str:
@@ -729,6 +737,11 @@ class AddBranch(Command):
                 "parallel_coefficient": self.parallel_coefficient,
                 "active": self.active,
                 "description": self.description,
+                "trench": self.trench,
+                "trench_position_m": self.trench_position_m,
+                "trench_start_bus": self.trench_start_bus,
+                "trench_start_km": self.trench_start_km,
+                "trench_length_km": self.trench_length_km,
                 "self_impedance": {},
                 "mutual_impedance": {},
             }
@@ -746,7 +759,8 @@ class UpdateBranch(_UpdateFields):
 
     ``fields`` may hold ``type`` (a catalogue type name), ``length``,
     ``specific_earth_resistance``, ``from_bus``, ``to_bus``,
-    ``parallel_coefficient``, ``active`` and ``description``.
+    ``parallel_coefficient``, ``active``, ``description``, ``trench`` and
+    the other ``trench_*`` fields.
     """
 
     op: Literal["update_branch"] = "update_branch"
