@@ -136,8 +136,11 @@ it, or replaces the phase conductor by the shield.
 The phase network contains the faulted conductor only. In a ring, the two
 healthy phases form closed loops as well, and the fault currents induce
 currents in them that couple back to the faulted phase and to the shields.
-The model does not represent them, and the size of the effect has not been
-quantified.
+The model does not represent them. Against the full three-phase network the
+reduction factor is off by up to 1 per mille in rings whose cables have equal
+screens, by up to 3 % with screens of 16, 25 and 35 mm² in one ring, and by up
+to 12 % where the ring closes over an overhead line without earth wire
+([how that was measured, and why](program-comparison.md#healthy-phases)).
 
 ## Enumerated paths and the deprecated mode { #path-finding }
 

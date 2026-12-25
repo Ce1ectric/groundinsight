@@ -594,6 +594,20 @@ def test_the_example_files_give_the_values_of_the_page(program, example):
         assert _as_shown(row[column], value) and _as_shown(row[1], mine)
 
 
+def test_other_pages_quote_these_numbers():
+    """The sizes on the model page, the page on phase currents and the transient pages are those of this page."""
+    largest = {row[0]: max(abs(float(cell)) for cell in re.findall(r"\d+\.\d+", row[2])) for row in _rows(5)}
+    cables = math.ceil(largest["screens of 16, 25 and 35 mm²"])
+    lines = math.ceil(largest["cables and lines without earth wire"])
+    for name in ("theory.md", "phase-currents.md"):
+        text = " ".join((PAGE.parent / name).read_text(encoding="utf-8").split())
+        assert f"up to {cables} %" in text and f"up to {lines} %" in text and "program-comparison.md#healthy-phases" in text
+    here = _share_of_the_peak(PAGE)
+    for name in ("transient.md", "howto/transient.md", "reference/warnings.md"):
+        there = _share_of_the_peak(DOCS / name)
+        assert there and all(here[ring] == cell for ring, cell in there.items()), name
+
+
 def test_the_page_counts_the_networks_and_names_the_limits():
     text = " ".join(PAGE.read_text(encoding="utf-8").split())
     total = len(physics.STRUCTURAL_CASES) + RANDOM_NETWORKS + len(LIMITS)

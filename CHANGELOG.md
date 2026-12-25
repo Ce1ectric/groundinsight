@@ -42,7 +42,45 @@ version section when a release is cut.
 
 ## [Unreleased]
 
-_No changes yet._
+### Fixed
+
+- **The warning `TRANSIENT_PHASE_SPLIT` names a size that holds.** It said that
+  the 50 Hz split of a DC offset moves the earth potential rise of a ring with
+  an overhead section by less than 1 % of its peak. ngspice, which integrates
+  the phase conductors as well, gives 1.5 %; the message and the pages that
+  quote it now say so.
+
+### Docs
+
+- **New page *Comparison with ngspice and OpenDSS*.** It shows how a network
+  translates into the terms of the two programs, with an example to repeat,
+  and what the comparison found: 64 networks agree in every potential,
+  current, earthing impedance and reduction factor to 1e-9 (ngspice) and 1e-8
+  (OpenDSS), and an IEC 60909 calculation of pandapower returns the earthing
+  impedance to 1e-10. The full three-phase network confirms reduction factors
+  above 1 under resonant earthing (2.19 against 2.22).
+- **The effect of the healthy phases is quantified.** The model page and the
+  page on phase currents called its size unknown. In 100 random rings each,
+  the reduction factor is off by up to 0.1 % with equal screens, by up to 3 %
+  with screens of 16, 25 and 35 mm², and by up to 12 % where a ring closes over
+  a line without earth wire. The page explains why: what counts is whether
+  Z_m/Z_s is the same in every section.
+- **Statements about earlier releases corrected.** A Thévenin source takes part
+  in the coupled solve with its loop current; the model page still described
+  the Norton current of the deprecated mode `"paths"`, and did not say that the
+  loop current needs `phase_impedance_formula` in a network without a ring
+  too. The transient state-space solver does not enumerate paths. The phase
+  currents come from one solve of phase conductors, shields and electrodes.
+
+### Internal
+
+- **The solver is tested against ngspice, OpenDSS and pandapower**
+  (`tests/test_program_comparison.py`): the structural networks of the solver
+  tests, 40 random networks from the types of the library, a ring at the
+  limits of its electrodes and lengths, the state-space solver in the time
+  domain and full three-phase networks. ngspice is a system package, OpenDSS
+  comes with the new optional Poetry group `programs`; without them the tests
+  skip. The CI job `programs` installs both and fails if one is missing.
 
 ---
 
