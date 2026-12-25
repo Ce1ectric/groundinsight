@@ -201,6 +201,7 @@ async def test_the_properties_say_yes_and_no(user: User):
     _fire(user, "select", kind="branch", name="b12")
     await user.should_see(marker="prop-active")
     assert [e.text for e in user.find(marker="prop-active").elements] == ["ja"]
+    await user.should_not_see(marker="prop-trench")                      # listed only for a branch in a trench
 
 
 async def test_the_branch_dialog_opens_the_switch(user: User):

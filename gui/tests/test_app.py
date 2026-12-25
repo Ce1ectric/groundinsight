@@ -264,6 +264,7 @@ async def test_a_rejected_edit_is_reported_and_changes_nothing(user: User):
     ("branches", "length", "L_05_06", "0", "Länge"),
     ("branches", "specific_earth_resistance", "L_05_06", "-100", "ρ"),
     ("buses", "specific_earth_resistance", "b05", "0", "ρ"),
+    ("branches", "trench_length_km", "L_05_06", "0", "Länge im Graben"),
 ])
 async def test_a_table_edit_not_above_zero_is_refused_in_words(user: User, table, column, row, typed, label):
     """Pass 20, FE-10 and FE-11: one short German line, not a paragraph of the library."""
@@ -273,6 +274,32 @@ async def test_a_table_edit_not_above_zero_is_refused_in_words(user: User, table
     await user.should_see(f"Änderung abgelehnt: {label}: Muss größer als 0 sein")
     await user.should_not_see("finite")
     assert not _element(user, "undo").enabled
+
+
+async def test_the_place_in_a_trench_is_typed_into_the_branch_table(user: User):
+    """Five optional cells: an empty one is the default, not a zero, and the
+    bus at the beginning is picked from the two ends of the row's branch."""
+    pages = build_app(AppOptions(start_example="mv_ring"))
+    await user.open("/")
+    grid = _element(user, "grid-branches")
+    typed = {"trench": "Hauptstraße", "trench_position_m": "0,2", "trench_start_bus": "b06",
+             "trench_start_km": "0,1", "trench_length_km": "0,3"}
+    for column, value in typed.items():
+        user.find(marker="grid-branches").trigger(
+            "cellValueChanged", {"colId": column, "newValue": value, "data": {"name": "L_05_06"}})
+    row = next(r for r in _element(user, "grid-branches").options["rowData"] if r["name"] == "L_05_06")
+    assert {column: row[column] for column in typed} == {
+        "trench": "Hauptstraße", "trench_position_m": 0.2, "trench_start_bus": "b06", "trench_start_km": 0.1,
+        "trench_length_km": 0.3}
+    headers = {c["field"]: c["headerName"] for c in grid.options["columnDefs"]}
+    assert headers["trench_position_m"] == "Lage quer im Graben [m] ✎"
+    editor = next(c for c in grid.options["columnDefs"] if c["field"] == "trench_start_bus")
+    assert "p.data.from_bus, p.data.to_bus" in editor[":cellEditorParams"]
+    for column in typed:
+        user.find(marker="grid-branches").trigger(
+            "cellValueChanged", {"colId": column, "newValue": "", "data": {"name": "L_05_06"}})
+    branch = pages[0].session.network.branches["L_05_06"]
+    assert [getattr(branch, column) for column in typed] == [None] * len(typed)
 
 
 # ---------------------------------------------------------------------------

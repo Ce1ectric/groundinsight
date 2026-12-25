@@ -113,7 +113,8 @@ TABLES = ("buses", "branches", "sources", "neutrals", "faults", "bus_types", "br
 #: Editable columns per table and how a typed value is read: ``number``
 #: (decimal comma or point), ``bool``, ``text`` (empty means none), ``type``
 #: (a catalogue type, picked from a list), ``bus`` (a bus, from a list),
-#: ``formula`` (text, checked by the library's formula guard).
+#: ``end`` (one of the two buses of the row's branch, or none), ``formula``
+#: (text, checked by the library's formula guard).
 EDITABLE = {
     "buses": {
         "type": "type",
@@ -130,6 +131,11 @@ EDITABLE = {
         "parallel_coefficient": "number",
         "active": "bool",
         "description": "text",
+        "trench": "text",
+        "trench_position_m": "number",
+        "trench_start_bus": "end",
+        "trench_start_km": "number",
+        "trench_length_km": "number",
     },
     "sources": {"bus": "bus", "i_k_a": "number", "r_to_x": "number", "kappa": "number", "description": "text"},
     "neutrals": {"bus": "bus", "voltage_level": "number", "remaining_capacitive_current": "number",
@@ -147,7 +153,11 @@ EDITABLE = {
 #: Cells that take only a number greater than zero: refused in words before
 #: the library would refuse them with its own explanation.
 POSITIVE_COLUMNS = {("buses", "specific_earth_resistance"), ("branches", "length"),
-                    ("branches", "specific_earth_resistance")}
+                    ("branches", "specific_earth_resistance"), ("branches", "trench_length_km")}
+
+#: The ones of them that may be empty: a branch without a length in the
+#: trench lies there from end to end.
+OPTIONAL_COLUMNS = {("branches", "trench_length_km")}
 
 UPDATE_COMMANDS = {
     "buses": UpdateBus,
@@ -1007,6 +1017,9 @@ class ProjectPage:
             if kind in ("type", "bus"):
                 definition["cellEditor"] = "agSelectCellEditor"
                 definition["cellEditorParams"] = {"values": list(choices[kind])}
+            elif kind == "end":
+                definition["cellEditor"] = "agSelectCellEditor"
+                definition[":cellEditorParams"] = "p => ({values: ['', p.data.from_bus, p.data.to_bus]})"
             definitions.append(definition)
         return {
             # Flex widths follow the grid's size, also for a grid built while
@@ -1051,7 +1064,7 @@ class ProjectPage:
             if isinstance(raw, bool):
                 return raw
             return str(raw).strip().lower() in ("true", "1", "ja", "yes")
-        if kind == "text":
+        if kind in ("text", "end"):
             return str(raw) if raw is not None and str(raw).strip() else None
         return raw
 
@@ -1064,7 +1077,8 @@ class ProjectPage:
             if kind is None:
                 raise ValueError(f"'{column}' cannot be edited here")
             value = self._read_value(kind, args.get("newValue"))
-            if (table, column) in POSITIVE_COLUMNS and (value is None or not (math.isfinite(value) and value > 0.0)):
+            positive = POSITIVE_COLUMNS - OPTIONAL_COLUMNS if value is None else POSITIVE_COLUMNS
+            if (table, column) in positive and (value is None or not (math.isfinite(value) and value > 0.0)):
                 label = column_label(self.language, column).partition(" [")[0]  # in a sentence, without the unit
                 raise ValueError(f"{label}: {self.t('not_positive')}")
             report = self.session.apply(UPDATE_COMMANDS[table](name=name, fields={column: value}))
