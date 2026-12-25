@@ -150,7 +150,9 @@ The cable value $1 - Z_m/Z_s$ = 0.5 is the limit of a source station earthed
 ideally. With ordinary station electrodes the shield carries a large part of
 the fault current back to the transformer galvanically, and $r$ is smaller —
 in a meshed cable network whose infeeds are bonded through the shields
-typically well below the cable value.
+typically well below the cable value. Other cables in the same trench move it as
+well, up or down depending on where they end
+([Cables in one trench](trench.md#what-the-coupling-changes)).
 
 ## Frequency dependence of the reduction factor
 

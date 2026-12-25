@@ -121,6 +121,8 @@ warnings raised during the check keep their own codes (`FREQUENCY_ORDER`,
 | `FAULT_NOT_REACHED` | warning | No source reaches the fault over active elements; every potential is 0 V. |
 | `ISOLATED_BUS` | warning | An active bus has no active branch to any other bus. |
 | `FLOATING_ISLAND` | error | Buses joined by grounding conductors with no reference to earth. |
+| `TRENCH_INVALID` | error | The values of a trench are missing or contradict each other, or its shields couple more strongly than their self impedances allow. |
+| `TRENCH_WITHOUT_NEIGHBOUR` | warning | A branch names a trench but shares its section with no other branch. |
 
 ## Progress and cancellation
 
@@ -232,6 +234,7 @@ category and the function whose docstring describes the condition:
 | `TRANSIENT_MODEL` | `TransientModelWarning` | `TransientStudy.solve`: the model is narrower than the input |
 | `TRANSIENT_PHASE_SPLIT` | `ModelAssumptionWarning` | `TransientStudy.solve` (state space): frequency-dependent phase split |
 | `TRANSIENT_WITHOUT_NEUTRALS` | `ModelAssumptionWarning` | `TransientStudy.solve`: neutral-point elements and charging currents take no part |
+| `TRANSIENT_WITHOUT_TRENCH` | `ModelAssumptionWarning` | `TransientStudy.solve`: the coupling between the branches of a trench is left out |
 | `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | `TransientModelWarning` | `TransientStudy.solve` (state space): mutual data on resistive branches |
 | `TRANSIENT_SOURCE_NOT_CONNECTED` | `InputWarning` | `TransientStudy.solve` (FFT): a source without connection to the fault |
 
@@ -466,11 +469,11 @@ current one.
 
 Every DTO is a pydantic model with `dto_schema_version`; `model_dump_json()`
 is the wire format and never contains `NaN` or `Infinity`. This release
-writes version 2 (`DTO_SCHEMA_VERSION`) and reads versions 1 and 2
-(`READABLE_DTO_SCHEMA_VERSIONS`): version 2 only added fields with defaults --
-`DiagramDTO`, `CharacteristicDTO`, the touch-voltage columns of
-`KeyFigureRowDTO`, the new commands -- so a request written for version 1
-still parses.
+writes version 3 (`DTO_SCHEMA_VERSION`) and reads versions 1 to 3
+(`READABLE_DTO_SCHEMA_VERSIONS`): version 2 added `DiagramDTO`,
+`CharacteristicDTO`, the touch-voltage columns of `KeyFigureRowDTO` and
+further commands, version 3 the trench fields of `add_branch`. All of them
+have defaults, so a request written for an older version still parses.
 `groundinsight.api.schemas.json_schemas()` returns the JSON schema of every
 DTO plus `Command` (all edit commands) and `JobRequest` (all job requests) --
 the request and response schemas of a future REST API. The key figures are

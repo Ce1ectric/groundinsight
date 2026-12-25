@@ -24,7 +24,9 @@ the topology from pandapower — which buses exist, which lines join them, how
 long they are, what is in service — and the earthing side from the types you
 pass in `gi.ImportDefaults`: `default_bus_type` for every bus,
 `default_branch_type` for every line. Write those types from data sheets
-([how-to](types-from-datasheets.md)); the ones below are illustrative.
+([how-to](types-from-datasheets.md)); the ones below are illustrative. Which
+cables lie side by side pandapower does not know either: enter that after the
+import, see [Cables in one trench](../explanation/trench.md#how-to-enter-a-trench).
 
 ## Import the topology
 

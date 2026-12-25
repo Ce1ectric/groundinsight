@@ -12,6 +12,7 @@ procedures.
 | [Model and assumptions](theory.md) | the network model, the nodal solve, the derived quantities, and the assumptions every result rests on |
 | [Impedance formulas and where they come from](formulas.md) | what a formula means to the model, which values it may produce, how it is evaluated |
 | [Phase currents in rings and meshes](phase-currents.md) | how the fault current divides between routes, what `phase_impedance_formula` must describe, when the one-way coupling is exact |
+| [Cables in one trench](trench.md) | what the coupling between cables laid side by side changes, how a trench is entered, and the model behind it |
 | [Reduction factors and earthing impedance](reduction-factors.md) | the reduction factor of EN 50522, $U_E$, $Z_E$ and $I_E$ at the fault bus |
 | [Capacitive currents and the reduction factor](capacitive-currents.md) | charging currents of cables and lines, neutral-point elements, one reduction factor per feeding bus, and why the factor of a fault exceeds 1 in a resonant-earthed system |
 | [Touch voltage and transferred potential](touch-and-transfer.md) | why a factor of the electrode gives the touch voltage, how it is formed, and why closely spaced electrodes need one characteristic |

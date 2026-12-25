@@ -504,6 +504,7 @@ differences are practical, not mathematical:
 | --- | --- | --- |
 | Source types | current only | current + voltage (Thevenin) |
 | Mutual coupling | **not modelled** (warns) | current sources only |
+| Coupling between branches of one [trench](explanation/trench.md) | not modelled (warns) | not modelled (warns) |
 | Impedance model | full $Z(f)$ per bin from the formulas | lumped R/L/C at one $f_{\text{eval}}$ |
 | Bus capacitance | via `impedance_formula` | via `C_formula` and pi-lumping |
 | Fault `scalings` | ignored (warns) | ignored (warns) |

@@ -30,6 +30,10 @@ and electrodes carry, is independent of the order the branches were declared
 in, and needs no user input. The loop current of a Thevenin source is part of
 the solution.
 
+Branches that lie in the same trench induce voltages in each other as well; the
+two equations then get a term for the currents of the neighbours
+([Cables in one trench](trench.md#in-the-solve)).
+
 The solve runs on the galvanic component of the phase network that contains
 the fault bus; inactive branches and a phase conductor declared open
 (`phase_impedance_formula="nan"`) are not part of it. A source that reaches
@@ -203,3 +207,5 @@ is then the physically correct answer.
 - [Phase currents in meshes](../examples/mesh_phase_currents.ipynb) — the
   example notebook: a line, a ring, two parallel cables and a mesh in both
   modes, checked against a fully coupled multi-conductor solve.
+- [Cables in one trench](trench.md) — what parallel cables do to each other
+  when they are laid side by side.

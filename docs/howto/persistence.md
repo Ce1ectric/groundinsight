@@ -27,7 +27,7 @@ frequencies and the stored results — as JSON, and
   then moved over it, so a failure leaves an existing project file intact.
 - **Versioned.** The file starts with `schema_version` (the version of the file
   layout) and `groundinsight_version` (the release that wrote it), followed
-  by four sections: `network`, `diagram`, `views` and `types`.
+  by five sections: `network`, `diagram`, `views`, `types` and `criteria`.
 
 ```python
 --8<-- "docs/snippets/persistence.py:json"
@@ -45,6 +45,11 @@ functions add the header, the encoding rules and the atomic write.
     instead of dropping the earthing characteristics silently. Read project
     files with `gi.load_network_from_json(path)` (or `gi.load_project`);
     files of version 1 and 0.6.0 still load.
+
+!!! warning "Changed in schema version 3"
+    The layout is that of version 2. The new version number stands for the
+    place of a branch in a trench, which 2026.12.x would drop to compute
+    without the coupling between the cables; it refuses the file instead.
 
 ## Diagram, views and types
 

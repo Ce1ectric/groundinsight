@@ -245,6 +245,17 @@ FRAMES: Dict[str, FrameSpec] = {
         "r_side": (NO_UNIT, "|I_earth| / |I_total|, the earth-return share of that direction"),
         "kcl_residual": (NO_UNIT, "|I_fault − I_local − Σ I_shield| / |I_fault|; zero confirms the split accounts for the whole fault current"),
     }),
+    "trench_couplings": FrameSpec(("groundinsight.trench", "TRENCH_COUPLINGS_SCHEMA"), {
+        "trench": (NO_UNIT, "name of the trench"),
+        "branch_a": (NO_UNIT, "one branch of the pair, the earlier one in the network"),
+        "branch_b": (NO_UNIT, "the other branch"),
+        "distance_m": ("m", "distance of the two cable axes, the difference of their `trench_position_m`"),
+        "common_length_km": ("km", "length over which both lie in the trench"),
+        "same_direction": (NO_UNIT, "true if both run along the trench from `from_bus` to `to_bus` or both the other way; false if they run in opposite directions"),
+        "frequency_Hz": ("Hz", "frequency of the row (no RMS row)"),
+        "Z_M_Ohm": ("Ω", "magnitude of the mutual impedance over the common length, for currents in the same direction along the trench"),
+        "Z_M_degree": ("°", "its angle"),
+    }),
     "touch_voltages": FrameSpec(("groundinsight.analysis.touch", "TOUCH_VOLTAGE_SCHEMA"), {
         "bus_name": (NO_UNIT, "name of the bus"),
         "fault": (NO_UNIT, "name of the fault whose stored result is assessed"),

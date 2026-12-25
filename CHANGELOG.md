@@ -42,6 +42,46 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+### Added
+
+- **Cables in one trench couple inductively.** The current of a cable induces a
+  voltage in the screens of the cables beside it, almost as strongly as in its
+  own; until now every branch was computed as if it lay on its own. A branch
+  can name its trench (`Branch.trench`) and its position across it
+  (`trench_position_m`); `trench_start_km`, `trench_length_km` and
+  `trench_start_bus` place a cable that shares only a part of the way. The
+  mutual impedances, Carson's integral in closed form, enter the solve of
+  phase conductors, shields and electrodes. With four feeders side by side
+  over 2 km the earth potential rise at the fault is 15 % higher than without
+  the coupling (343 V instead of 297 V), over 5 km 36 %, and a station on a
+  feeder without a fault reaches 95 V instead of 17 V. Two cables to the same
+  station lower it, from 363 V to 284 V. Sweeps, outage studies,
+  `gi.bus_response`, `gi.analyze_cuts` and the search for the admissible soil
+  resistivity include the coupling; the transient solvers leave it out and say
+  so (`TRANSIENT_WITHOUT_TRENCH`). A branch that names no trench is computed as
+  before. New page *Cables in one trench* and an example notebook of the same
+  name.
+- **`gi.trench_couplings(network)`** lists the coupled pairs of branches with
+  distance, common length, direction and mutual impedance, without solving
+  anything.
+- **`gi.check_network` reads the trenches.** `TRENCH_INVALID` reports missing
+  or contradictory values, which `gi.run_fault` refuses with the same words,
+  `TRENCH_WITHOUT_NEIGHBOUR` a branch that lies in its trench on its own,
+  usually because of a misspelt name.
+- **GUI: the place in a trench** is entered in five columns of the branch
+  table and shown in the properties of a branch.
+
+### Changed
+
+- **Project files are written in schema version 3.** The layout is that of
+  version 2. The number is new because 2026.12.x would drop the place of a
+  branch in a trench and compute without the coupling; it refuses the file
+  instead. Older files load unchanged, and `gi.Database` adds the five columns
+  to an existing database when it opens it, after a backup.
+- **The DTOs of the service layer have version 3.** `AddBranch` takes the five
+  trench fields, all with a default, so requests of versions 1 and 2 still
+  parse.
+
 ### Fixed
 
 - **The warning `TRANSIENT_PHASE_SPLIT` names a size that holds.** It said that
@@ -54,7 +94,7 @@ version section when a release is cut.
 
 - **New page *Comparison with ngspice and OpenDSS*.** It shows how a network
   translates into the terms of the two programs, with an example to repeat,
-  and what the comparison found: 64 networks agree in every potential,
+  and what the comparison found: 104 networks agree in every potential,
   current, earthing impedance and reduction factor to 1e-9 (ngspice) and 1e-8
   (OpenDSS), and an IEC 60909 calculation of pandapower returns the earthing
   impedance to 1e-10. The full three-phase network confirms reduction factors
@@ -76,11 +116,12 @@ version section when a release is cut.
 
 - **The solver is tested against ngspice, OpenDSS and pandapower**
   (`tests/test_program_comparison.py`): the structural networks of the solver
-  tests, 40 random networks from the types of the library, a ring at the
-  limits of its electrodes and lengths, the state-space solver in the time
-  domain and full three-phase networks. ngspice is a system package, OpenDSS
-  comes with the new optional Poetry group `programs`; without them the tests
-  skip. The CI job `programs` installs both and fails if one is missing.
+  tests, 40 random networks from the types of the library and 40 along one
+  trench, a ring at the limits of its electrodes and lengths, the state-space
+  solver in the time domain and full three-phase networks. ngspice is a system
+  package, OpenDSS comes with the new optional Poetry group `programs`; without
+  them the tests skip. The CI job `programs` installs both and fails if one is
+  missing.
 
 ---
 

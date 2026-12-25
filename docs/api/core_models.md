@@ -21,7 +21,9 @@ undirected graph. The model layer owns four kinds of objects:
   values (`specific_earth_resistance`, `length`,
   `parallel_coefficient`) plus the per-frequency impedance dict
   $Z(f) \in \mathbb{C}$ that is built from the formulas at
-  network-build time.
+  network-build time. A branch can also name its place in a
+  [trench](../explanation/trench.md), which couples it to the
+  branches next to it.
 - **Excitation** — `Source` (current or voltage source per bus)
   and `Fault` (which bus, which scaling per frequency).
 - **Results** — `Result`, `ResultBus`, `ResultBranch`,
@@ -322,8 +324,8 @@ print(net.is_result_stale("F"))     # False
 **What makes a result stale.** `Network.stale_results()` lists the
 faults whose stored result no longer matches the network:
 `Network.frequencies`, any bus, branch or source as the solver reads it
-(impedances, `active`, the wiring, `parallel_coefficient`, the source
-data), or the definition of the result's own fault (`bus`, `scalings`).
+(impedances, `active`, the wiring, `parallel_coefficient`, the place in a
+trench, the source data), or the definition of the result's own fault (`bus`, `scalings`).
 Metadata — `description`, `Fault.t_k_s`/`n_factor`, the IEC 60909
 characteristics of a source — and *other* faults do not count. The
 check compares a digest of the inputs (`Result.input_digest`, written

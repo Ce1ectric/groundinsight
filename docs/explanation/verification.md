@@ -44,7 +44,10 @@ currents and uses the reversed earth-side frame, see
 [Conventions](../reference/conventions.md#signs-and-phase-angles)). Against it,
 `run_fault` is checked to 1e-12 on 17 structural networks — chains, rings,
 meshes, parallel cables, mixed construction, open ends, two sources, a source
-on the fault bus, 0/50/150/250 Hz, inactive elements.
+on the fault bus, 0/50/150/250 Hz, inactive elements. On 40 random networks
+with [cables in one trench](trench.md), and on further ones at the limits of
+distance, length and electrodes, it agrees to 1e-10; the reference solver reads
+the positions of the cables and evaluates their mutual impedance itself.
 
 On seeded random meshes the suite checks properties that any correct solution
 of the model must have, independent of a second implementation:
@@ -67,7 +70,7 @@ repository's description of the model. A misunderstanding in both would not
 show. The test suite therefore also hands networks to programs that others
 wrote for other purposes:
 
-- ngspice and OpenDSS solve the same circuit on 64 networks, from 0 to 350 Hz
+- ngspice and OpenDSS solve the same circuit on 104 networks, from 0 to 350 Hz
   and up to the limits of electrodes and lengths, with the same result to
   1e-9 and 1e-8;
 - the short-circuit calculation of pandapower returns the earthing impedance
@@ -109,8 +112,11 @@ is part of the package or its documentation. The model assumptions that such a
 comparison would test — and that bound what to expect from it — are:
 
 - phase conductor and shield of a branch are coupled through one 2x2
-  impedance matrix and solved together with the electrodes; coupling between
-  different branches is not modelled ([Phase currents](phase-currents.md#why-the-shields-belong-in-the-split));
+  impedance matrix and solved together with the electrodes
+  ([Phase currents](phase-currents.md#why-the-shields-belong-in-the-split));
+- different branches couple where the input names a common trench, as parallel
+  straight conductors at the surface of the earth
+  ([Cables in one trench](trench.md#what-is-covered-and-what-is-not));
 - only the faulted phase conductor is modelled, not the healthy phases; what
   they change in a ring is [quantified](program-comparison.md#healthy-phases);
 - electrodes are lumped impedances to remote earth, without resistive coupling
