@@ -86,6 +86,17 @@ mkdocs-jupyter = ">=0.25,<0.27"
 # the site moves to is a decision of its own.
 mkdocs-redirects = "1.2.2"
 
+# OpenDSS for the comparison of the solver with programs of other origin
+# (tests/test_program_comparison.py); the second program, ngspice, is a system
+# package (apt install ngspice, brew install ngspice). The tests are skipped
+# without them, so neither belongs in the dev group; the CI job "programs"
+# installs both.
+[tool.poetry.group.programs]
+optional = true
+
+[tool.poetry.group.programs.dependencies]
+opendssdirect-py = "^0.9.4"
+
 # One console script only: the package's own command line, named after the
 # package (audit pass 19), so it shadows nothing a user already has. The two
 # maintainer commands used to install executables named ``release`` and

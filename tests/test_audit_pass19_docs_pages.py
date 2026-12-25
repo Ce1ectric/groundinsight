@@ -482,7 +482,8 @@ def test_standards_page_cites_the_editions():
 def test_verification_page_states_what_is_not_validated():
     """D8: only what is backed is claimed, the rest is named."""
     flat = _flat(_page("explanation/verification.md"))
-    assert "not yet validated against field measurements or other programs" in flat
+    assert "not yet validated against field measurements" in flat
+    assert "no comparison with another program for earthing systems" in flat
     assert "<!-- reference-cases-table -->" in _page("explanation/verification.md")
 
 

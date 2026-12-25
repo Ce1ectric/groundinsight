@@ -19,6 +19,7 @@ procedures.
 | [Direct current (`f = 0`)](dc.md) | what a formula means at zero frequency, the stand-in for ideal bonds, what a DC study needs |
 | [Transient simulation](../transient.md) | the FFT and state-space solvers for time-domain studies |
 | [Verification and validation](verification.md) | what the results have been checked against, and what not |
+| [Comparison with ngspice and OpenDSS](program-comparison.md) | the same networks in programs of other origin, and what the full three-phase network does differently |
 | [Standards and scope](standards.md) | what the package implements of EN 50522 and the related standards |
 
 ## Where the sections of the former Concepts page went

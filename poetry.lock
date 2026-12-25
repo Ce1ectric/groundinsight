@@ -395,8 +395,7 @@ version = "2.1.1"
 description = "Foreign Function Interface for Python calling C code."
 optional = false
 python-versions = ">=3.10"
-groups = ["dev", "docs"]
-markers = "implementation_name == \"pypy\""
+groups = ["dev", "docs", "programs"]
 files = [
     {file = "cffi-2.1.1-cp310-cp310-macosx_10_15_x86_64.whl", hash = "sha256:baed1e86cc735622097354b9d1281406caf42ff42a886d29faa8e8d1630333be"},
     {file = "cffi-2.1.1-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:ca82be1a1d406ecfe1d25dc16cb33488e5a16bf4438c9fb590484ea29d92478b"},
@@ -499,6 +498,7 @@ files = [
     {file = "cffi-2.1.1-cp315-cp315t-win_arm64.whl", hash = "sha256:d18e5ac0f2f03f4f518d3e23db0f0cad7faa1da8620e9c09461d443bbf6e6692"},
     {file = "cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be"},
 ]
+markers = {dev = "implementation_name == \"pypy\"", docs = "implementation_name == \"pypy\""}
 
 [package.dependencies]
 pycparser = {version = "*", markers = "implementation_name != \"PyPy\""}
@@ -1063,6 +1063,49 @@ files = [
     {file = "docutils-0.23-py3-none-any.whl", hash = "sha256:25d013af9bf23bc1c7b2b093dff4208166c53a94786c9e447808335ef1185fea"},
     {file = "docutils-0.23.tar.gz", hash = "sha256:746f5060322511280a1e50eb76846ed6bf2342984b2ac04dc42caa1a8d78799e"},
 ]
+
+[[package]]
+name = "dss-python"
+version = "0.15.7"
+description = "Python interface (bindings and tools) for OpenDSS. Based on the AltDSS/DSS C-API project, the alternative OpenDSS implementation from DSS-Extensions.org. Multiplatform, API-compatible/drop-in replacement for the COM version of OpenDSS."
+optional = false
+python-versions = ">=3.7"
+groups = ["programs"]
+files = [
+    {file = "dss_python-0.15.7-py3-none-any.whl", hash = "sha256:86359b60e103f5ff038adabb3af424e97857cf98d5c43a042d08795d3ba2dd3d"},
+    {file = "dss_python-0.15.7.tar.gz", hash = "sha256:bcdb6d8e4eb4255c3afb473a25aaa6951dbec46366c4cf2940796f5c00e53848"},
+]
+
+[package.dependencies]
+dss-python-backend = "0.14.5"
+numpy = ">=1.21.0"
+typing-extensions = ">=4.5,<5"
+
+[package.extras]
+all = ["altdss", "matplotlib", "opendssdirect-py[extras]", "pandas", "scipy"]
+plot = ["matplotlib", "scipy"]
+test = ["pandas", "pytest", "ruff", "scipy", "xmldiff"]
+
+[[package]]
+name = "dss-python-backend"
+version = "0.14.5"
+description = "Low-level Python bindings and native libs for DSS-Python. Not intended for direct usage, see DSS-Python instead."
+optional = false
+python-versions = "*"
+groups = ["programs"]
+files = [
+    {file = "dss_python_backend-0.14.5-cp37-abi3-macosx_10_13_universal2.whl", hash = "sha256:511db113b30a4f979552c3c76ed520cf39acb4a7595f725465d7cda1fced8e78"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-macosx_12_0_arm64.whl", hash = "sha256:63cb7e495c9fd1834f7b5fe270333ef381b95281203dce5ece7ea2a11bb162a5"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0a490f6287f06c5f0d971ac5fa06527bbc1a19bc8ece5d12553d8aa72569dfba"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:6aea8323d4e6a0425d01056e69f25eccb4d3951e287fe06fc53f342ddd8d09ac"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:e6fd9682a127f306a3b367810dee2b02d00660f6739e580609d5b9f523d03ccb"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:ac31301222f58f148c145847fa08bfcea934b4ea1097e5788d164d4dcf0a09d1"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-win32.whl", hash = "sha256:873f5fe904034bb5b11e44b74841cc92ddae2101a16e68592a4725b93b546e27"},
+    {file = "dss_python_backend-0.14.5-cp37-abi3-win_amd64.whl", hash = "sha256:503ff6f15c6037863848a127244e090dbf246eeafcb71a31b35c2d35f13efae8"},
+]
+
+[package.dependencies]
+cffi = ">=1.11.2"
 
 [[package]]
 name = "executing"
@@ -2752,7 +2795,7 @@ version = "2.4.6"
 description = "Fundamental package for array computing in Python"
 optional = false
 python-versions = ">=3.11"
-groups = ["main", "dev"]
+groups = ["main", "dev", "programs"]
 files = [
     {file = "numpy-2.4.6-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:0280e0356c0829a18d9de1cb7eee50ec22ca639878d7240307ca0943d73cd2c4"},
     {file = "numpy-2.4.6-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:110f8b71aacb688ec69062bb7f6938a0f8acb01b7c1c4beb453c65b6d234584d"},
@@ -2842,6 +2885,24 @@ files = [
 
 [package.dependencies]
 sphinx = ">=6"
+
+[[package]]
+name = "opendssdirect-py"
+version = "0.9.4"
+description = "Python direct-mode interface to the alternative implementation of OpenDSS from DSS-Extensions.org"
+optional = false
+python-versions = ">=3.7"
+groups = ["programs"]
+files = [
+    {file = "opendssdirect_py-0.9.4-py3-none-any.whl", hash = "sha256:532c80c7eca048ea1580bf204e351f1e9295bf7ed62789f96629e11323de9ae5"},
+    {file = "opendssdirect_py-0.9.4.tar.gz", hash = "sha256:52ca478b5963d8f9bfd6a70de324c76fb97be43a23df847c5da012b38bdfcfb9"},
+]
+
+[package.dependencies]
+dss-python = "0.15.7"
+
+[package.extras]
+extras = ["altdss", "matplotlib", "networkx", "pandas", "scipy"]
 
 [[package]]
 name = "orderly-set"
@@ -3408,12 +3469,12 @@ version = "3.12"
 description = "C parser in Python"
 optional = false
 python-versions = ">=3.11"
-groups = ["dev", "docs"]
-markers = "implementation_name == \"pypy\""
+groups = ["dev", "docs", "programs"]
 files = [
     {file = "pycparser-3.12-py3-none-any.whl", hash = "sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"},
     {file = "pycparser-3.12.tar.gz", hash = "sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6"},
 ]
+markers = {dev = "implementation_name == \"pypy\"", docs = "implementation_name == \"pypy\"", programs = "implementation_name != \"PyPy\""}
 
 [[package]]
 name = "pydantic"
@@ -4777,7 +4838,7 @@ version = "4.16.0"
 description = "Backported and Experimental Type Hints for Python 3.9+"
 optional = false
 python-versions = ">=3.9"
-groups = ["main", "dev", "docs"]
+groups = ["main", "dev", "docs", "programs"]
 files = [
     {file = "typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"},
     {file = "typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5"},
@@ -4963,4 +5024,4 @@ pandapower = ["pandapower"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "da001f39af90be0e4e683d5ed3fcede5c8c124fb092b2df80e260b794332dcd6"
+content-hash = "e48b098a08643308535eb9ee2c486a16fe2f2004e7edd9636737eaf9b7f11c91"

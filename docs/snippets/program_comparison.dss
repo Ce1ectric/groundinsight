@@ -1,0 +1,16 @@
+! Earth fault at station B, 50 Hz, 1000 A from station A.
+! Node 1 of a bus is the phase conductor, node 2 the earthing of the station, node 0 remote earth.
+Clear
+Set DefaultBaseFrequency=50
+! The source every OpenDSS circuit starts with stays on a bus of its own.
+New Circuit.earthing bus1=unused phases=1 basekv=1 pu=1e-9
+New Reactor.A phases=1 bus1=A.2 bus2=A.0 R=0.5 X=0
+New Reactor.B phases=1 bus1=B.2 bus2=B.0 R=2.0 X=0
+! The cable: phase conductor and screen, given by the 2x2 matrix of the two loops with earth
+! return, without capacitance. At B both end on node 2: that is the earth fault.
+New Line.cable phases=2 bus1=A.1.2 bus2=B.2.2 length=1 units=km
+~ rmatrix=(1.276740 | 0.246740 1.458407) xmatrix=(3.789393 | 3.295099 3.295099) cmatrix=(0 | 0 0)
+! The infeed drives its current from the earthing of A into the phase conductor.
+New Isource.infeed phases=1 bus1=A.1 bus2=A.2 amps=1000 angle=0 frequency=50
+Set mode=snapshot
+Solve
