@@ -12,13 +12,15 @@ network and part company everywhere else:
   impedance of 10 Ohm where the solver has 2.5, with every ``Z_side`` infinite
   and ``identity_residual`` reporting ``0.0``.
 - **A4** -- the Thevenin loop closure ``Y_src`` between a voltage source's bus
-  and the fault bus exists only in the solver's matrix. It carries current out
-  of the fault location, so leaving it out cost the current balance up to 23 %
-  of the fault current.
+  and the fault bus exists only in the solver's matrix, and the current balance
+  was short by what flows through it. Since ``run_fault`` solves the loop
+  current itself, electrode and shields carry the whole fault current, and the
+  loop closure is no direction
+  (``tests/test_decomposition_voltage_sources.py``).
 - **A13** -- ``identity_residual`` was structurally zero: both sides of the
   comparison came from the same locally assembled matrix, so it followed from
   the KCL of that solve and could not disagree with anything. It is a real
-  cross-check once the reference is the solved system.
+  cross-check once the reference is the solver's matrix.
 - **A11** -- an incomplete stored result surfaced as a bare ``KeyError``.
 - **A14** -- ``to_polars()`` inferred ``Null`` dtypes for the current columns
   when no result was available, so the frame refused to stack with a solved one.
@@ -29,9 +31,9 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 import pytest
+from scipy.sparse import csc_matrix
 
 import groundinsight as gi
-from groundinsight.analysis.decomposition import SOURCE_LOOP_SIDE
 from groundinsight.models.core_models import (
     BranchType,
     BusType,
@@ -40,10 +42,9 @@ from groundinsight.models.core_models import (
 )
 from tests._warning_policy import acknowledge
 
-#: The decomposition cases include a DC short, a ring and a Thevenin loop
-#: closure on purpose; the tests check the decomposition, not those
-#: assumptions.
-pytestmark = acknowledge("DC_LIMIT", "PHASE_PROXY", "THEVENIN_COUPLING")
+#: The decomposition cases include a DC short and a ring on purpose; the
+#: tests check the decomposition, not those assumptions.
+pytestmark = acknowledge("DC_LIMIT", "PHASE_PROXY")
 
 
 CHAIN = [("SA", "S", "A"), ("AF", "A", "F"), ("FR1", "F", "R1")]
@@ -163,57 +164,42 @@ def test_the_50_hz_bin_of_the_same_network_is_unchanged():
 @pytest.mark.parametrize(
     "z_src", [complex(2.0, 8.0), complex(0.5, 2.0), complex(0.2, 0.5)]
 )
-def test_the_thevenin_loop_closure_is_a_direction_of_its_own(z_src):
+def test_the_thevenin_loop_closure_is_no_direction(z_src):
     """
-    ``Y_src`` carries current out of the fault bus. Counting it closes the
-    current balance, which was short by 2.5 % to 23 % of the fault current.
+    Electrode and shields carry the whole fault current, and the driving point
+    is that of the same network with a current source, whose matrix holds no
+    loop closure. The solved matrix with it is 0.1 % to 1.1 % away.
     """
     net = _network(frequencies=[50.0], thevenin=z_src)
     analysis = gi.analyze_cuts(net, fault="F", cuts=_cuts())
-    assert SOURCE_LOOP_SIDE in analysis.z_side
-    assert analysis.kcl_residual[50.0] < 1e-9
-    assert analysis.z_driving_point[50.0] == pytest.approx(
-        _solver_driving_point(net, "F", 50.0), rel=1e-9
-    )
-
-
-def test_dropping_the_loop_closure_would_break_the_identity():
-    """
-    A13 in one assertion: the residual is meaningful now. Recomputing the
-    parallel sum *without* the loop closure -- which is exactly what 0.6.0
-    reported -- misses the driving point by percent, where the old residual
-    stayed at 1e-16 and said nothing.
-    """
-    net = _network(frequencies=[50.0], thevenin=complex(0.2, 0.5))
-    analysis = gi.analyze_cuts(net, fault="F", cuts=_cuts())
-
-    without = 1.0 / analysis.z_local[50.0] + sum(
-        1.0 / analysis.z_side[name][50.0]
-        for name in analysis.z_side
-        if name != SOURCE_LOOP_SIDE
-    )
-    z_dp = analysis.z_driving_point[50.0]
-    drift = abs(1.0 / without - z_dp) / abs(z_dp)
-    assert drift > 0.02
-    assert analysis.identity_residual[50.0] < 1e-9
-
-
-def test_a_current_source_network_has_no_loop_side():
-    """The direction appears only where the solver actually adds one."""
-    net = _network(frequencies=[50.0])
-    analysis = gi.analyze_cuts(net, fault="F", cuts=_cuts())
-    assert SOURCE_LOOP_SIDE not in analysis.z_side
     assert set(analysis.z_side) == {"left", "right"}
+    assert analysis.kcl_residual[50.0] < 1e-12
+    assert analysis.identity_residual[50.0] < 1e-12
+    expected = _solver_driving_point(_network(frequencies=[50.0]), "F", 50.0)
+    assert analysis.z_driving_point[50.0] == pytest.approx(expected, rel=1e-12)
+    with_the_loop = _solver_driving_point(net, "F", 50.0)
+    assert abs(with_the_loop - expected) > 1e-3 * abs(expected)
 
 
-def test_the_loop_side_name_is_reserved():
+# --- A13: a residual that can disagree ----------------------------------------
+
+
+def test_a_path_the_sides_miss_shows_in_the_identity_residual():
+    """
+    The sides follow from the branch laws, the driving point from the solver's
+    matrix. An admittance that belongs to no branch, stamped into that matrix
+    between the fault bus and ``S``, is a way out that the sides do not know.
+    """
     net = _network(frequencies=[50.0])
-    with pytest.raises(ValueError, match="reserved"):
-        gi.analyze_cuts(
-            net,
-            fault="F",
-            cuts=[gi.Cut(name=SOURCE_LOOP_SIDE, branches=["AF"])],
-        )
+    system = net.electrical_network
+    fault, other = system.bus_indices["F"], system.bus_indices["S"]
+    y = 1.0 / complex(0.2, 0.5)
+    system.Y_sparse[50.0] = system.Y_sparse[50.0] + csc_matrix(
+        ([y, y, -y, -y], ([fault, other, fault, other], [fault, other, other, fault])),
+        shape=system.Y_sparse[50.0].shape,
+    )
+    analysis = gi.analyze_cuts(net, fault="F", cuts=_cuts())
+    assert analysis.identity_residual[50.0] > 0.02
 
 
 # --- A11 / A14: the output surface --------------------------------------------

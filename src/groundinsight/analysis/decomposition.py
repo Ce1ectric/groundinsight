@@ -29,16 +29,20 @@ $$
 $$
 
 and the residual of that identity is reported next to the values, so a study
-never has to take it on trust. The matrix the ampere is injected into is the
-**solver's own**, taken from ``network.electrical_network`` whenever a fault has
-been solved: assembling a second one from the same fields lets the two drift --
-a 0 Hz short read as an open circuit here and as a small finite value there, a
-Thevenin loop closure present in one and absent from the other -- and a
-decomposition of a different matrix than the one that was solved answers a
-question nobody asked. Because ``Z_side`` is source-free it does **not**
-change when the fault bus's own rho-f characteristic is varied -- which is the
-useful statement: the network's parallel contribution is a fixed property, the
-local electrode is the variable, and the total is their parallel combination.
+never has to take it on trust. The matrix the ampere is injected into comes from
+the **solver's own** assembly: a second set of rules for the same fields drifts,
+until a 0 Hz short is an open circuit here and a small finite value there. It
+holds electrodes and shields, nothing else. The loop closure ``1/Z_src`` that
+the solver stamps between the bus of a voltage source and the fault bus stands
+for the phase conductor and the source; it is no way out of the earthing system
+and is left out. The driving point is therefore ``Z_E`` of EN 50522, the value
+``run_fault`` reports, and the impedances depend neither on the sources nor on
+whether, or for which fault, the network was solved.
+
+Because ``Z_side`` is source-free it does **not** change when the fault bus's
+own rho-f characteristic is varied -- which is the useful statement: the
+network's parallel contribution is a fixed property, the local electrode is the
+variable, and the total is their parallel combination.
 
 An earlier formulation isolated each side into its own sub-network instead. That
 is equivalent wherever the sides are galvanically separate, and **wrong in a
@@ -96,9 +100,8 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 import numpy as np
 import polars as pl
 from pydantic import BaseModel, Field, field_validator
-from scipy.sparse import csc_matrix
-from scipy.sparse.linalg import splu
 
+from groundinsight.electrical_network import EarthingNetwork, ElectricalNetwork, restricted_columns
 from groundinsight.models.core_models import Network
 from groundinsight.trench import TrenchImpedances, trench_groups
 
@@ -114,18 +117,6 @@ __all__ = [
 
 #: Name given to the side made of fault-bus branches that no cut claimed.
 IMPLICIT_SIDE = "rest"
-
-#: Name given to the direction formed by the Thevenin loop closures at the
-#: fault bus. It is not a galvanic side of the grounding grid: it is the
-#: ``Y_src = 1/Z_src`` the solver puts between each voltage source's bus and
-#: the fault bus to close the fault loop. It still carries current away from
-#: the fault location, so leaving it out of the decomposition made the parallel
-#: identity and the current balance both wrong -- by up to 23 % of the fault
-#: current on the review's cases.
-SOURCE_LOOP_SIDE = "source_loop"
-
-#: Side names a user cut may not take.
-RESERVED_SIDES = (IMPLICIT_SIDE, SOURCE_LOOP_SIDE)
 
 #: Pinned schema of :meth:`CutAnalysis.to_polars`. Without a solved result the
 #: nine current columns carry nothing but nulls, and an inferred schema makes
@@ -228,21 +219,19 @@ class CutAnalysis(BaseModel):
     z_parallel : dict of float to complex
         ``z_local`` in parallel with every ``z_side``.
     z_driving_point : dict of float to complex
-        Driving-point impedance of the complete network at the fault bus, read
-        off the **solver's** assembled nodal system (its 0 Hz substitutes and
-        its Thevenin loop closures included). Equal to ``z_parallel`` up to
-        ``identity_residual``.
+        Driving-point impedance of the earthing network at the fault bus:
+        ``Z_E`` of EN 50522, the value ``run_fault`` reports as
+        ``ResultReductionFactor.z_earthing``. Infinite where no electrode is
+        connected to the fault bus through shields. Equal to ``z_parallel`` up
+        to ``identity_residual``.
     identity_residual : dict of float to float
         ``|z_parallel - z_driving_point| / |z_driving_point|`` per frequency.
-        What it can and cannot show: ``z_parallel`` is the decomposition and
-        ``z_driving_point`` is the system that was actually solved, so the
-        residual grows as soon as the decomposition misses a current path out
-        of the fault bus -- a Thevenin loop closure, say, which is worth 2.5 to
-        23 % of the fault current on the review's cases. It cannot show that
-        the *model* is right; that is what the reference cases are for. The
-        two sides do not come from one locally assembled matrix: the residual
-        would then be zero by construction -- it would follow from the KCL of
-        the unit-injection solve and could not disagree with anything.
+        What it can and cannot show: ``z_driving_point`` comes from the
+        solver's assembly and ``z_parallel`` from the branch laws of this
+        module, so the residual grows as soon as the decomposition misses a
+        current path out of the fault bus -- the current a neighbour in the
+        trench induces, say. It cannot show that the *model* is right; that is
+        what the reference cases are for.
     i_shield : dict of str to dict of float to complex
         Shield current leaving the fault bus in each direction. Empty when no
         solved result was available.
@@ -261,7 +250,12 @@ class CutAnalysis(BaseModel):
         or when the directions overlap.
     kcl_residual : dict of float to float
         ``|i_fault - i_local - sum(i_shield)| / |i_fault|``. Zero to machine
-        precision confirms the split accounts for the whole fault current.
+        precision confirms the split accounts for the whole fault current. It
+        is not zero where the reported fault current is not the one that
+        flows, which ``run_fault`` says with a warning: for a voltage source
+        in the deprecated ``phase_current_mode="paths"``
+        (``THEVENIN_COUPLING``) and for one without a phase conductor to the
+        fault (``SOURCE_WITHOUT_PHASE_PATH``).
 
     Examples
     --------
@@ -413,35 +407,7 @@ def _finite_impedance(value) -> Optional[complex]:
     return z
 
 
-def _system_injection(electrical, freq: float, injection: complex) -> complex:
-    """
-    The injection at the fault bus of the solved nodal system.
-
-    It differs from the physical one (``ResultBus.i_inj``) where the coupled
-    solve carries the loop current of a Thevenin source through its loop
-    closure: the system injects ``I_loop + Y_src (u_S - u_F)`` there
-    (:attr:`ElectricalNetwork.thevenin_currents`). The current balance of
-    the directions is the one of that system.
-
-    Parameters
-    ----------
-    electrical : ElectricalNetwork or None
-        The solved system.
-    freq : float
-        Frequency in Hz.
-    injection : complex
-        The physical injection at the fault bus.
-
-    Returns
-    -------
-    complex
-        The injection of the system.
-    """
-    loops = electrical.thevenin_currents.get(freq, {}) if electrical is not None else {}
-    return injection - sum((injected - current for current, injected in loops.values()), 0j)
-
-
-def _resolve(electrical, value, freq: float) -> Optional[complex]:
+def _resolve(earthing: ElectricalNetwork, value, freq: float) -> Optional[complex]:
     """
     The impedance the *solver* sees, reduced to the ones carrying an admittance.
 
@@ -450,9 +416,7 @@ def _resolve(electrical, value, freq: float) -> Optional[complex]:
     there, and reading the raw zero instead turns that short into an open
     circuit -- a 10 Ohm driving-point impedance where the solver has 2.5.
     """
-    if electrical is not None:
-        value = electrical.resolved_impedance(value, freq)
-    return _finite_impedance(value)
+    return _finite_impedance(earthing.resolved_impedance(value, freq))
 
 
 def _active_branches(network: Network):
@@ -471,35 +435,35 @@ def _active_branches(network: Network):
         yield branch
 
 
-def _assembled_system(network: Network):
+def _earthing_network(network: Network) -> ElectricalNetwork:
     """
-    The solver's own nodal system, if it is available and still current.
+    The assembled nodal matrices of the network, in its present state.
 
-    Returns ``None`` when no fault has been solved, or when the assembled
-    matrices no longer describe the network (see
-    :meth:`~groundinsight.electrical_network.ElectricalNetwork.state_fingerprint`).
-    Reusing them rather than assembling a second system is not only cheaper --
-    it removes the possibility of the two disagreeing, which is what produced
-    two of this module's findings: a 0 Hz short read as an open circuit, and a
-    Thevenin loop closure that existed in one system and not the other.
+    The system of the last solve where it still describes the network
+    (:meth:`~groundinsight.electrical_network.ElectricalNetwork.matches_network_state`),
+    else one assembled by the same rules. Both give the same earthing matrix
+    (:func:`_unit_injection`), so the impedances depend neither on whether a
+    fault was solved nor on which one.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+
+    Returns
+    -------
+    ElectricalNetwork
+        The solver's system, or an
+        :class:`~groundinsight.electrical_network.EarthingNetwork`.
     """
-    electrical = getattr(network, "electrical_network", None)
-    if electrical is None or not getattr(electrical, "Y_sparse", None):
-        return None
-    if not electrical.matches_network_state():
-        logger.info(
-            "The assembled nodal system of network '%s' was built from other "
-            "model values than the ones it carries now, so the decomposition "
-            "assembles its own system instead. Call run_fault again to have "
-            "both read the same network.",
-            network.name,
-        )
-        return None
-    return electrical
+    solved = getattr(network, "electrical_network", None)
+    if solved is not None and solved.matches_network_state():
+        return solved
+    return EarthingNetwork(network)
 
 
 def _neighbours_in_trenches(
-    network: Network, freq: float, electrical=None
+    network: Network, freq: float, earthing: ElectricalNetwork
 ) -> Dict[str, List[Tuple[str, complex]]]:
     """
     What the trenches add to the shield currents, per branch.
@@ -508,7 +472,7 @@ def _neighbours_in_trenches(
     of them drives a current in all. The solver writes it as the admittance of
     every shield on its own plus a change per pair
     (:meth:`~groundinsight.trench.TrenchImpedances.shield_changes`), and so
-    does this module, whether it reads the solver's matrix or assembles one.
+    does this module.
 
     Parameters
     ----------
@@ -516,8 +480,8 @@ def _neighbours_in_trenches(
         The network.
     freq : float
         Frequency in Hz.
-    electrical : ElectricalNetwork, optional
-        The assembled system from :func:`_assembled_system`.
+    earthing : ElectricalNetwork
+        The system of :func:`_earthing_network`.
 
     Returns
     -------
@@ -529,7 +493,7 @@ def _neighbours_in_trenches(
     names = list(network.branches)
     in_grid = {branch.name for branch in _active_branches(network)}
     shields = [
-        _resolve(electrical, network.branches[name].self_impedance.get(freq), freq) if name in in_grid else None
+        _resolve(earthing, network.branches[name].self_impedance.get(freq), freq) if name in in_grid else None
         for name in names
     ]
     pairs = TrenchImpedances(trench_groups(network), [freq]).shield_changes(
@@ -542,57 +506,6 @@ def _neighbours_in_trenches(
     return neighbours
 
 
-def _own_system(network: Network, freq: float) -> Tuple[csc_matrix, List[str]]:
-    """
-    The nodal matrix from the stored impedances, for a network that was not solved.
-
-    The same matrix as the solver's away from 0 Hz and without voltage
-    sources.
-
-    Parameters
-    ----------
-    network : Network
-        The network to assemble.
-    freq : float
-        Frequency in Hz.
-
-    Returns
-    -------
-    tuple of (scipy.sparse.csc_matrix, list of str)
-        The matrix and the active buses in the order of its rows.
-    """
-    ordered = sorted(name for name, bus in network.buses.items() if bus.active)
-    index = {name: i for i, name in enumerate(ordered)}
-    rows: List[int] = []
-    cols: List[int] = []
-    values: List[complex] = []
-
-    def stamp(current_in: str, voltage_along: str, y: complex) -> None:
-        """Add the current ``y`` times the voltage along one branch to another branch."""
-        i, j = (index[bus] for bus in _ends(network, current_in))
-        k, m = (index[bus] for bus in _ends(network, voltage_along))
-        rows.extend((i, j, i, j))
-        cols.extend((k, m, m, k))
-        values.extend((y, y, -y, -y))
-
-    for name in ordered:
-        z = _finite_impedance(network.buses[name].impedance.get(freq))
-        if z is not None:
-            rows.append(index[name])
-            cols.append(index[name])
-            values.append(1.0 / z)
-    for branch in _active_branches(network):
-        z = _finite_impedance(branch.self_impedance.get(freq))
-        if z is not None:
-            stamp(branch.name, branch.name, 1.0 / z)
-    for name, neighbours in _neighbours_in_trenches(network, freq).items():
-        for other, y in neighbours:
-            stamp(name, other, y)
-    # Duplicate entries are summed by the COO -> CSC conversion.
-    matrix = csc_matrix((np.asarray(values, dtype=complex), (rows, cols)), shape=(len(ordered), len(ordered)))
-    return matrix, ordered
-
-
 def _ends(network: Network, branch_name: str) -> Tuple[str, str]:
     """The buses a branch joins, ``from_bus`` first."""
     branch = network.branches[branch_name]
@@ -600,61 +513,48 @@ def _ends(network: Network, branch_name: str) -> Tuple[str, str]:
 
 
 def _unit_injection(
-    network: Network,
-    fault_bus: str,
-    freq: float,
-    electrical=None,
+    earthing: ElectricalNetwork, fault_bus: str, freq: float
 ) -> Optional[Dict[str, complex]]:
     """
-    Solve the source-free network with one ampere injected at the fault bus.
+    Solve the earthing network with one ampere injected at the fault bus.
 
     The resulting nodal voltages are impedances: ``u[fault_bus]`` *is* the
     driving-point impedance, and the current leaving through any branch divided
-    into ``u[fault_bus]`` is the impedance of that direction. No source current
-    and no mutual injection takes part, so the outcome is a property of the
-    network alone -- but the *matrix* is the solver's, including its 0 Hz
-    substitutes and its Thevenin loop closures, because a decomposition of a
-    different matrix than the one that was solved is a decomposition of a
-    different network.
+    into ``u[fault_bus]`` is the impedance of that direction. The matrix holds
+    electrodes and shields only. The loop closure ``1/Z_src`` of a voltage
+    source, which a solved system carries between the source bus and its fault
+    bus, is taken out: it stands for the phase conductor and the source, not
+    for a way out of the earthing system.
+
+    Whether the fault side reaches remote earth is decided by structure, as
+    for ``Z_E`` in ``run_fault``: the matrix of a floating group of buses is
+    singular only up to rounding, and a solve returns 1e15 Ohm for it.
 
     Parameters
     ----------
-    network : Network
-        The network to assemble.
+    earthing : ElectricalNetwork
+        The system of :func:`_earthing_network`.
     fault_bus : str
         Bus the ampere is injected at.
     freq : float
         Frequency to evaluate the impedances at.
-    electrical : ElectricalNetwork, optional
-        The assembled system from :func:`_assembled_system`. When ``None`` (no
-        solved fault) the matrix is assembled here (:func:`_own_system`).
 
     Returns
     -------
     dict of str to complex or None
-        Nodal voltages by bus name, or ``None`` when the system has no finite
-        path to reference earth at this frequency.
+        Nodal voltages by bus name, or ``None`` when no electrode is
+        connected to the fault bus through shields at this frequency.
     """
-    if electrical is not None and freq in electrical.Y_sparse:
-        ordered = sorted(electrical.bus_indices, key=electrical.bus_indices.get)
-        Y = electrical.Y_sparse[freq]
-    else:
-        Y, ordered = _own_system(network, freq)
-
-    if fault_bus not in ordered:
+    matrix = earthing.remove_loop_closures(earthing.Y_sparse[freq], freq)
+    groups = earthing.bus_groups(freq, matrix, loops=False)
+    earthed = earthing.earthed_buses(freq)
+    row = earthing.bus_indices[fault_bus]
+    if not np.any((groups == groups[row]) & earthed):
         return None
-    i_vector = np.zeros(len(ordered), dtype=complex)
-    i_vector[ordered.index(fault_bus)] = 1.0
-    # A sparse LU of the matrix: a dense solve on a copy of a dense ``Y`` is
-    # cubic in the number of buses -- 2.8 s on a 2000-bus ring at seven
-    # frequencies -- for a system with a handful of entries per row.
-    try:
-        u = splu(csc_matrix(Y)).solve(i_vector)
-    except (np.linalg.LinAlgError, RuntimeError):
+    columns = restricted_columns(matrix, earthing.solvable_rows(matrix, groups, row, earthed), [row])
+    if columns is None:
         return None
-    if not np.all(np.isfinite(u)):
-        return None
-    return dict(zip(ordered, u.tolist(), strict=True))
+    return dict(zip(earthing.bus_indices, columns[:, 0].tolist(), strict=True))
 
 
 def _branch_current_out(
@@ -663,7 +563,7 @@ def _branch_current_out(
     fault_bus: str,
     u: Dict[str, complex],
     freq: float,
-    electrical=None,
+    earthing: ElectricalNetwork,
     neighbours: Sequence[Tuple[str, complex]] = (),
 ) -> complex:
     """
@@ -675,7 +575,7 @@ def _branch_current_out(
     its trench add.
     """
     branch = network.branches[branch_name]
-    z = _resolve(electrical, branch.self_impedance.get(freq), freq)
+    z = _resolve(earthing, branch.self_impedance.get(freq), freq)
     if z is None:
         return 0.0 + 0.0j
     other = branch.to_bus if branch.from_bus == fault_bus else branch.from_bus
@@ -683,42 +583,6 @@ def _branch_current_out(
     drops = ((_ends(network, name), y) for name, y in neighbours)
     induced = sum(((u[start] - u[end]) * y for (start, end), y in drops), 0j)
     return own + (induced if branch.from_bus == fault_bus else -induced)
-
-
-def _source_loop_closures(
-    network: Network, fault_bus: str, freq: float, electrical=None
-) -> Dict[str, complex]:
-    """
-    The Thevenin loop-closure admittances the solver puts at the fault bus.
-
-    ``_construct_Y_matrices`` adds ``Y_src = 1/Z_src`` between each
-    voltage-source bus and the active fault bus: the non-grounding part of the
-    fault loop. It is a genuine current path out of the fault location, so the
-    decomposition has to see it -- otherwise the current balance is short by
-    whatever flows through it, up to 23 % of the fault current on the review's
-    cases, while the parallel identity closes anyway and says nothing.
-
-    Returns
-    -------
-    dict of str to complex
-        ``{source name: (source bus, Y_src)}`` flattened to
-        ``{source name: Y_src}``, with the bus recoverable from the source.
-        Empty when no voltage source closes a loop at this bus.
-    """
-    closures: Dict[str, complex] = {}
-    for name, source in network.sources.items():
-        if source.source_type != "voltage":
-            continue
-        if source.bus == fault_bus or source.bus not in network.buses:
-            continue
-        if not network.buses[source.bus].active:
-            continue
-        stored = (source.source_impedance or {}).get(freq)
-        z = _resolve(electrical, stored, freq)
-        if z is None:
-            continue
-        closures[name] = 1.0 / z
-    return closures
 
 
 def _direction_buses(
@@ -768,12 +632,10 @@ def _validate_cuts(
     claimed: Dict[str, str] = {}
     resolved: Dict[str, List[str]] = {}
     for cut in cuts:
-        if cut.name in RESERVED_SIDES:
+        if cut.name == IMPLICIT_SIDE:
             raise ValueError(
-                f"'{cut.name}' is reserved: '{IMPLICIT_SIDE}' names the "
-                f"branches that no cut claims, '{SOURCE_LOOP_SIDE}' the "
-                f"Thevenin loop closures at the fault bus. Pick a different "
-                f"name for your cut."
+                f"'{cut.name}' is reserved: it names the branches that no cut "
+                f"claims. Pick a different name for your cut."
             )
         if cut.name in resolved:
             raise ValueError(f"Two cuts are both named '{cut.name}'.")
@@ -844,7 +706,8 @@ def analyze_cuts(
         If ``True`` (default) the current split is read from
         ``network.results[fault]``. When no such result exists the impedances
         are still returned and the current fields stay empty -- the impedance
-        half of the analysis needs no solve.
+        half of the analysis needs no solve and is the same with and without
+        one.
 
     Returns
     -------
@@ -856,6 +719,8 @@ def analyze_cuts(
     ValueError
         If the fault is unknown, if a cut names a branch that is not an active
         grounding branch at the fault bus, or if two cuts claim the same branch.
+        Also, as in ``run_fault``, if an active element has no impedance at a
+        frequency of the network or one that cannot become an admittance.
 
     Examples
     --------
@@ -879,50 +744,18 @@ def analyze_cuts(
     resolved, incident = _validate_cuts(network, cuts, fault_bus)
     frequencies = [float(f) for f in network.frequencies]
 
-    # The solver's own matrices, when there are any and they still describe
-    # this network. Everything below reads impedances through them, so the
-    # decomposition is of the system that was solved rather than of a second
-    # one assembled from the same fields under slightly different rules.
-    electrical = _assembled_system(network)
+    earthing = _earthing_network(network)
 
     directions = {
         name: _direction_buses(network, set(branches), incident, fault_bus)
         for name, branches in resolved.items()
     }
-    # Disjointness is a statement about the *galvanic* sides, so it is decided
-    # before the loop closure is added below -- that one shares its buses with
-    # whichever side reaches the source and would report every Thevenin network
-    # as overlapping.
-    cut_names = list(resolved)
+    names = list(resolved)
     disjoint = all(
         not (set(directions[a]) & set(directions[b]))
-        for i, a in enumerate(cut_names)
-        for b in cut_names[i + 1 :]
+        for i, a in enumerate(names)
+        for b in names[i + 1 :]
     )
-
-    # The Thevenin loop closures, if any, are a direction of their own: they
-    # carry current out of the fault bus without being a branch of the
-    # grounding grid. The buses they reach are the source buses.
-    loop_sources = {
-        freq: _source_loop_closures(network, fault_bus, freq, electrical)
-        for freq in frequencies
-    }
-    loop_source_names = sorted(
-        {name for freq in frequencies for name in loop_sources[freq]}
-    )
-    if loop_source_names:
-        resolved[SOURCE_LOOP_SIDE] = loop_source_names
-        directions[SOURCE_LOOP_SIDE] = sorted(
-            {network.sources[n].bus for n in loop_source_names}
-        )
-        logger.info(
-            "Fault bus '%s' carries a Thevenin loop closure from source(s) %s. "
-            "It is reported as the direction '%s': not a side of the grounding "
-            "grid, but a current path out of the fault location that the "
-            "parallel identity and the current balance both have to include.",
-            fault_bus, ", ".join(loop_source_names), SOURCE_LOOP_SIDE,
-        )
-    names = list(resolved)
 
     z_local: Dict[float, complex] = {}
     z_side: Dict[str, Dict[float, complex]] = {name: {} for name in resolved}
@@ -933,11 +766,11 @@ def analyze_cuts(
     infinite = complex(np.inf, 0.0)
     for freq in frequencies:
         local = _resolve(
-            electrical, network.buses[fault_bus].impedance.get(freq), freq
+            earthing, network.buses[fault_bus].impedance.get(freq), freq
         )
         z_local[freq] = local if local is not None else infinite
 
-        u = _unit_injection(network, fault_bus, freq, electrical)
+        u = _unit_injection(earthing, fault_bus, freq)
         if u is None:
             z_driving_point[freq] = infinite
             for name in resolved:
@@ -948,28 +781,17 @@ def analyze_cuts(
 
         u_fault = u[fault_bus]
         z_driving_point[freq] = u_fault
-        neighbours = _neighbours_in_trenches(network, freq, electrical)
+        neighbours = _neighbours_in_trenches(network, freq, earthing)
 
         admittance = 0.0 + 0.0j if local is None else 1.0 / local
         for name, branches in resolved.items():
-            if name == SOURCE_LOOP_SIDE:
-                i_cut = sum(
-                    (
-                        (u_fault - u[network.sources[s].bus]) * y
-                        for s, y in loop_sources[freq].items()
-                    ),
-                    0.0 + 0.0j,
-                )
-            else:
-                i_cut = sum(
-                    (
-                        _branch_current_out(
-                            network, b, fault_bus, u, freq, electrical, neighbours.get(b, ())
-                        )
-                        for b in branches
-                    ),
-                    0.0 + 0.0j,
-                )
+            i_cut = sum(
+                (
+                    _branch_current_out(network, b, fault_bus, u, freq, earthing, neighbours.get(b, ()))
+                    for b in branches
+                ),
+                0.0 + 0.0j,
+            )
             if i_cut == 0 or u_fault == 0:
                 z_side[name][freq] = infinite
             else:
@@ -1017,8 +839,7 @@ def analyze_cuts(
         )
         require_complete_results(
             fault,
-            sorted({b for name in resolved if name != SOURCE_LOOP_SIDE
-                    for b in resolved[name]}),
+            sorted({b for branches in resolved.values() for b in branches}),
             list(branch_results),
             "branch",
         )
@@ -1043,33 +864,21 @@ def analyze_cuts(
 
             for name, branches in resolved.items():
                 total_out = 0.0 + 0.0j
-                if name == SOURCE_LOOP_SIDE:
-                    # The loop closure carries no shield current of its own; it
-                    # is an admittance between two nodes, so its current is read
-                    # off the solved potentials.
-                    u_f = complex(bus_results[fault_bus].uepr_freq[freq])
-                    for source_name, y in loop_sources[freq].items():
-                        source_bus = network.sources[source_name].bus
-                        if source_bus not in bus_results:
-                            continue
-                        u_s = complex(bus_results[source_bus].uepr_freq[freq])
-                        total_out += (u_f - u_s) * y
-                else:
-                    for branch_name in branches:
-                        branch = network.branches[branch_name]
-                        stored = complex(branch_results[branch_name].i_s_freq[freq])
-                        # ``i_s`` is oriented to_bus -> from_bus, so it already is
-                        # the current leaving the fault bus when the fault bus is
-                        # the to_bus, and the negative of it otherwise.
-                        sign = 1.0 if branch.to_bus == fault_bus else -1.0
-                        total_out += sign * stored
+                for branch_name in branches:
+                    branch = network.branches[branch_name]
+                    stored = complex(branch_results[branch_name].i_s_freq[freq])
+                    # ``i_s`` is oriented to_bus -> from_bus, so it already is
+                    # the current leaving the fault bus when the fault bus is
+                    # the to_bus, and the negative of it otherwise.
+                    sign = 1.0 if branch.to_bus == fault_bus else -1.0
+                    total_out += sign * stored
                 i_shield[name][freq] = total_out
                 leaving += total_out
                 current_share[name][freq] = (
                     abs(total_out) / abs(injection) if injection != 0 else None
                 )
 
-                if disjoint and name != SOURCE_LOOP_SIDE:
+                if disjoint:
                     far = directions[name]
                     earth = sum(
                         (complex(bus_results[b].ia_freq[freq]) for b in far),
@@ -1089,10 +898,9 @@ def analyze_cuts(
                     i_total[name][freq] = None
                     r_side[name][freq] = None
 
-            in_system = _system_injection(electrical, freq, injection)
             reference = abs(injection)
             kcl_residual[freq] = (
-                abs(in_system - local_current - leaving) / reference
+                abs(injection - local_current - leaving) / reference
                 if reference > 0
                 else 0.0
             )

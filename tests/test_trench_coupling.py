@@ -344,18 +344,12 @@ def test_the_nodal_matrix_stays_symmetric():
 # ---------------------------------------------------------------------------
 
 
-def _current_streets(count: int):
-    """The first random networks without a voltage source, whose cuts and loops need no convention."""
-    found = (street(seed, (50.0, 250.0)) for seed in range(200))
-    nets = [net for net in (next(found) for _ in range(4 * count))
-            if all(source.source_type == "current" for source in net.sources.values())]
-    return nets[:count]
-
-
 def test_cuts_split_the_earthing_impedance_with_the_trench():
-    """The sides seen from the fault against the currents of the reference solver, solved and not solved before."""
-    compared = 0
-    for net in _current_streets(12):
+    """The sides seen from the fault against the currents of the reference solver, solved and not solved before,
+    fed by current and by voltage sources."""
+    compared = {"current": 0, "voltage": 0}
+    for seed in range(24):
+        net = street(seed, (50.0, 250.0))
         fault = net.faults["F1"].bus
         around = [b.name for b in net.branches.values()
                   if fault in (b.from_bus, b.to_bus) and b.type.grounding_conductor]
@@ -376,9 +370,9 @@ def test_cuts_split_the_earthing_impedance_with_the_trench():
                 for found in (before, after):
                     assert complex(found.z_side[name][f]) == pytest.approx(expected, rel=TOLERANCE)
                     assert found.identity_residual[f] <= 1e-12
-                compared += 1
+                compared[net.sources["Q"].source_type] += 1
             assert after.kcl_residual[f] <= 1e-12
-    assert compared >= 20
+    assert min(compared.values()) >= 20
 
 
 def test_the_response_of_a_station_with_the_trench():

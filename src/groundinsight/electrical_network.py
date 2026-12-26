@@ -5221,3 +5221,43 @@ class ElectricalNetwork:
     def __str__(self):
         # returns the name of the network
         return f"ElectricalNetwork: {self.network.name}"
+
+
+class EarthingNetwork(ElectricalNetwork):
+    """
+    The earthing network alone: electrodes and shields, no source and no fault.
+
+    Internal API: used by :mod:`groundinsight.analysis.decomposition`; not
+    exported from ``groundinsight`` and free to change in any release.
+
+    A property of the earthing system -- its driving-point impedance at a bus
+    and the way a current divides there -- needs no solved fault. This class
+    assembles the nodal matrices by the rules of the solver (frequency
+    coverage, passive impedances, the 0 Hz stand-in, trenches) and stops
+    there: no loop closure of a voltage source is stamped, because the
+    network is assembled as if it had no sources, and no current vector is
+    built. The matrices are those :meth:`ElectricalNetwork.remove_loop_closures`
+    gives for a solved system, whatever fault that was solved for.
+
+    Parameters
+    ----------
+    network : Network
+        The network. It is read, not modified, and needs neither a source nor
+        a fault.
+
+    Raises
+    ------
+    ValueError
+        If an active element has no impedance at a frequency of the network,
+        or one that cannot become an admittance, as in ``run_fault``.
+    """
+
+    def __init__(self, network: Network):
+        super().__init__(network)
+
+    def _initialize(self):
+        """Assemble the nodal matrices of electrodes and shields, nothing else."""
+        self.sources = {}
+        self._assign_bus_indices()
+        self._validate_frequency_coverage()
+        self._construct_Y_matrices()

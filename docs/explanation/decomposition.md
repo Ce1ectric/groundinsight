@@ -127,6 +127,10 @@ infinite. Current division has no such blind spot.
 **Currents — how the fault current actually divides.** From a solved fault:
 `i_shield` per direction, and `current_share = |i_shield| / |i_inj|`. KCL at the
 fault bus closes, `i_inj = i_local + Σ i_shield`, and the residual is reported.
+It is not zero where the fault current of the result is not the one that flows:
+for a voltage source in the deprecated `phase_current_mode="paths"`, which
+reports its Norton current (`THEVENIN_COUPLING`), and for one that no phase
+conductor connects to the fault (`SOURCE_WITHOUT_PHASE_PATH`).
 Where the directions are disjoint — no ring — the far-side sums also give
 `i_earth`, `i_total` and the side reduction factor `r = |i_earth| / |i_total|`.
 Where they overlap, those three are `None` and `current_share` carries the
@@ -144,10 +148,14 @@ the fault location and the impedances would not sum. Incident branches that no
 cut claims form the implicit side `"rest"`, so the decomposition always covers
 the whole network.
 
-In a network without voltage sources the driving-point impedance that the cuts
-decompose is the earthing impedance $Z_E$ of the fault bus, the number
+The driving-point impedance that the cuts decompose is the earthing impedance
+$Z_E$ of the fault bus, the number
 [Reduction factors and earthing impedance](reduction-factors.md#grounding-impedance)
-defines.
+defines. It is a property of the electrodes and shields: neither the sources nor
+an earlier `run_fault` change it, and the analysis gives the same impedances
+before and after a solve. A voltage source closes its loop through the phase
+conductor, which is no way out of the earthing system and no direction of its
+own.
 
 ## See also
 

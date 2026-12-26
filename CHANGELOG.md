@@ -42,6 +42,16 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+### Breaking
+
+- **`gi.analyze_cuts` has no direction `source_loop` any more.** In a network
+  with voltage sources it appeared next to the cuts, in the dictionaries of
+  `CutAnalysis` and as a row of `to_polars()`. The impedances of such a network
+  change with it, see *Fixed*. *Migration:* drop code that expects or filters
+  the direction. `Z_driving_point_Ohm` is the earthing impedance `Z_E` of the
+  fault bus, with voltage sources as with current sources. The name is free for
+  a cut of your own.
+
 ### Changed
 
 - **polars 2 is allowed.** The range was `^1.5` and is now `>=1.5,<3.0`, so a
@@ -51,6 +61,24 @@ version section when a release is cut.
   tables as polars frames: a script that relies on something polars 2 changed
   ([upgrade guide](https://docs.pola.rs/releases/upgrade/2/)) keeps the old
   behaviour with `pip install "polars<2"`.
+
+### Fixed
+
+- **`gi.analyze_cuts` with voltage sources.** `run_fault` closes the loop of a
+  voltage source with `1/Z_src` between its bus and the fault bus. That
+  admittance stands for the source and the phase conductor; the analysis took it
+  for a way out of the earthing system. The driving point and every direction
+  with a voltage source behind it got a wrong impedance; the currents were
+  right. Behind a 20 kV infeed of 2 Ω, on a chain of 2 km cables, the driving
+  point at the fault was 0.92 Ω instead of 1.47 Ω. Without an earlier
+  `run_fault`, or after one for another fault, the directions did not even add up
+  to it (`identity_residual` up to 0.45). The impedances are now those of
+  electrodes and shields alone: the driving point equals `Z_E`, and nothing
+  depends on the sources or on an earlier solve. The direction dates from
+  2026.11.0, when the fault current of a voltage source was its Norton current;
+  since 2026.12.0 `run_fault` reports the current of the loop, and electrode and
+  shields carry all of it. Networks with current sources give the numbers they
+  gave.
 
 ### Internal
 
