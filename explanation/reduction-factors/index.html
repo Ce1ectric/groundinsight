@@ -3440,7 +3440,8 @@ wire carries the whole reduction current, and a state a short cable network
 does not reach.</p>
 <p>Three properties follow:</p>
 <ul>
-<li><span class="arithmatex">\(r\)</span> <strong>does not depend on the electrode of the fault bus</strong>: the short circuit
+<li><span class="arithmatex">\(r\)</span> <strong>does not depend on the electrode of the fault bus</strong> as long as the
+  phase currents do not (<a href="#exact-short-circuit">below</a>): the short circuit
   takes it out. The electrode enters <span class="arithmatex">\(U_E\)</span> through <span class="arithmatex">\(Z_E\)</span> only. On the
   six-station feeder of the
   <a href="../decomposition/#splitting-the-network-at-the-fault">decomposition example</a>,
@@ -3468,7 +3469,8 @@ its value without the local source, while <code>i_earth</code> does not change. 
 reduction factor of a line
 in the sense of the standard counts the remote infeed only; divide <code>i_earth</code> by
 it where a local source is present.</p>
-<p><strong>Where the short circuit is exact.</strong> Norton's theorem holds for the network
+<p><strong id="exact-short-circuit">Where the short circuit is exact.</strong> Norton's theorem
+holds for the network
 seen from the fault bus with the phase currents as they are. In a mesh whose
 routes are different cables, the coupled solve lets the shield currents act
 back on the split of the phase current, so earthing the fault bus ideally
@@ -3477,7 +3479,11 @@ electrode and <span class="arithmatex">\(U_E / Z_E\)</span> differ slightly — 
 ring with an Al 1×95 and a Cu 1×95 cable section (<code>tests/test_coupled_solve.py</code>).
 <code>r</code> keeps the definition <span class="arithmatex">\(U_E/(Z_E I_F)\)</span>, the one that reproduces <span class="arithmatex">\(U_E\)</span> with the
 <span class="arithmatex">\(Z_E\)</span> a measurement sees. In radial networks and wherever every mesh has one
-cable type the two are the same.</p>
+cable type the two are the same. The current of a voltage source closes through
+the earthing network and changes with the electrode itself. One such source on
+a radial network scales all phase currents and <span class="arithmatex">\(I_F\)</span> alike, and <span class="arithmatex">\(r\)</span> stays; with
+several, their shares shift, and <span class="arithmatex">\(r\)</span> with them
+(<a href="../decomposition/#where-the-phase-currents-follow-the-electrode">Where the phase currents follow the electrode</a>).</p>
 <h2 id="checked-a-second-way">Checked a second way<a class="headerlink" href="#checked-a-second-way" title="Permanent link">&para;</a></h2>
 <p>The identity <span class="arithmatex">\(U_E = r \cdot I_F \cdot Z_E\)</span> holds by construction and checks
 nothing. What is checked is the short circuit: the fault station earthed with

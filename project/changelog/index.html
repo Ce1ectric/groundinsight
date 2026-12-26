@@ -4975,6 +4975,11 @@ version section when a release is cut.</p>
 <h2 id="unreleased"><a href="https://github.com/Ce1ectric/groundinsight/compare/v2026.12.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong><code>BusResponse.fault_current(z_bus, frequency)</code></strong> gives the fault current for
+  any electrode at the studied bus, from the new fields <code>i_fault_open</code> (without
+  the electrode) and <code>i_fault_column</code> (per ampere injected at the bus). Only the
+  current of a voltage source depends on the electrode; with current sources it
+  is <code>i_fault</code>.</li>
 <li><strong>Cables in one trench couple inductively.</strong> The current of a cable induces a
   voltage in the screens of the cables beside it, almost as strongly as in its
   own; until now every branch was computed as if it lay on its own. A branch
@@ -5015,6 +5020,34 @@ version section when a release is cut.</p>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong><code>bus_response</code> where the phase currents follow the electrode.</strong> The closed
+  form kept the phase currents, and the loop currents of voltage sources, as
+  they were for the electrode that was installed when the response was built.
+  Every <em>other</em> electrode came out wrong with a voltage source, and with current
+  sources in a mesh of different cables. A feeder of 2 km cable sections behind a
+  20 kV infeed, built with 5 Ω at the fault, gave 330 V instead of 207 V for
+  0.2 Ω and 1931 V instead of 2197 V for 50 Ω; a ring with current sources was
+  off by up to 0.4 % with 16, 25 and 35 mm² screens and by up to 44 % with an
+  overhead section. The electrode is now a shunt in the coupled system
+  <code>run_fault</code> solves, and the response equals a new solve with that electrode.
+  In these networks <code>z_network</code>, <code>u_open</code> and <code>z_column</code> change, and with them
+  <code>Z_network_Ohm</code>, <code>Z_driving_point_Ohm</code> and the EPR columns: they include the
+  way through phase conductors and sources. The earthing network alone is
+  <code>z_bus_open</code>, and <code>Z_G_Ohm</code> keeps its meaning. <code>r</code> at the fault bus is evaluated
+  for the electrode in hand; it is constant only where the electrode does not
+  shift the division of the phase currents. Radial networks with current sources
+  and meshes of one cable type give the numbers they gave.</li>
+<li><strong><code>bus_response</code> for an infeed whose electrode is its only earth return</strong>, for
+  example behind a line without earth wire. <code>r</code> was missing and <code>Z_G_Ohm</code> not a
+  number, although that electrode does not enter the earthing impedance of the
+  fault bus.</li>
+<li><strong>Several voltage sources on one bus.</strong> Taken out of the nodal matrix one by
+  one, their loop closures left a rounding residue of 1e-17 S between the source
+  bus and the fault bus for about three of four pairs of source impedances, and
+  that counted as a shield. <code>run_fault</code> then reported <code>Z_E</code> = 1e17 Ω and a
+  meaningless <code>r</code> for a fault side without electrode instead of <code>None</code> with
+  <code>EARTHING_IMPEDANCE_UNDEFINED</code>, and <code>Z_G_Ohm</code> of <code>bus_response</code> was wrong behind
+  a line without earth wire.</li>
 <li><strong>The warning <code>TRANSIENT_PHASE_SPLIT</code> names a size that holds.</strong> It said that
   the 50 Hz split of a DC offset moves the earth potential rise of a ring with
   an overhead section by less than 1 % of its peak. ngspice, which integrates
@@ -5023,6 +5056,9 @@ version section when a release is cut.</p>
 </ul>
 <h3 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Where the phase currents follow the electrode, and what that means for <code>Z_net</code>,
+  the fault current and <code>r</code>: new section of the page on the location response,
+  with a voltage source in its example notebook.</li>
 <li><strong>New page <em>Comparison with ngspice and OpenDSS</em>.</strong> It shows how a network
   translates into the terms of the two programs, with an example to repeat,
   and what the comparison found: 104 networks agree in every potential,
@@ -5045,14 +5081,6 @@ version section when a release is cut.</p>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>The solver is tested against ngspice, OpenDSS and pandapower</strong>
-  (<code>tests/test_program_comparison.py</code>): the structural networks of the solver
-  tests, 40 random networks from the types of the library and 40 along one
-  trench, a ring at the limits of its electrodes and lengths, the state-space
-  solver in the time domain and full three-phase networks. ngspice is a system
-  package, OpenDSS comes with the new optional Poetry group <code>programs</code>; without
-  them the tests skip. The CI job <code>programs</code> installs both and fails if one is
-  missing.</li>
 <li><strong>The lock file holds docutils 0.23.2 only.</strong> Versions before 0.23.1 carry
   CVE-2026-144963 and CVE-2026-144966 (the LaTeX and the HTML writer, fed with
   reStructuredText from somebody else), which turned the dependency audit red.
@@ -5070,6 +5098,14 @@ version section when a release is cut.</p>
   after that day the audit fails again. The tests of the audit script no longer
   read the shipped list, so an expired entry fails the audit and not the test
   suite.</li>
+<li><strong>The solver is tested against ngspice, OpenDSS and pandapower</strong>
+  (<code>tests/test_program_comparison.py</code>): the structural networks of the solver
+  tests, 40 random networks from the types of the library and 40 along one
+  trench, a ring at the limits of its electrodes and lengths, the state-space
+  solver in the time domain and full three-phase networks. ngspice is a system
+  package, OpenDSS comes with the new optional Poetry group <code>programs</code>; without
+  them the tests skip. The CI job <code>programs</code> installs both and fails if one is
+  missing.</li>
 </ul>
 <hr />
 <h2 id="2026120-2026-12-12"><a href="https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.0">2026.12.0</a> — 2026-12-12<a class="headerlink" href="#2026120-2026-12-12" title="Permanent link">&para;</a></h2>

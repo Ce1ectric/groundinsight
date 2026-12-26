@@ -1493,6 +1493,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Characterising a location without its electrode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-phase-currents-follow-the-electrode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the phase currents follow the electrode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3271,6 +3288,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Characterising a location without its electrode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-phase-currents-follow-the-electrode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the phase currents follow the electrode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3325,8 +3359,9 @@ network responds to <em>any</em> electrode at a bus (<code>gi.bus_response</code
 on the same nodal model as the solve, described in
 <a href="../theory/">Model and assumptions</a>.</p>
 <h2 id="characterising-a-location-without-its-electrode">Characterising a location without its electrode<a class="headerlink" href="#characterising-a-location-without-its-electrode" title="Permanent link">&para;</a></h2>
-<p>Adding an electrode <code>Y_B</code> at bus <code>b</code> is a rank-one change to the nodal matrix, so
-by Sherman-Morrison every nodal voltage is a <strong>Möbius function</strong> of it:</p>
+<p>Adding an electrode <code>Y_B</code> at bus <code>b</code> is a rank-one change to the system that
+<code>run_fault</code> solves, so by Sherman-Morrison every nodal voltage is a <strong>Möbius
+function</strong> of it:</p>
 <div class="arithmatex">\[
 \underline{u}(Y_B) = \underline{u}_0
     - \frac{Y_B\, \underline{z}\, u_{0,b}}{1 + Y_B Z_\text{net}}
@@ -3357,11 +3392,43 @@ the opposite sign to the network's susceptance first <em>raises</em> <code>|Z_dp
 (<code>arg Z_net</code> = 50°). <code>.extremes()</code> therefore reports it as the <code>worst_passive</code>
 row instead of assuming it away.</p>
 <p>The closed form also <em>derives</em> why the reduction factor does not depend on the
-electrode of the fault bus: there <code>u_b(Y_B) = u_{0,b}/(1 + Y_B Z_net)</code> and the
-earthing impedance <code>Z_E(Y_B) = Z_net/(1 + Y_B Z_net)</code> carry the same factor,
-so it cancels out of <code>r = |u_b| / (|Z_E| |I_F|)</code> exactly. It is algebra, not a
-numerical accident: <code>r</code> is the current into an ideal electrode there — see
+electrode of the fault bus where the phase currents are given: there
+<code>u_b(Y_B) = u_{0,b}/(1 + Y_B Z_net)</code> and the earthing impedance
+<code>Z_E(Y_B) = Z_net/(1 + Y_B Z_net)</code> carry the same factor, so it cancels out of
+<code>r = |u_b| / (|Z_E| |I_F|)</code> exactly. It is algebra, not a numerical accident:
+<code>r</code> is the current into an ideal electrode there — see
 <a href="../reduction-factors/#reduction-factor">Reduction factors and earthing impedance</a>.</p>
+<h3 id="where-the-phase-currents-follow-the-electrode">Where the phase currents follow the electrode<a class="headerlink" href="#where-the-phase-currents-follow-the-electrode" title="Permanent link">&para;</a></h3>
+<p>With current sources on a radial network the phase currents are given, and the
+electrode changes the potentials only. In two cases it changes the phase
+currents as well:</p>
+<ul>
+<li>the current of a <strong>voltage source</strong> closes through the earthing network, so
+  it depends on every electrode in its loop;</li>
+<li>in a <strong>mesh of different cables</strong> the shield currents act back on
+  <a href="../phase-currents/#why-the-shields-belong-in-the-split">the division of the phase current</a>.</li>
+</ul>
+<p>The electrode is then a shunt in the coupled system of phase conductors,
+shields and electrodes, and the three objects above are solutions of that
+system. <code>Z_net</code> includes the way through phase conductors and sources; the
+driving-point impedance of the earthing network alone, without the electrode,
+is <code>BusResponse.z_bus_open</code>, and <code>.fault_driving_point(z)</code> gives <code>Z_E</code> at the
+fault bus for every electrode. The fault current follows from the current
+<code>I_B</code> through the electrode, like the potentials:</p>
+<div class="arithmatex">\[
+I_F(Y_B) = I_{F,0} - i_F\,I_B,
+\qquad I_B = \frac{Y_B\,u_{0,b}}{1 + Y_B Z_\text{net}},
+\]</div>
+<p>with <code>I_F,0</code> the fault current without the electrode and <code>i_F</code> the one per
+ampere injected at <code>b</code>. <code>.fault_current(z)</code> evaluates it.</p>
+<p>One voltage source on a radial network still leaves <code>r</code> at the fault bus
+constant, because the electrode scales every phase current and <code>I_F</code> alike. In
+a mesh of different cables, or with several voltage sources, it shifts the
+division and <code>r</code> with it: in a 20 kV ring of three cable sections and an
+overhead line without earth wire, <code>r</code> falls from 0.469 to 0.410 while the
+electrode of the fault bus goes from 0.1 Ω to 100 Ω
+(<code>tests/test_bus_response_coupled.py</code>). <code>.evaluate(z)</code> reports <code>r</code> for the
+electrode in hand.</p>
 <h2 id="splitting-the-network-at-the-fault">Splitting the network at the fault<a class="headerlink" href="#splitting-the-network-at-the-fault" title="Permanent link">&para;</a></h2>
 <p>A <strong>cut</strong> is a named set of branches, all incident to the fault bus. Cuts turn
 the question "how much grounding does each direction contribute" into numbers:</p>

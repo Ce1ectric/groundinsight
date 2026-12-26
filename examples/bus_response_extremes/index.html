@@ -2019,6 +2019,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#5-a-voltage-source-at-the-infeed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5 A voltage source at the infeed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#summary" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3385,6 +3396,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#5-a-voltage-source-at-the-infeed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5 A voltage source at the infeed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#summary" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4601,7 +4623,7 @@ extremes.select("case", "frequency_Hz", "Z_bus_Ohm", "Z_network_Ohm", "Z_driving
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (6, 9)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>frequency_Hz</th><th>Z_bus_Ohm</th><th>Z_network_Ohm</th><th>Z_driving_point_Ohm</th><th>EPR_V</th><th>I_electrode_A</th><th>r</th><th>EPR_S0_V</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"open"</td><td>50.0</td><td>null</td><td>3.403208</td><td>3.403208</td><td>111.035806</td><td>0.0</td><td>0.032627</td><td>110.287298</td></tr><tr><td>"open"</td><td>250.0</td><td>null</td><td>3.483517</td><td>3.483517</td><td>99.10561</td><td>0.0</td><td>0.142249</td><td>98.131791</td></tr><tr><td>"ideal"</td><td>50.0</td><td>0.0</td><td>3.403208</td><td>0.0</td><td>1.4211e-14</td><td>32.626802</td><td>0.032627</td><td>217.879306</td></tr><tr><td>"ideal"</td><td>250.0</td><td>0.0</td><td>3.483517</td><td>0.0</td><td>1.4648e-14</td><td>28.449874</td><td>0.142249</td><td>190.11097</td></tr><tr><td>"worst_passive"</td><td>50.0</td><td>87.450283</td><td>3.403208</td><td>3.405788</td><td>111.119981</td><td>1.270665</td><td>0.032627</td><td>110.556885</td></tr><tr><td>"worst_passive"</td><td>250.0</td><td>18.406866</td><td>3.483517</td><td>3.547627</td><td>100.929532</td><td>5.483255</td><td>0.142249</td><td>103.577407</td></tr></tbody></table></div>
+<small>shape: (6, 9)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>frequency_Hz</th><th>Z_bus_Ohm</th><th>Z_network_Ohm</th><th>Z_driving_point_Ohm</th><th>EPR_V</th><th>I_electrode_A</th><th>r</th><th>EPR_S0_V</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"open"</td><td>50.0</td><td>null</td><td>3.403208</td><td>3.403208</td><td>111.035806</td><td>0.0</td><td>0.032627</td><td>110.287298</td></tr><tr><td>"open"</td><td>250.0</td><td>null</td><td>3.483517</td><td>3.483517</td><td>99.10561</td><td>0.0</td><td>0.142249</td><td>98.131791</td></tr><tr><td>"ideal"</td><td>50.0</td><td>0.0</td><td>3.403208</td><td>0.0</td><td>1.4211e-14</td><td>32.626802</td><td>0.032627</td><td>217.879306</td></tr><tr><td>"ideal"</td><td>250.0</td><td>0.0</td><td>3.483517</td><td>0.0</td><td>1.4211e-14</td><td>28.449874</td><td>0.142249</td><td>190.11097</td></tr><tr><td>"worst_passive"</td><td>50.0</td><td>87.450283</td><td>3.403208</td><td>3.405788</td><td>111.119981</td><td>1.270665</td><td>0.032627</td><td>110.556885</td></tr><tr><td>"worst_passive"</td><td>250.0</td><td>18.406866</td><td>3.483517</td><td>3.547627</td><td>100.929532</td><td>5.483255</td><td>0.142249</td><td>103.577407</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -5033,6 +5055,218 @@ electrode. The local earth potential rise stays inside its bracket; the
 potential at the infeed leaves its bracket — only slightly here,
 but a bound that a passive electrode can cross is no bound. Read the extremes
 as bounds for the local quantities only.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bus-response-extremes-18">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="5-a-voltage-source-at-the-infeed">5  A voltage source at the infeed<a class="anchor-link" href="#5-a-voltage-source-at-the-infeed">¶</a></h2><p>So far the infeed was a current source: 1000 A whatever the electrodes are. A
+voltage source is an EMF behind the impedance of the transformer. Its current
+closes through the earthing network and <strong>depends on the electrode at the
+site</strong>, and the phase currents with it. The closed form holds all the same:
+the electrode is then a shunt in the coupled system of phase conductors,
+shields and electrodes that <code>run_fault</code> solves, and <code>fault_current</code> follows it
+like the potentials do.</p>
+<p>To make that visible, the first section is an overhead line without earth
+wire. No shield leads back to <code>S0</code>, so the electrode there carries the whole
+fault current, and the one at the site is in series with it.</p>
+<p>By hand this is one loop. Seen from the site, <code>S1</code> and <code>S3</code> are alike: a
+section of shield and a station behind it, $Z_s + Z_S$. Of one ampere of fault
+current the site has to take $1 - k$ from the fault itself and, of the $k$ the
+cable induces towards <code>S1</code>, the part that returns through the shield, together
+$r = 1 - Z_m/(Z_s + Z_S)$. With $u'$ the potentials per ampere,</p>
+<p>$$
+u'_\text{site} = r\,Z_E, \qquad
+I_F = \frac{E}{Z_\text{src} + Z_\text{line} + Z_\text{red} + Z_S
+      + (1 - k)\,u'_\text{site} + k\,u'_{S1}} ,
+$$</p>
+<p>where $Z_\text{red}$ is the <code>phase_impedance_formula</code> of the cable section.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bus-response-extremes-19">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="CodeMirror cm-s-jupyter">
+<div class="zeroclipboard-container">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-9">
+<div>
+<span class="notice" hidden="">Copied!</span>
+<svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
+<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 010 1.5h-1.5a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-1.5a.75.75 0 011.5 0v1.5A1.75 1.75 0 019.25 16h-7.5A1.75 1.75 0 010 14.25v-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+<path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0114.25 11h-7.5A1.75 1.75 0 015 9.25v-7.5zm1.75-.25a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-7.5a.25.25 0 00-.25-.25h-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+</clipboard-copy>
+</div>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">EMF</span> <span class="o">=</span> <span class="p">{</span><span class="mf">50.0</span><span class="p">:</span> <span class="mf">11547.0</span><span class="p">,</span> <span class="mf">250.0</span><span class="p">:</span> <span class="mf">300.0</span><span class="p">}</span>                          <span class="c1"># V</span>
+<span class="n">Z_SOURCE</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="p">:</span> <span class="mf">0.5</span> <span class="o">+</span> <span class="mf">2.0</span><span class="n">j</span> <span class="o">*</span> <span class="n">f</span> <span class="o">/</span> <span class="mi">50</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">FREQUENCIES</span><span class="p">}</span>     <span class="c1"># Ohm</span>
+<span class="n">LINE</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">BranchType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"line without earth wire"</span><span class="p">,</span> <span class="n">grounding_conductor</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                     <span class="n">self_impedance_formula</span><span class="o">=</span><span class="s2">"nan"</span><span class="p">,</span> <span class="n">mutual_impedance_formula</span><span class="o">=</span><span class="s2">"0"</span><span class="p">,</span>
+                     <span class="n">phase_impedance_formula</span><span class="o">=</span><span class="s2">"(0.46 + 0.75*j*f/50)*l"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">behind_a_line</span><span class="p">(</span><span class="n">site_electrode</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">Z_STATION</span><span class="p">)):</span>
+    <span class="s2">"The feeder with an EMF at S0 and an overhead line to S1, solved."</span>
+    <span class="n">net</span> <span class="o">=</span> <span class="n">network</span><span class="p">(</span><span class="n">site_electrode</span><span class="p">)</span>
+    <span class="n">net</span><span class="o">.</span><span class="n">remove_source</span><span class="p">(</span><span class="s2">"infeed"</span><span class="p">)</span>
+    <span class="n">gi</span><span class="o">.</span><span class="n">create_voltage_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"infeed"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="s2">"S0"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="n">EMF</span><span class="p">,</span> <span class="n">source_impedance</span><span class="o">=</span><span class="n">Z_SOURCE</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+    <span class="n">net</span><span class="o">.</span><span class="n">remove_branch</span><span class="p">(</span><span class="s2">"C1"</span><span class="p">)</span>
+    <span class="n">gi</span><span class="o">.</span><span class="n">create_branch</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"C1"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">LINE</span><span class="p">,</span> <span class="n">from_bus</span><span class="o">=</span><span class="s2">"S0"</span><span class="p">,</span> <span class="n">to_bus</span><span class="o">=</span><span class="s2">"S1"</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
+    <span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"earth_fault"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">net</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">loop_by_hand</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">z_site</span><span class="p">):</span>
+    <span class="s2">"Fault current, EPR at the site and r from the loop of the EMF."</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">zm</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">/</span> <span class="n">zs</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="n">side</span> <span class="o">=</span> <span class="n">zs</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">+</span> <span class="n">Z_STATION</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">zm</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">/</span> <span class="n">side</span>
+    <span class="n">u_site</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">z_site</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">r</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">z_site</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">/</span> <span class="n">side</span><span class="p">)</span>     <span class="c1"># per ampere of fault current</span>
+    <span class="n">u_s1</span> <span class="o">=</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="n">u_site</span> <span class="o">/</span> <span class="n">zs</span><span class="p">(</span><span class="n">f</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">Z_STATION</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">zs</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+    <span class="n">z_line</span><span class="p">,</span> <span class="n">z_red</span> <span class="o">=</span> <span class="mf">0.46</span> <span class="o">+</span> <span class="mf">0.75</span><span class="n">j</span> <span class="o">*</span> <span class="n">f</span> <span class="o">/</span> <span class="mi">50</span><span class="p">,</span> <span class="mf">0.06</span> <span class="o">+</span> <span class="mf">0.11</span><span class="n">j</span> <span class="o">*</span> <span class="n">f</span> <span class="o">/</span> <span class="mi">50</span>
+    <span class="n">current</span> <span class="o">=</span> <span class="n">EMF</span><span class="p">[</span><span class="n">f</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">Z_SOURCE</span><span class="p">[</span><span class="n">f</span><span class="p">]</span> <span class="o">+</span> <span class="n">z_line</span> <span class="o">+</span> <span class="n">z_red</span> <span class="o">+</span> <span class="n">Z_STATION</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">*</span> <span class="n">u_site</span> <span class="o">+</span> <span class="n">k</span> <span class="o">*</span> <span class="n">u_s1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">([</span><span class="n">current</span><span class="p">,</span> <span class="n">current</span> <span class="o">*</span> <span class="n">u_site</span><span class="p">,</span> <span class="n">r</span><span class="p">])</span>
+
+
+<span class="n">fed</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">bus_response</span><span class="p">(</span><span class="n">behind_a_line</span><span class="p">(),</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"earth_fault"</span><span class="p">)</span>
+<span class="n">f</span> <span class="o">=</span> <span class="mf">50.0</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">z_b</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">50.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">):</span>
+    <span class="n">closed</span> <span class="o">=</span> <span class="n">fed</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">z_b</span><span class="p">)</span><span class="o">.</span><span class="n">row</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">named</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                  <span class="c1"># 50 Hz</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">abs</span><span class="p">(</span><span class="n">fed</span><span class="o">.</span><span class="n">fault_current</span><span class="p">(</span><span class="n">z_b</span><span class="p">,</span> <span class="n">f</span><span class="p">)),</span> <span class="n">closed</span><span class="p">[</span><span class="s2">"EPR_V"</span><span class="p">],</span> <span class="n">closed</span><span class="p">[</span><span class="s2">"r"</span><span class="p">]])</span>
+    <span class="n">solved</span> <span class="o">=</span> <span class="kc">None</span>                                                  <span class="c1"># an ideal electrode cannot be built in</span>
+    <span class="k">if</span> <span class="n">z_b</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">behind_a_line</span><span class="p">(</span><span class="s2">"nan"</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="n">z_b</span><span class="p">)</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">z_b</span><span class="p">))</span><span class="o">.</span><span class="n">res_fault</span><span class="p">(</span><span class="s2">"earth_fault"</span><span class="p">)</span><span class="o">.</span><span class="n">row</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">named</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">solved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">values</span> <span class="o">/</span> <span class="p">[</span><span class="n">key</span><span class="p">[</span><span class="s2">"I_F_A"</span><span class="p">],</span> <span class="n">key</span><span class="p">[</span><span class="s2">"EPR_fault_V"</span><span class="p">],</span> <span class="n">key</span><span class="p">[</span><span class="s2">"r"</span><span class="p">]]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">hand</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">values</span> <span class="o">-</span> <span class="n">loop_by_hand</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">z_b</span><span class="p">))</span> <span class="o">/</span> <span class="p">[</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">fed</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="kc">None</span><span class="p">)[</span><span class="s2">"EPR_V"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"Z_B_Ohm"</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s2">"ideal"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span> <span class="s2">"open"</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">z_b</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">z_b</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+                 <span class="s2">"I_F_A"</span><span class="p">:</span> <span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"EPR_V"</span><span class="p">:</span> <span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="s2">"r"</span><span class="p">:</span> <span class="n">values</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+                 <span class="s2">"deviation from a solved network"</span><span class="p">:</span> <span class="n">solved</span><span class="p">,</span> <span class="s2">"deviation from the loop by hand"</span><span class="p">:</span> <span class="n">hand</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"without its electrode, the site sees </span><span class="si">{</span><span class="n">fed</span><span class="o">.</span><span class="n">z_bus_open</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> Ohm in the earthing network"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"and </span><span class="si">{</span><span class="n">fed</span><span class="o">.</span><span class="n">z_network</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> Ohm with the way through phase conductor and transformer (Z_net)"</span><span class="p">)</span>
+<span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</pre></div>
+<div class="clipboard-copy-txt" id="cell-9">EMF = {50.0: 11547.0, 250.0: 300.0}                          # V
+Z_SOURCE = {f: 0.5 + 2.0j * f / 50 for f in FREQUENCIES}     # Ohm
+LINE = gi.BranchType(name="line without earth wire", grounding_conductor=False,
+                     self_impedance_formula="nan", mutual_impedance_formula="0",
+                     phase_impedance_formula="(0.46 + 0.75*j*f/50)*l")
+
+
+def behind_a_line(site_electrode=repr(Z_STATION)):
+    "The feeder with an EMF at S0 and an overhead line to S1, solved."
+    net = network(site_electrode)
+    net.remove_source("infeed")
+    gi.create_voltage_source(name="infeed", bus="S0", voltage=EMF, source_impedance=Z_SOURCE, network=net)
+    net.remove_branch("C1")
+    gi.create_branch(name="C1", type=LINE, from_bus="S0", to_bus="S1", length=1.0, network=net)
+    gi.run_fault(net, fault="earth_fault")
+    return net
+
+
+def loop_by_hand(f, z_site):
+    "Fault current, EPR at the site and r from the loop of the EMF."
+    k = zm(f) / zs(f)
+    side = zs(f) + Z_STATION
+    r = 1 - zm(f) / side
+    u_site = 0 if z_site == 0 else r / (1 / z_site + 2 / side)     # per ampere of fault current
+    u_s1 = (k + u_site / zs(f)) / (1 / Z_STATION + 1 / zs(f))
+    z_line, z_red = 0.46 + 0.75j * f / 50, 0.06 + 0.11j * f / 50
+    current = EMF[f] / (Z_SOURCE[f] + z_line + z_red + Z_STATION + (1 - k) * u_site + k * u_s1)
+    return np.abs([current, current * u_site, r])
+
+
+fed = gi.bus_response(behind_a_line(), fault="earth_fault")
+f = 50.0
+rows = []
+for z_b in (0, 0.5, 2.0, 10.0, 50.0, np.inf):
+    closed = fed.evaluate(z_b).row(0, named=True)                  # 50 Hz
+    values = np.array([abs(fed.fault_current(z_b, f)), closed["EPR_V"], closed["r"]])
+    solved = None                                                  # an ideal electrode cannot be built in
+    if z_b != 0:
+        key = behind_a_line("nan" if np.isinf(z_b) else repr(z_b)).res_fault("earth_fault").row(0, named=True)
+        solved = np.max(np.abs(values / [key["I_F_A"], key["EPR_fault_V"], key["r"]] - 1))
+    hand = np.max(np.abs(values - loop_by_hand(f, z_b)) / [values[0], fed.evaluate(None)["EPR_V"][0], 1])
+    rows.append({"Z_B_Ohm": {0: "ideal", np.inf: "open"}.get(z_b, f"{z_b:g}"),
+                 "I_F_A": values[0], "EPR_V": values[1], "r": values[2],
+                 "deviation from a solved network": solved, "deviation from the loop by hand": hand})
+print(f"without its electrode, the site sees {fed.z_bus_open[f]:.4f} Ohm in the earthing network")
+print(f"and {fed.z_network[f]:.4f} Ohm with the way through phase conductor and transformer (Z_net)")
+pl.DataFrame(rows)</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>without its electrode, the site sees 5.0500+0.1000j Ohm in the earthing network
+and 3.5210+0.3459j Ohm with the way through phase conductor and transformer (Z_net)
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[9]:</div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (6, 6)</small><table border="1" class="dataframe"><thead><tr><th>Z_B_Ohm</th><th>I_F_A</th><th>EPR_V</th><th>r</th><th>deviation from a solved network</th><th>deviation from the loop by hand</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"ideal"</td><td>1010.912175</td><td>4.5475e-13</td><td>0.994904</td><td>null</td><td>6.7724e-15</td></tr><tr><td>"0.5"</td><td>973.90762</td><td>440.840884</td><td>0.994904</td><td>1.0880e-14</td><td>5.9952e-15</td></tr><tr><td>"2"</td><td>902.516586</td><td>1286.500471</td><td>0.994904</td><td>7.4385e-15</td><td>4.1078e-15</td></tr><tr><td>"10"</td><td>787.931236</td><td>2630.872463</td><td>0.994904</td><td>7.6605e-15</td><td>2.7414e-15</td></tr><tr><td>"50"</td><td>728.314595</td><td>3324.210692</td><td>0.994904</td><td>3.8858e-15</td><td>3.5902e-15</td></tr><tr><td>"open"</td><td>708.100085</td><td>3558.379065</td><td>0.994904</td><td>3.5527e-15</td><td>3.8532e-15</td></tr></tbody></table></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bus-response-extremes-20">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>The electrode at the site now changes the fault current, and from a single
+solved network the closed form follows it from the ideal electrode to none at
+all. Two things to read off:</p>
+<ul>
+<li><strong>$Z_\text{net}$ has one more branch.</strong> An ampere injected at the site can
+also leave through the phase conductor, the transformer and the electrode of
+<code>S0</code>. <code>z_bus_open</code> keeps the impedance of the earthing network alone; $Z_E$
+is defined on that network (<code>fault_driving_point</code>).</li>
+<li><strong><code>r</code> still does not move.</strong> This feeder has a single phase current, and the
+electrode scales it as a whole. With a second voltage source, or in a ring
+of different cables, the electrode also shifts the division of the phase
+currents, and <code>r</code> moves with it; <code>evaluate</code> reports it for the electrode in
+hand. See
+<a href="../../explanation/decomposition/#where-the-phase-currents-follow-the-electrode">Where the phase currents follow the electrode</a>.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bus-response-extremes-21">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="summary">Summary<a class="anchor-link" href="#summary">¶</a></h2><ol>
 <li><strong>$Z_\text{net}$ is the number that describes the location</strong> without
 knowing anything about its electrode: what the rest of the earthing
@@ -5047,8 +5281,9 @@ over electrode characteristics needs no further solve — only <code>evaluate</c
 or <code>sweep</code>.</li>
 <li><strong>The reduction factor belongs to the network.</strong> <code>r</code> is the current an
 ideal electrode at the location would take over the fault current; the
-electrode there does not enter it, and $U_E = r \cdot I_F \cdot Z_E$
-carries the electrode through $Z_E$ alone.</li>
+electrode there does not enter it as long as it leaves the division of the
+phase currents alone. $U_E = r \cdot I_F \cdot Z_E$ carries the electrode
+through $Z_E$ and, behind a voltage source, through $I_F$.</li>
 </ol>
 <p><a href="../cuts_and_rho_f_sweep/">Which electrode does the faulted station need?</a>
 splits $Z_\text{net}$ further into its directions with <code>analyze_cuts</code>.
