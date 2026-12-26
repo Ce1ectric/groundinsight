@@ -3500,6 +3500,9 @@ the same two commands; a finding fails the build:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>gui<span class="w"> </span>docs/snippets
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>numpydoc<span class="w"> </span>lint<span class="w"> </span><span class="k">$(</span>git<span class="w"> </span>ls-files<span class="w"> </span><span class="s1">'src/groundinsight/*.py'</span><span class="k">)</span>
 </code></pre></div>
+<p>The second command needs Python 3.13 or newer. On 3.12 the <code>dev</code> group leaves
+numpydoc out, because it would bring a docutils with known advisories; the
+tests run there without it.</p>
 <p>Fix a finding by a deliberate edit, not with <code>ruff --fix</code> over code your
 change does not otherwise touch. A <code># noqa: &lt;code&gt;</code> carries a one-line
 reason and stands only where the rule is wrong for that line.
