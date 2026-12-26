@@ -209,7 +209,8 @@ _PROBE = """<!doctype html><html><head><meta charset="utf-8"></head><body><artic
 <p><span class="arithmatex" id="broken">\\(\\frac{a}\\)</span></p>
 <p><span class="arithmatex" id="good">\\(Z_E = U_E / I_E\\)</span></p>
 <p id="price">A table cell of $5 and $6 stays text.</p>
-<div class="jp-RenderedMarkdown"><p id="cell">In a cell $x^2$ is math.</p></div>
+<div class="jp-RenderedMarkdown"><p id="cell">In a cell <span class="arithmatex">\\(x^2\\)</span> is math.</p></div>
+<div class="jp-RenderedLatex" id="output">$\\displaystyle x^2$</div>
 <pre><code>print(r"$\\rho$")</code></pre>
 <div class="clipboard-copy-txt" style="display:none">ax.set_xlabel(r"$\\rho$")</div>
 </article>
@@ -226,8 +227,8 @@ def test_the_gate_finds_what_it_is_meant_to_find(site_url, browser):
     typeset = page.evaluate("() => [...document.querySelectorAll('mjx-container')]"
                             ".map(e => e.closest('[id]') && e.closest('[id]').id)")
     page.close()
-    assert sorted(typeset) == ["broken", "cell", "good"]
-    assert count == 3
+    assert sorted(typeset) == ["broken", "cell", "good", "output"]
+    assert count == 4
     assert len(problems) == 2
     assert "MathJax error" in problems[0] and "Missing argument" in problems[0]
     assert "TeX source visible" in problems[1] and "frac{a}{b}" in problems[1]

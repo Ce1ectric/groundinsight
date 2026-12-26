@@ -25,7 +25,7 @@ python = "^3.12"
 pydantic = "^2.12"
 numpy = "^2.1.0"
 sqlalchemy = "^2.0.32"
-polars = "^1.5.0"
+polars = ">=1.5,<3.0"
 sympy = "^1.13.2"
 matplotlib = "^3.10"
 scipy = "^1.16"
@@ -46,7 +46,7 @@ pandapower = ["pandapower"]
 [tool.poetry.group.dev.dependencies]
 alembic = "^1.13.2"
 sqlalchemy-stubs = "^0.4"
-ipykernel = "^6.29.5"
+ipykernel = ">=6.29.5,<8.0.0"
 pytest = ">=8.3.2,<10.0.0"
 pytest-cov = ">=5,<8"
 pandapower = "^3.0"
@@ -65,7 +65,7 @@ hypothesis = "^6.0"
 # installs the same two versions; tests/test_audit_pass19_standards.py checks
 # that both places agree. radon measures the cyclomatic complexity for the
 # complexity ratchet in that test module.
-ruff = "0.17.4"
+ruff = "0.17.8"
 # From Python 3.13 on only: numpydoc brings sphinx, and the last sphinx for
 # Python 3.12 (9.1.1) keeps docutils below 0.23, while the advisories
 # CVE-2026-144963 and CVE-2026-144966 are fixed in 0.23.1. The marker goes
@@ -80,8 +80,10 @@ optional = true
 mkdocs = "^1.6.1"
 mkdocs-material = "^9.5.34"
 mkdocstrings = { extras = ["python"], version = ">=0.26.1,<1.1.0" }
-pymdown-extensions = ">=10.9,<13.0"
-mkdocs-jupyter = ">=0.25,<0.27"
+pymdown-extensions = ">=10.9,<15.0"
+# 0.27 wraps the formulas of a notebook in arithmatex elements, which
+# docs/javascripts/mathjax.js relies on; 0.26 left them as $...$.
+mkdocs-jupyter = ">=0.27,<0.28"
 # Old page addresses forward to the pages that replaced them (audit pass
 # 19, D1: pages that were split up or replaced keep their address).
 # Pinned to 1.2.2: the plugin code of 1.2.3 is the same, but 1.2.3 adds

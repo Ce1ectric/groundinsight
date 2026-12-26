@@ -42,7 +42,31 @@ version section when a release is cut.
 
 ## [Unreleased]
 
-_No changes yet._
+### Changed
+
+- **polars 2 is allowed.** The range was `^1.5` and is now `>=1.5,<3.0`, so a
+  new installation gets polars 2. The tests, the notebooks and the comparison
+  with ngspice and OpenDSS run on 2.2.0 from now on; 2026.12.1 passed the same
+  tests with 1.44.2, and the numbers do not change. groundinsight returns its
+  tables as polars frames: a script that relies on something polars 2 changed
+  ([upgrade guide](https://docs.pola.rs/releases/upgrade/2/)) keeps the old
+  behaviour with `pip install "polars<2"`.
+
+### Internal
+
+- **Newer versions in the lock file:** pydantic 2.14.4, SQLAlchemy 2.1.10,
+  PyYAML 6.0.5, hypothesis 6.179.0, ruff 0.17.8, ipykernel 7.4.0,
+  mkdocs-material 9.8.3, pymdown-extensions 14.0.1 and mkdocs-jupyter 0.27.0.
+  The last one wraps the formulas of a notebook in the same elements as those
+  of a page. MathJax was given these elements and the notebook cell around
+  them, found each formula twice and stopped; `docs/javascripts/mathjax.js`
+  now names the formulas only.
+- **Dependabot proposes what can be merged as it comes.** Its pull requests had
+  stayed open for weeks. The lint job of the CI now reads the versions of ruff
+  and numpydoc from `pyproject.toml`; the second copy in the workflow turned
+  every proposal for ruff red. mkdocs-redirects, held at 1.2.2 on purpose, is
+  left out, and in `gui/` a range that already allows a new release no longer
+  leads to a pull request.
 
 ---
 

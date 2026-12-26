@@ -200,3 +200,16 @@ def test_dependabot_watches_the_gui_but_not_its_library_pin():
     gui = [u for u in updates if u["package-ecosystem"] == "pip" and u["directory"] == "/gui"]
     assert len(gui) == 1
     assert {"dependency-name": "groundinsight"} in gui[0].get("ignore", [])
+
+
+def test_dependabot_proposes_only_what_can_be_merged_as_it_comes():
+    """Two proposals stayed open for weeks: a raised lower bound of a range that
+    already allowed the release, and a group with the one pin that is held."""
+    yaml = pytest.importorskip("yaml")
+    text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    pip = {u["directory"]: u for u in yaml.safe_load(text)["updates"] if u["package-ecosystem"] == "pip"}
+    assert pip["/gui"]["versioning-strategy"] == "increase-if-necessary"
+    assert pip["/"]["ignore"] == [{"dependency-name": "mkdocs-redirects"}]
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    docs = pyproject["tool"]["poetry"]["group"]["docs"]["dependencies"]
+    assert docs["mkdocs-redirects"] == "1.2.2"  # once it is a range, the exception goes
