@@ -185,6 +185,10 @@ poetry run ruff check src tests scripts gui docs/snippets
 poetry run numpydoc lint $(git ls-files 'src/groundinsight/*.py')
 ```
 
+The second command needs Python 3.13 or newer. On 3.12 the `dev` group leaves
+numpydoc out, because it would bring a docutils with known advisories; the
+tests run there without it.
+
 Fix a finding by a deliberate edit, not with `ruff --fix` over code your
 change does not otherwise touch. A `# noqa: <code>` carries a one-line
 reason and stands only where the rule is wrong for that line.

@@ -52,6 +52,25 @@ def _pyproject() -> Dict[str, Any]:
     return tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
 
 
+def _dev_pin(tool: str) -> str:
+    """
+    The version constraint of ``tool`` in the dev group.
+
+    Parameters
+    ----------
+    tool : str
+        Name of the distribution.
+
+    Returns
+    -------
+    str
+        The constraint, also where the entry is a table because the tool is
+        installed on some Python versions only (numpydoc).
+    """
+    entry = _pyproject()["tool"]["poetry"]["group"]["dev"]["dependencies"][tool]
+    return entry if isinstance(entry, str) else entry["version"]
+
+
 def _python_floor() -> str:
     """
     The lowest supported Python as ``"3.X"``, from the Poetry constraint.
@@ -134,17 +153,15 @@ def test_numpydoc_lint_is_configured():
 
 
 def test_the_linters_are_pinned_exactly_in_the_dev_group():
-    dev = _pyproject()["tool"]["poetry"]["group"]["dev"]["dependencies"]
     for tool in LINTERS:
-        assert re.fullmatch(r"\d+\.\d+\.\d+", dev[tool]), (tool, dev.get(tool))
+        assert re.fullmatch(r"\d+\.\d+\.\d+", _dev_pin(tool)), (tool, _dev_pin(tool))
 
 
 def test_the_lock_holds_the_pinned_linter_versions():
     """Second method for the pins: what ``poetry.lock`` resolved."""
-    dev = _pyproject()["tool"]["poetry"]["group"]["dev"]["dependencies"]
     locked = _locked_versions()
     for tool in (*LINTERS, "radon"):
-        assert locked.get(tool) == [dev[tool]], (tool, locked.get(tool), dev[tool])
+        assert locked.get(tool) == [_dev_pin(tool)], (tool, locked.get(tool), _dev_pin(tool))
 
 
 # ---------------------------------------------------------------------------
@@ -224,6 +241,37 @@ def _declared_fields(klass: type) -> Set[str]:
     return _model_fields(klass) - inherited
 
 
+#: A section title of a NumPy style docstring together with its underline.
+_SECTION_TITLE = re.compile(r"^(\S.*)\n-{3,} *$", re.MULTILINE)
+
+
+def _docstring_sections(obj: Any) -> Dict[str, List[str]]:
+    """
+    The sections of a NumPy style docstring.
+
+    Read here and not by numpydoc, which the dev group installs from Python
+    3.13 on only (``pyproject.toml`` says why): the checks below run on every
+    supported version, and ``test_numpydoc_reads_the_same_sections`` holds
+    this reader against numpydoc's.
+
+    Parameters
+    ----------
+    obj : object
+        The documented object.
+
+    Returns
+    -------
+    dict of str to list of str
+        Section title to the lines below its underline.
+    """
+    # split() returns the summary, then title and body of every section in turn.
+    parts = _SECTION_TITLE.split(inspect.getdoc(obj) or "")
+    return {
+        title.strip(): body.splitlines()
+        for title, body in zip(parts[1::2], parts[2::2], strict=True)
+    }
+
+
 def _documented_names(klass: type) -> Set[str]:
     """
     Names listed under ``Parameters``, ``Attributes`` or ``Other Parameters``.
@@ -238,17 +286,12 @@ def _documented_names(klass: type) -> Set[str]:
     set of str
         Every documented name; ``a, b : str`` counts for both.
     """
-    from numpydoc.docscrape import ClassDoc
-
-    with warnings.catch_warnings():
-        # Custom sections are allowed in prose; docscrape only warns.
-        warnings.simplefilter("ignore", UserWarning)
-        doc = ClassDoc(klass, config={"show_class_members": False})
+    sections = _docstring_sections(klass)
     names: Set[str] = set()
-    for section in ("Parameters", "Attributes", "Other Parameters"):
-        for entry in doc[section]:
-            for name in entry.name.split(":")[0].split(","):
-                names.add(name.strip().lstrip("*"))
+    for title in ("Parameters", "Attributes", "Other Parameters"):
+        for line in sections.get(title, []):
+            if line and not line[0].isspace():  # an entry; its description is indented
+                names.update(name.strip().lstrip("*") for name in line.split(":")[0].split(","))
     return names
 
 
@@ -261,7 +304,6 @@ def _field_documentation_gaps() -> Dict[str, List[str]]:
     dict of str to list of str
         Dotted class name to the undocumented fields it declares.
     """
-    pytest.importorskip("numpydoc")
     gaps: Dict[str, List[str]] = {}
     for name, klass in _public_classes():
         missing = sorted(_declared_fields(klass) - _documented_names(klass))
@@ -403,17 +445,42 @@ def _runs_the_object(name: str, obj: Any, examples: list) -> bool:
 
 
 def test_every_public_object_has_an_examples_section():
-    """numpydoc's parser finds an ``Examples`` section on every object."""
-    NumpyDocString = pytest.importorskip("numpydoc.docscrape").NumpyDocString
-
-    missing = []
-    for name, obj in _documented_api().items():
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", UserWarning)
-            section = NumpyDocString(inspect.getdoc(obj) or "")["Examples"]
-        if not "".join(section).strip():
-            missing.append(name)
+    """The docstring of every object has an ``Examples`` section with content."""
+    missing = [
+        name
+        for name, obj in _documented_api().items()
+        if not "".join(_docstring_sections(obj).get("Examples", [])).strip()
+    ]
     assert not missing, missing
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 13), reason="the dev group installs numpydoc from Python 3.13 on"
+)
+def test_numpydoc_reads_the_same_sections():
+    """Second method for the two checks above: numpydoc's own parser finds the
+    same documented names and the same examples on every public object."""
+    docscrape = pytest.importorskip("numpydoc.docscrape")
+
+    with warnings.catch_warnings():
+        # Custom sections are allowed in prose; docscrape only warns.
+        warnings.simplefilter("ignore", UserWarning)
+        for name, klass in _public_classes():
+            doc = docscrape.ClassDoc(klass, config={"show_class_members": False})
+            entries = [
+                entry.name
+                for title in ("Parameters", "Attributes", "Other Parameters")
+                for entry in doc[title]
+            ]
+            assert _documented_names(klass) == {
+                part.strip().lstrip("*")
+                for entry in entries
+                for part in entry.split(":")[0].split(",")
+            }, name
+        for name, obj in _documented_api().items():
+            examples = docscrape.NumpyDocString(inspect.getdoc(obj) or "")["Examples"]
+            ours = _docstring_sections(obj).get("Examples", [])
+            assert "\n".join(ours).strip() == "\n".join(examples).strip(), name
 
 
 def test_public_examples_run_unless_they_need_files_plots_or_pandapower():
@@ -670,12 +737,26 @@ def test_the_ci_lint_job_runs_the_pinned_linters():
     job = _ci_jobs()["lint"]
     assert not job.get("continue-on-error")
     script = "\n".join(step.get("run", "") for step in job["steps"])
-    dev = _pyproject()["tool"]["poetry"]["group"]["dev"]["dependencies"]
     for linter in LINTERS:
-        assert f"{linter}=={dev[linter]}" in script, f"lint job does not pin {linter} {dev[linter]}"
+        pin = f"{linter}=={_dev_pin(linter)}"
+        assert pin in script, f"lint job does not pin {pin}"
     assert re.search(r"ruff check src tests scripts gui docs/snippets\b", script)
     assert "numpydoc lint" in script
     assert all(not step.get("continue-on-error") for step in job["steps"])
+
+
+def test_the_ci_lint_job_runs_on_a_python_the_lock_holds_numpydoc_for():
+    """The dependency audit reads ``poetry.lock``. On a Python for which the
+    lock has no numpydoc, the job would install versions nobody audits."""
+    job_python = next(
+        step["with"]["python-version"]
+        for step in _ci_jobs()["lint"]["steps"]
+        if "actions/setup-python" in step.get("uses", "")
+    )
+    lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
+    markers = [p.get("markers", "") for p in lock["package"] if p["name"] == "numpydoc"]
+    assert markers == ['python_version >= "3.13"']
+    assert tuple(map(int, job_python.split("."))) >= (3, 13)
 
 
 # ---------------------------------------------------------------------------

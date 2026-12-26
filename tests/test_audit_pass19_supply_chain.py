@@ -387,7 +387,10 @@ def test_pip_audit_runs_offline_from_pins_and_strictly():
 
 
 def test_main_hands_every_layer_to_pip_audit_and_returns_its_status(monkeypatch, tmp_path):
-    """Wiring without network: pip-audit is replaced by a recorder."""
+    """Wiring without network: pip-audit is replaced by a recorder.
+
+    The shipped ignore list stays out of it: an entry that has expired fails
+    the audit, not the test suite."""
     audit = _audit_module()
     seen = []
 
@@ -401,7 +404,7 @@ def test_main_hands_every_layer_to_pip_audit_and_returns_its_status(monkeypatch,
 
     monkeypatch.setattr(audit.subprocess, "run", _fake_run)
     monkeypatch.setattr(audit, "_pip_audit_available", lambda: True)
-    status = audit.main([])
+    status = audit.main(["--ignore-file", str(tmp_path / "none.txt")])
     assert status == 1
     assert sorted(pin for layer in seen for pin in layer) == sorted(_raw_lock_pins())
 
@@ -414,10 +417,10 @@ def test_main_refuses_an_expired_ignore_entry(tmp_path, monkeypatch):
     assert audit.main(["--ignore-file", str(ignore)]) == 2
 
 
-def test_main_reports_a_missing_pip_audit(monkeypatch):
+def test_main_reports_a_missing_pip_audit(monkeypatch, tmp_path):
     audit = _audit_module()
     monkeypatch.setattr(audit, "_pip_audit_available", lambda: False)
-    assert audit.main([]) == 2
+    assert audit.main(["--ignore-file", str(tmp_path / "none.txt")]) == 2
 
 
 def test_print_mode_lists_the_pins_without_auditing(capsys):
