@@ -596,7 +596,7 @@ class ProjectSession:
         Number of commands kept for undo (default 500).
     max_paths : int, optional
         Cap of the path enumeration on this session's network (the
-        ``"paths"`` phase-current mode, the transient solver): it becomes the
+        ``"paths"`` phase-current mode): it becomes the
         network's own :class:`groundinsight.PathfinderSettings`, so other
         sessions in the process keep theirs. ``None`` leaves the network's
         settings as they are.

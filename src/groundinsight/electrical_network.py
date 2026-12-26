@@ -618,6 +618,144 @@ def _voltage_source_proxy_message(fault: str, branches: List[str], voltage_sourc
     )
 
 
+def warn_phase_proxy(
+    fault: str, branches: List[str], broken: List[str], voltage_sources: List[str], *, meshed: bool, stacklevel: int
+) -> None:
+    """
+    Say that a result rests on phase impedances no branch type declares.
+
+    Internal API: also used by the transient solvers; not exported from
+    ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    fault : str
+        Name of the fault.
+    branches : list of str
+        The branches whose phase impedance is the proxy.
+    broken : list of str
+        Those of them with a broken shield.
+    voltage_sources : list of str
+        The voltage sources whose current rests on the proxy.
+    meshed : bool
+        Whether the phase conductors form a mesh; else only the voltage
+        sources are concerned.
+    stacklevel : int
+        As for :func:`~groundinsight.diagnostics.emit`, counted from here.
+
+    Warns
+    -----
+    ModelAssumptionWarning
+        ``PHASE_PROXY`` (elements: the branches, the voltage sources, the
+        fault).
+    """
+    message = (_mesh_proxy_message if meshed else _voltage_source_proxy_message)(fault, branches, voltage_sources)
+    if broken:
+        message += (
+            f" The shield of {_shortlist(broken)} is "
+            f"broken (self impedance 'nan'); its phase conductor is kept in the "
+            f"phase network with the length proxy, since a broken shield does "
+            f"not open the phase conductor next to it."
+        )
+    emit(
+        ModelAssumptionWarning,
+        message,
+        code="PHASE_PROXY",
+        elements=[("branch", name) for name in branches]
+        + [("source", name) for name in voltage_sources]
+        + [("fault", fault)],
+        stacklevel=stacklevel,
+    )
+
+
+def warn_source_without_phase_path(source: Source, fault: Fault, where: str = "", *, stacklevel: int) -> None:
+    """
+    Say that no phase conductor joins a source to the fault.
+
+    Internal API: also used by the transient solvers; not exported from
+    ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    source : Source
+        The source.
+    fault : Fault
+        The fault.
+    where : str, optional
+        At which frequencies, e.g. ``" at 50 Hz"``; left out where that
+        holds for all of them.
+    stacklevel : int
+        As for :func:`~groundinsight.diagnostics.emit`, counted from here.
+
+    Warns
+    -----
+    ModelAssumptionWarning
+        ``SOURCE_WITHOUT_PHASE_PATH`` (elements: the source, the fault).
+    """
+    emit(
+        ModelAssumptionWarning,
+        f"Source '{source.name}' at bus '{source.bus}' reaches fault "
+        f"'{fault.name}' through the earthing network but has no "
+        f"phase-conductor connection to the fault bus '{fault.bus}'{where}, "
+        f"so it contributes no phase "
+        f"current and induces no coupling. Its current is still injected "
+        f"into the earthing system, as if it returned entirely through "
+        f"soil and shields (reduction factor 1 for its share, no "
+        f"coupling relief) -- conservative for its share, although "
+        f"physically the source cannot feed this fault at all. Check "
+        f"whether a branch that should "
+        f"carry the phase conductor is inactive or declared open "
+        f"(phase_impedance_formula 'nan').",
+        code="SOURCE_WITHOUT_PHASE_PATH",
+        elements=[("source", source.name), ("fault", fault.name)],
+        stacklevel=stacklevel,
+    )
+
+
+def floating_group_message(freq: float, floating: List[str]) -> str:
+    """
+    The diagnosis for buses connected to one another but not to earth.
+
+    Internal API: also used by the FFT solver for transients; not exported
+    from ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    freq : float
+        Frequency (Hz) of the singular system.
+    floating : list of str
+        The buses, as from :meth:`ElectricalNetwork._floating_buses`.
+
+    Returns
+    -------
+    str
+        The full message for the :class:`ValueError`; it starts with
+        "Singular" like the other messages of
+        :meth:`ElectricalNetwork.solve_network`.
+    """
+    if len(floating) == 1:
+        subject = (
+            f"bus {floating[0]!r} has no finite grounding impedance and no "
+            f"branch with a grounding conductor (or loop closure of a "
+            f"voltage source) to an earthed bus, so it has"
+        )
+    else:
+        subject = (
+            f"buses {_shortlist([repr(name) for name in floating])} are "
+            f"connected to one another -- through shields or the loop "
+            f"closure of a voltage source -- but none of them has a finite "
+            f"grounding impedance, so they have"
+        )
+    return (
+        f"Singular admittance matrix at f={freq} Hz: the {subject} no path "
+        f"to reference earth and an undefined potential. A linear solver "
+        f"still returns numbers for a group of such buses (1e15 V and more, "
+        f"from rounding), which is why it is refused here. Give one of them "
+        f"an electrode, connect them to an earthed bus through a branch with "
+        f"a grounding conductor, or deactivate them."
+    )
+
+
 def restricted_columns(
     matrix, rows: np.ndarray, units: List[int]
 ) -> Optional[np.ndarray]:
@@ -1272,7 +1410,11 @@ class _NetworkTables:
         A voltage source on an active bus other than the fault bus closes its
         loop with ``1/Z_src`` between its bus and the fault bus, at every
         frequency with a stored, not open, source impedance (0 Hz stand-in
-        applied). This is the one rule behind both the assembly of ``Y`` and
+        applied) -- if active branches join the two buses at all
+        (:meth:`~groundinsight.models.core_models.Network.sources_reaching`).
+        A source behind an open point carries no fault current, and its loop
+        closure would tie two separate earthing systems together. This is the
+        one rule behind both the assembly of ``Y`` and
         :meth:`ElectricalNetwork.thevenin_loop_admittances`.
 
         Parameters
@@ -1302,9 +1444,17 @@ class _NetworkTables:
                 np.zeros((0, width), dtype=bool),
             )
         loops = np.flatnonzero((self.vs_bus >= 0) & (self.vs_bus != fault_bus_idx))
+        loops = loops[self._joined_to(fault_bus_idx)[self.vs_bus[loops]]]
         z_src = self.vs_z[loops]
         usable = self.vs_present[loops] & ~_open_mask(z_src)
         return loops, _reciprocal(z_src, usable), usable
+
+    def _joined_to(self, bus: int) -> np.ndarray:
+        """Which buses active branches join to one bus, with or without a shield; boolean per bus."""
+        ends = self.branch_from[self.branch_in_net], self.branch_to[self.branch_in_net]
+        size = self.bus_z_raw.shape[0]
+        _, labels = connected_components(csr_matrix((np.ones(ends[0].size), ends), shape=(size, size)), directed=False)
+        return labels == labels[bus]
 
     def fingerprint(self, active_fault: Optional[str]) -> tuple:
         """Digest of every model value the nodal matrices are assembled from.
@@ -1429,11 +1579,8 @@ class ElectricalNetwork:
         (USE3/F8); partial source coverage, an incomplete
         ``Fault.scalings`` (F7) and a Thevenin source driving coupled
         branches (F5) are announced. :func:`~groundinsight.build_electrical_network`,
-        the step ``run_fault`` uses, turns them on. Other users of the
-        assembly leave them off -- the phase-split probe of the transient
-        solver injects 1 A per source whatever its stationary values, and
-        a source that only carries a transient waveform is legitimate
-        there. Defaults to False.
+        the step ``run_fault`` uses, turns them on. Off by default, for code
+        that assembles the matrices of a network without a complete input.
 
     Notes
     -----
@@ -2287,7 +2434,8 @@ class ElectricalNetwork:
         -------
         list of tuple of (int, int, complex)
             ``(source bus row, fault bus row, Y_src)`` per voltage source on
-            an active bus other than the fault bus, with a finite source
+            an active bus other than the fault bus that active branches join
+            to it, with a finite source
             impedance at ``freq``. Empty without an active fault, and for a
             frequency the network is not solved at (``Y(freq)`` does not
             exist there).
@@ -2417,7 +2565,7 @@ class ElectricalNetwork:
 
         For each frequency the source injections are placed at the source buses, the
         combined fault current is placed at the fault bus, the phase current per branch
-        is computed (see :meth:`compute_phase_currents`) and the Norton-equivalent
+        is computed (see :meth:`_compute_phase_currents`) and the Norton-equivalent
         mutual currents are added on top.
 
         Raises
@@ -2464,7 +2612,7 @@ class ElectricalNetwork:
             # the corresponding ``Y_src`` loop closure has already been added to Y.
             # Phase currents per branch at this frequency. First, because the
             # coupled solve also gives the loop current of a Thevenin source.
-            phase_currents = self.compute_phase_currents(freq, sources_with_path)
+            phase_currents = self._compute_phase_currents(freq, sources_with_path)
             self.phase_currents[freq] = phase_currents
             loops = self.thevenin_currents.get(freq, {})
 
@@ -2535,24 +2683,8 @@ class ElectricalNetwork:
             The active fault.
         """
         for name, freqs in self._sources_without_phase_path.items():
-            source = self.sources[name]
-            emit(
-                ModelAssumptionWarning,
-                f"Source '{name}' at bus '{source.bus}' reaches fault "
-                f"'{fault.name}' through the earthing network but has no "
-                f"phase-conductor connection to the fault bus '{fault.bus}' at "
-                f"{render_frequencies(freqs)}, so it contributes no phase "
-                f"current and induces no coupling. Its current is still injected "
-                f"into the earthing system, as if it returned entirely through "
-                f"soil and shields (reduction factor 1 for its share, no "
-                f"coupling relief) -- conservative for its share, although "
-                f"physically the source cannot feed this fault at all. Check "
-                f"whether a branch that should "
-                f"carry the phase conductor is inactive or declared open "
-                f"(phase_impedance_formula 'nan').",
-                code="SOURCE_WITHOUT_PHASE_PATH",
-                elements=[("source", name), ("fault", fault.name)],
-                stacklevel=5,
+            warn_source_without_phase_path(
+                self.sources[name], fault, f" at {render_frequencies(freqs)}", stacklevel=6
             )
         self._sources_without_phase_path = {}
 
@@ -2880,8 +3012,7 @@ class ElectricalNetwork:
         # existence proof. ``run_fault`` does not build them in the
         # default mode, so a caller that switches to ``"paths"`` may find
         # them missing or stale. Silently reading an empty path set would
-        # inject nothing at all and report 0 V at every bus, so rebuild --
-        # the same choice the transient state-space solver makes.
+        # inject nothing at all and report 0 V at every bus, so rebuild.
         if self.network.needs_path_rebuild():
             logger.warning(
                 "phase_current_mode='paths' derives the branch phase currents "
@@ -2930,14 +3061,11 @@ class ElectricalNetwork:
         """``1.0`` for a source that takes its current at the earthing node of its bus, ``0.0`` for remote earth."""
         return 0.0 if source_name in self.feeding.remote else 1.0
 
-    def compute_phase_currents(
+    def _compute_phase_currents(
         self, freq: float, sources_with_path
     ) -> Dict[str, complex]:
         """
         Compute the signed phase current per branch at a given frequency.
-
-        Internal API: also used by :mod:`groundinsight.simulation.transient`;
-        not exported from ``groundinsight`` and free to change in any release.
 
         In the path-based mode (``auto_phase_currents=False``) the contributions are
         accumulated from each source's paths to the active fault. Direction comes from
@@ -3695,8 +3823,8 @@ class ElectricalNetwork:
         the two. A source outside the phase component feeds no phase
         current: its current is injected between its earth node and the
         fault's, as in the earth-side system (``SOURCE_WITHOUT_PHASE_PATH``).
-        Every Thevenin source closes its loop, as in the earth-side matrix
-        (:meth:`thevenin_loop_admittances`), fed or not.
+        A source that does not reach the fault takes no part, as in the
+        earth-side matrix (:meth:`thevenin_loop_admittances`).
 
         Parameters
         ----------
@@ -3726,14 +3854,14 @@ class ElectricalNetwork:
         thevenin: Dict[str, Tuple[int, int, complex, complex]] = {}
         for name, source in self.sources.items():
             bus = self.bus_indices.get(source.bus)
-            if bus is None:
+            if bus is None or name not in feeding:
                 continue
             phase_node = int(node[bus]) if in_component[bus] else fault_idx
             y_src = self._source_admittance(source, freq) if bus != fault_idx else None
             if y_src is not None:
                 stamps.pair(np.array([phase_node]), np.array([bus]),
                             np.array([phase_node]), np.array([bus]), np.array([y_src]))
-            norton = self._source_injection(source, freq, scaling) if name in feeding else None
+            norton = self._source_injection(source, freq, scaling)
             if norton is None:
                 continue
             rhs[phase_node] += norton
@@ -4060,26 +4188,9 @@ class ElectricalNetwork:
         self._phase_proxy_warned = True
 
         names = np.array(tables.branch_names, dtype=object)[rows]
-        branches = sorted(names[relevant])
-        sources = [tables.vs_names[i] for i in loops]
-        message = (_mesh_proxy_message if meshed else _voltage_source_proxy_message)(
-            str(fault_name), branches, sources
-        )
-        if (broken & relevant).any():
-            message += (
-                f" The shield of {_shortlist(sorted(names[broken & relevant]))} is "
-                f"broken (self impedance 'nan'); its phase conductor is kept in the "
-                f"phase network with the length proxy, since a broken shield does "
-                f"not open the phase conductor next to it."
-            )
-        emit(
-            ModelAssumptionWarning,
-            message,
-            code="PHASE_PROXY",
-            elements=[("branch", name) for name in branches]
-            + [("source", name) for name in sources]
-            + [("fault", str(fault_name))],
-            stacklevel=5,
+        warn_phase_proxy(
+            str(fault_name), sorted(names[relevant]), sorted(names[broken & relevant]),
+            [tables.vs_names[i] for i in loops], meshed=meshed, stacklevel=6,
         )
 
     def _add_mutual_currents(self, i_vector, freq, phase_currents):
@@ -4447,45 +4558,6 @@ class ElectricalNetwork:
         names = list(self.bus_indices)
         return [names[i] for i in np.flatnonzero(~earthed_groups[labels])]
 
-    def _floating_group_message(self, freq: float, floating: List[str]) -> str:
-        """
-        The diagnosis for buses connected to one another but not to earth.
-
-        Parameters
-        ----------
-        freq : float
-            Frequency (Hz) of the singular system.
-        floating : list of str
-            Output of :meth:`_floating_buses`.
-
-        Returns
-        -------
-        str
-            The full message for the :class:`ValueError`; it starts with
-            "Singular" like the other messages of :meth:`solve_network`.
-        """
-        if len(floating) == 1:
-            subject = (
-                f"bus {floating[0]!r} has no finite grounding impedance and no "
-                f"branch with a grounding conductor (or loop closure of a "
-                f"voltage source) to an earthed bus, so it has"
-            )
-        else:
-            subject = (
-                f"buses {_shortlist([repr(name) for name in floating])} are "
-                f"connected to one another -- through shields or the loop "
-                f"closure of a voltage source -- but none of them has a finite "
-                f"grounding impedance, so they have"
-            )
-        return (
-            f"Singular admittance matrix at f={freq} Hz: the {subject} no path "
-            f"to reference earth and an undefined potential. A linear solver "
-            f"still returns numbers for a group of such buses (1e15 V and more, "
-            f"from rounding), which is why it is refused here. Give one of them "
-            f"an electrode, connect them to an earthed bus through a branch with "
-            f"a grounding conductor, or deactivate them."
-        )
-
     def _no_ground_reference_message(self, freq, grouped):
         """Build the diagnosis for a network with no path to reference earth.
 
@@ -4624,7 +4696,7 @@ class ElectricalNetwork:
             # returns 1e18 V for it instead of raising (see _component_labels).
             floating = self._floating_buses(freq, Y_matrix)
             if floating:
-                raise ValueError(self._floating_group_message(freq, floating))
+                raise ValueError(floating_group_message(freq, floating))
             try:
                 # Backstops for any remaining singular case (e.g. a disconnected
                 # ungrounded island): scipy may raise, or return a non-finite

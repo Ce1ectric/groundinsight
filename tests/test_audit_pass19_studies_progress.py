@@ -443,10 +443,12 @@ def test_fft_transient_reports_one_call_per_solve_block():
 
 
 def test_fft_transient_progress_follows_the_batch_of_the_byte_budget():
-    """``fft_block_bytes`` shrinks the batch to ``budget // (16 n**2)`` bins,
-    and the progress report follows it: one call per batch."""
+    """``fft_block_bytes`` shrinks the batch to the bins that fit into it, and
+    the progress report follows it: one call per batch."""
     recorder = _Recorder()
-    budget = 16 * 4 * 4 * 100  # four active buses: 100 bins per batch
+    # 100 bins: a matrix for four buses, and for the loop of the ring three
+    # columns of four branches, two of four buses and two of one loop each.
+    budget = 100 * 16 * (4 * 4 + 3 * 4 + 2 * 4 + 2)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = _transient(_ring()).solve(

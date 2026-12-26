@@ -30,9 +30,9 @@ from tests._warning_policy import acknowledge
 #: window is not meant to cover the ring-down.
 SHORT_WINDOW = acknowledge("DC_LIMIT", "TRANSIENT_RINGING")
 
-#: The FFT side of these comparisons skips the mutual coupling the state-space
-#: side models.
-FFT_COUPLING = acknowledge("TRANSIENT_COUPLING_IGNORED")
+#: The impedance of the phase conductor in the loop of the voltage source is
+#: the proxy; what it is does not matter to what these tests look at.
+PROXY_LOOP = acknowledge("PHASE_PROXY_VOLTAGE_SOURCE")
 
 
 # ---------------------------------------------------------------------------
@@ -556,6 +556,7 @@ def test_state_space_parallel_RLC_bus_oscillates():
     assert epr.min() < -0.1, f"Expected negative undershoot, got min={epr.min():.3f}"
 
 
+@PROXY_LOOP
 def test_state_space_voltage_source_R_only_matches_current_norton():
     """A voltage source with purely resistive Z_src must produce the same
     EPR trace as a current source with the Norton-equivalent waveform
@@ -636,6 +637,7 @@ def test_state_space_voltage_source_R_only_matches_current_norton():
     assert 0.3 < abs(epr_v.max()) / max(abs(epr_i.max()), 1e-6) < 3.0
 
 
+@PROXY_LOOP
 def test_state_space_voltage_source_with_L_runs_and_oscillates():
     """A voltage source with R+L source impedance switched onto an RLC
     grounding network must produce a non-trivial transient response."""
@@ -749,7 +751,6 @@ def test_state_space_pi_section_branch_C_lumps_onto_buses():
     )
 
 
-@FFT_COUPLING
 def test_state_space_mutual_coupling_consistent_with_fft():
     """Mutual coupling in state-space must give the same steady-state RMS
     shield current as the FFT solver. The absolute change in the shield
@@ -803,10 +804,9 @@ def test_state_space_mutual_coupling_consistent_with_fft():
     i_ss = np.asarray(res_ss.i_branch_t["link"])[: t.size][steady]
     rms_fft = np.sqrt(np.mean(i_fft ** 2))
     rms_ss = np.sqrt(np.mean(i_ss ** 2))
-    np.testing.assert_allclose(rms_ss, rms_fft, rtol=5e-2)
+    np.testing.assert_allclose(rms_ss, rms_fft, rtol=1e-3)
 
 
-@FFT_COUPLING
 def test_state_space_mutual_matches_fft_in_steady_state():
     """For the same ``self_impedance_formula`` and consistent ``R_mutual``
     / ``M_mutual`` formulas, the state-space and FFT solvers must agree
@@ -857,7 +857,7 @@ def test_state_space_mutual_matches_fft_in_steady_state():
     i_ss = np.asarray(res_ss.i_branch_t["link"])[: t.size][steady]
     rms_fft = np.sqrt(np.mean(i_fft ** 2))
     rms_ss = np.sqrt(np.mean(i_ss ** 2))
-    np.testing.assert_allclose(rms_ss, rms_fft, rtol=5e-2)
+    np.testing.assert_allclose(rms_ss, rms_fft, rtol=1e-3)
 
 
 def test_unknown_solver_raises():

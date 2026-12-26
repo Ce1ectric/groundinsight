@@ -25,7 +25,6 @@ import copy
 import math
 import re
 import sqlite3
-import warnings
 from typing import Dict
 
 import mpmath
@@ -37,10 +36,10 @@ from groundinsight import api
 from groundinsight.analysis import _session
 from groundinsight.database.migration import migrate_database
 from groundinsight.library.earth_return import earth_value
-from groundinsight.simulation import waveforms
 from groundinsight.trench import _mutual_impedance_per_km
 from tests import _reference_mna as ref
 from tests import test_audit_pass19_physics as physics
+from tests._warning_policy import acknowledge
 from tests._trench_cases import CABLES, OVERHEAD, TYPES, add_station, feeders, street
 
 #: Largest relative deviation from the reference solver; the largest found is 3e-12.
@@ -457,27 +456,26 @@ def test_an_outage_takes_the_cable_out_of_the_trench():
     assert not study.bus_results["base"].equals(study.bus_results["K2.1"])
 
 
-def test_a_transient_study_says_that_it_leaves_the_coupling_out():
-    """The potential of the transient is that without a trench, and a warning names the cables."""
-    resistive = gi.BranchType(name="resistive", grounding_conductor=True, self_impedance_formula="0.5*l",
-                              mutual_impedance_formula="0*l")       # nothing else for the solver to remark on
-    solved = {}
+@acknowledge("TRANSIENT_RINGING")  # a sinusoid over whole periods wraps around rightly
+def test_a_transient_study_couples_the_cables_of_a_trench():
+    """A sinusoid over whole periods gives the phasors of ``run_fault``, in the trench and without it.
+
+    The first station of the neighbouring feeder rises to 85 V, without the
+    trench to 16 V. ``test_transient_phase_currents.py`` follows a trench in time.
+    """
+    neighbour = {}
     for trench in (True, False):
-        net = feeders(2, trench=trench, stations=1)
-        for name in net.branches:
-            net.branches[name].type = resistive
+        net = feeders(4, trench=trench, stations=2)
         study = gi.TransientStudy(net, "F1")
-        study.set_source_waveform("Q", waveforms.step(amplitude=100.0))
-        study.set_observation(buses=["F1.1"])
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            solved[trench] = study.solve(t_end=0.02, dt=1e-3).epr_t["F1.1"]
-        found = [w.message for w in caught if getattr(w.message, "code", None) == "TRANSIENT_WITHOUT_TRENCH"]
-        assert len(found) == trench
-        if trench:
-            assert found[0].elements == (("branch", "K1.1"), ("branch", "K2.1"))
-            assert isinstance(found[0], gi.ModelAssumptionWarning) and "'main street'" in str(found[0])
-    assert max(map(abs, solved[True])) > 50.0 and solved[True] == solved[False]
+        study.set_source_waveform("Q", lambda t: 1000.0 * np.cos(2.0 * np.pi * 50.0 * t))
+        study.set_observation(buses=list(net.buses), branches=list(net.branches))
+        result = study.solve(t_end=0.1, dt=1e-3, solver="fft")
+        exact = physics.package_vectors(physics.solve(net), 50.0)
+        for series, phasors in ((result.epr_t, exact["u"]), (result.i_branch_t, exact["i_s"])):
+            for name, phasor in phasors.items():
+                assert np.fft.rfft(series[name])[5] / 50.0 == pytest.approx(phasor, rel=TOLERANCE, abs=1e-9)
+        neighbour[trench] = abs(exact["u"]["F2.1"])
+    assert neighbour == pytest.approx({True: 85.26, False: 15.78}, abs=5e-3)
 
 
 # ---------------------------------------------------------------------------

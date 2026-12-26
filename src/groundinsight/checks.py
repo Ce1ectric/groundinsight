@@ -55,8 +55,8 @@ assumption behind a phase-current proxy, arrive with the result in
 
 import logging
 import math
-from itertools import compress
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from itertools import compress, product
+from typing import Callable, Collection, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -70,7 +70,7 @@ from .models.core_models import (
     Source,
     validate_frequencies,
 )
-from .supply import fault_level, supply_areas
+from .supply import carrying_level, fault_level, feeds_level, supply_areas
 from .trench import TrenchImpedances, common_lengths, groups_in_trench, trench_members
 from .utils.impedance_calculator import check_passive_impedance
 
@@ -843,89 +843,209 @@ def _referenced(impedance) -> bool:
     return value != 0 and math.isfinite(value.real) and math.isfinite(value.imag)
 
 
+def _closed(impedance) -> bool:
+    """Whether a stored impedance lets a current pass: there is one, and it is finite."""
+    return impedance is not None and math.isfinite(impedance.real) and math.isfinite(impedance.imag)
+
+
+class _Islands:
+    """
+    The groups of buses that closed shields join at one frequency.
+
+    Parameters
+    ----------
+    buses : dict of str to Bus
+        The active buses.
+    branches : list of Branch
+        The active branches between them.
+    frequency : float
+        Frequency in Hz.
+
+    Attributes
+    ----------
+    earthed : set of str
+        One bus for every group with a reference to earth.
+    """
+
+    def __init__(self, buses: Dict[str, Bus], branches: List[Branch], frequency: float):
+        joined = _UnionFind(list(buses))
+        for branch in branches:
+            if branch.type.grounding_conductor and _closed((branch.self_impedance or {}).get(frequency)):
+                joined.union(branch.from_bus, branch.to_bus)
+        self._group = {name: joined.find(name) for name in buses}
+        self.earthed = {
+            self._group[name] for name, bus in buses.items() if _referenced((bus.impedance or {}).get(frequency))
+        }
+
+    def floating(self, tied: Collection[str] = ()) -> List[Tuple[str, ...]]:
+        """
+        The groups without a reference to earth.
+
+        Parameters
+        ----------
+        tied : collection of str, optional
+            Buses that something else than a shield ties together.
+
+        Returns
+        -------
+        list of tuple of str
+            The buses of every group.
+        """
+        held = {self._group[bus] for bus in tied}
+        held = self.earthed | held if self.earthed & held else self.earthed
+        groups: Dict[str, List[str]] = {}
+        for name, group in self._group.items():
+            if group not in held:
+                groups.setdefault(group, []).append(name)
+        return [tuple(names) for names in groups.values()]
+
+
+def _voltage_sources_feeding(network: Network, fault: str) -> List[Source]:
+    """The voltage sources that active branches join to a fault and that belong to its voltage level."""
+    try:
+        level = carrying_level(network, fault)
+    except ValueError:  # reported as FAULT_VOLTAGE_LEVEL_AMBIGUOUS
+        level = None
+    joined = [network.sources[name] for name in network.sources_reaching(fault)]
+    return [source for source in joined if source.source_type == "voltage" and feeds_level(source, level)]
+
+
+def _voltage_sources_by_fault(report: _Report, buses: Collection[str]) -> Dict[str, List[Source]]:
+    """
+    The voltage sources that feed every checked fault.
+
+    Parameters
+    ----------
+    report : _Report
+        The report; its network must be consistent.
+    buses : collection of str
+        The active buses.
+
+    Returns
+    -------
+    dict of str to list of Source
+        By the name of the fault, for the faults on an active bus. Without
+        one a single entry with an empty name holds every voltage source.
+    """
+    faults = [name for name in report.checked_faults if report.faults[name].bus in buses]
+    if faults:
+        return {name: _voltage_sources_feeding(report.network, name) for name in faults}
+    return {"": [s for s in report.sources.values() if s.source_type == "voltage" and s.bus in buses]}
+
+
+def _tied_buses(report: _Report, islands: _Islands, fault: str, sources: List[Source], frequency: float) -> Set[str]:
+    """
+    The buses that the loops of the voltage sources tie together.
+
+    Parameters
+    ----------
+    report : _Report
+        The report; its network must be consistent.
+    islands : _Islands
+        The earthing islands at ``frequency``.
+    fault : str
+        Name of the fault. An empty one stands for a fault that is not there
+        yet: it could tie the sources to every earthed bus.
+    sources : list of Source
+        The voltage sources that feed it.
+    frequency : float
+        Frequency in Hz; a source with an infinite impedance there ties nothing.
+
+    Returns
+    -------
+    set of str
+        Names of the buses.
+    """
+    ends = {source.bus for source in sources if _closed((source.source_impedance or {}).get(frequency))}
+    return ends | ({report.faults[fault].bus} if fault else islands.earthed)
+
+
+def _floating_islands(
+    report: _Report, buses: Dict[str, Bus], branches: List[Branch]
+) -> Dict[Tuple[str, ...], Tuple[List[float], List[str]]]:
+    """
+    The earthing islands without a reference to earth.
+
+    Parameters
+    ----------
+    report : _Report
+        The report; its network must be consistent.
+    buses : dict of str to Bus
+        The active buses.
+    branches : list of Branch
+        The active branches between them.
+
+    Returns
+    -------
+    dict of tuple of str to tuple of (list of float, list of str)
+        By the buses of an island the frequencies and the faults it floats
+        at, the latter as in :func:`_voltage_sources_by_fault`.
+    """
+    islands = {frequency: _Islands(buses, branches, frequency) for frequency in report.frequencies}
+    loose = [frequency for frequency, at in islands.items() if at.floating()]
+    feeding = _voltage_sources_by_fault(report, buses) if loose else {}
+    found: Dict[Tuple[str, ...], Tuple[Dict[float, None], Dict[str, None]]] = {}
+    for frequency, (fault, sources) in product(loose, feeding.items()):
+        at = islands[frequency]
+        for island in at.floating(_tied_buses(report, at, fault, sources, frequency)):
+            frequencies, faults = found.setdefault(island, ({}, {}))
+            frequencies[frequency] = faults[fault] = None
+    return {island: (list(frequencies), list(faults)) for island, (frequencies, faults) in found.items()}
+
+
+def _links(report: _Report, buses: Mapping[str, Bus]) -> List[Branch]:
+    """The active branches between two different ones of some buses."""
+    ends = [({branch.from_bus, branch.to_bus}, branch) for branch in report.branches.values() if branch.active]
+    return [branch for pair, branch in ends if len(pair) == 2 and pair <= buses.keys()]
+
+
 def _check_topology(report: _Report) -> None:
     """
     Isolated buses and earthing islands without a reference to earth.
 
     An *earthing island* is a set of active buses joined, at one frequency, by
-    active grounding conductors with a finite self impedance -- exactly the
-    couplings of the nodal matrix. An island none of whose buses has a finite,
-    non-zero grounding impedance at that frequency has no reference to earth:
-    its block of the matrix is singular and its potential undefined (the
-    solver raises, or returns arbitrary values). An island that holds the bus
-    of a Thevenin source is skipped, because the source's loop impedance ties
-    it to the fault bus.
+    active grounding conductors with a finite self impedance. An island none
+    of whose buses has a finite, non-zero grounding impedance at that
+    frequency has no reference to earth: its block of the nodal matrix is
+    singular and its potential undefined, and the solver raises. A voltage
+    source that feeds a fault ties its island to that of the fault bus,
+    because its impedance closes the loop between the two.
     """
     if not report.consistent:
         return
-    active = [name for name, bus in report.buses.items() if bus.active]
-    active_set = set(active)
+    buses = {name: bus for name, bus in report.buses.items() if bus.active}
+    branches = _links(report, buses)
+    joined = {end for branch in branches for end in (branch.from_bus, branch.to_bus)}
+    for name in buses:
+        if name not in joined and len(buses) > 1:
+            report.add(
+                "ISOLATED_BUS",
+                f"Bus '{name}' has no active branch to any other bus; it "
+                "takes no part in the calculation.",
+                [("bus", name)],
+            )
+    for island, (frequencies, faults) in _floating_islands(report, buses, branches).items():
+        _report_floating_island(report, island, frequencies, faults)
 
-    degree: Dict[str, int] = {name: 0 for name in active}
-    for branch in report.branches.values():
-        if (
-            branch.active
-            and branch.from_bus in active_set
-            and branch.to_bus in active_set
-            and branch.from_bus != branch.to_bus
-        ):
-            degree[branch.from_bus] += 1
-            degree[branch.to_bus] += 1
-    if len(active) > 1:
-        for name in active:
-            if degree[name] == 0:
-                report.add(
-                    "ISOLATED_BUS",
-                    f"Bus '{name}' has no active branch to any other bus; it "
-                    "takes no part in the calculation.",
-                    [("bus", name)],
-                )
 
-    thevenin_buses = {
-        source.bus
-        for source in report.sources.values()
-        if source.source_type == "voltage"
-    }
-    floating: Dict[Tuple[str, ...], List[float]] = {}
-    for freq in report.frequencies:
-        islands = _UnionFind(active)
-        for branch in report.branches.values():
-            if not (
-                branch.active
-                and branch.type.grounding_conductor
-                and branch.from_bus in active_set
-                and branch.to_bus in active_set
-            ):
-                continue
-            z = (branch.self_impedance or {}).get(freq)
-            if z is None:
-                continue
-            value = complex(float(z.real), float(z.imag))
-            if math.isfinite(value.real) and math.isfinite(value.imag):
-                islands.union(branch.from_bus, branch.to_bus)
-        members: Dict[str, List[str]] = {}
-        for name in active:
-            members.setdefault(islands.find(name), []).append(name)
-        for buses in members.values():
-            if thevenin_buses & set(buses):
-                continue
-            if not any(
-                _referenced((report.buses[b].impedance or {}).get(freq)) for b in buses
-            ):
-                floating.setdefault(tuple(buses), []).append(freq)
-    for buses, freqs in floating.items():
-        shown = ", ".join(f"'{b}'" for b in buses[:5]) + (
-            f" and {len(buses) - 5} more" if len(buses) > 5 else ""
-        )
-        report.add(
-            "FLOATING_ISLAND",
-            f"Bus(es) {shown} form a group joined by grounding conductors "
-            f"with no reference to earth at {_render(freqs)}: no bus of the "
-            "group has a finite, non-zero grounding impedance, so its "
-            "potential is undefined and the solve fails. Give one of them an "
-            "electrode, or connect the group to the rest of the network.",
-            [("bus", b) for b in buses],
-        )
+def _report_floating_island(
+    report: _Report, island: Tuple[str, ...], frequencies: List[float], faults: List[str]
+) -> None:
+    """Add the ``FLOATING_ISLAND`` record of one entry of :func:`_floating_islands`."""
+    shown = ", ".join(f"'{bus}'" for bus in island[:5]) + (
+        f" and {len(island) - 5} more" if len(island) > 5 else ""
+    )
+    named = [f"'{fault}'" for fault in faults if fault]
+    where = f" for {', '.join(named[:5])}" if 0 < len(named) < len(report.checked_faults) else ""
+    report.add(
+        "FLOATING_ISLAND",
+        f"Bus(es) {shown} form a group joined by grounding conductors "
+        f"with no reference to earth at {_render(frequencies)}: no bus of the "
+        "group has a finite, non-zero grounding impedance, so its "
+        f"potential is undefined and the solve{where} fails. Give one of them an "
+        "electrode, or connect the group to the rest of the network.",
+        [("bus", bus) for bus in island],
+    )
 
 
 def _shields(report: _Report) -> Tuple[np.ndarray, np.ndarray]:

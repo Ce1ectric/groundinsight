@@ -211,7 +211,7 @@ category and the function whose docstring describes the condition:
 | `IMPORT_SWITCH_NOT_IMPORTED` | `InputWarning` | `from_pandapower`: closed bus-to-bus switches without `switch_branch_type` |
 | `IMPORT_VOLTAGE_LEVEL_MISMATCH` | `InputWarning` | `from_pandapower`: the default bus type declares another voltage level |
 | `PARALLEL_COEFFICIENT_DEFAULT` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: parallel routes with default coefficients |
-| `PHASE_PROXY` | `ModelAssumptionWarning` | `run_fault`: a meshed phase network split, or the current of a voltage source computed, with proxy impedances |
+| `PHASE_PROXY` | `ModelAssumptionWarning` | `run_fault`, `TransientStudy.solve`: a meshed phase network split, or the current of a voltage source computed, with proxy impedances |
 | `PROJECT_FILE_LEGACY_ENCODING` | `InputWarning` | `load_network_from_json`: a file that is not UTF-8 |
 | `SC_DATA_INCOMPLETE` | `InputWarning` | `resolve_fault_sc_characteristics`: sources without IEC 60909 data |
 | `SC_KAPPA_MISSING` | `InputWarning` | `read_shortcircuit_results`: no `kappa` derivable for a bus |
@@ -224,19 +224,16 @@ category and the function whose docstring describes the condition:
 | `SCALINGS_INCOMPLETE` | `InputWarning` | `run_fault`: a fault's scalings miss network frequencies |
 | `SOURCE_FREQUENCY_GAP` | `InputWarning` | `run_fault`: a source misses network frequencies |
 | `SOURCE_FREQUENCY_OUTSIDE_NETWORK` | `InputWarning` | `Network.add_source`: values at frequencies the network does not solve |
-| `SOURCE_WITHOUT_PHASE_PATH` | `ModelAssumptionWarning` | `run_fault`: a source with no phase-conductor path to the fault |
+| `SOURCE_WITHOUT_PHASE_PATH` | `ModelAssumptionWarning` | `run_fault`, `TransientStudy.solve`: a source with no phase-conductor path to the fault |
 | `THERMAL_DATA_INCOMPLETE` | `InputWarning` | `check_conductor_limits` / `check_node_limits`: half-declared thermal data |
 | `THERMAL_DC_EXCLUDED` | `ModelAssumptionWarning` | `check_conductor_limits` / `check_node_limits`: 0 Hz left out of the adiabatic check |
 | `TOUCH_FACTORS_MISSING` | `InputWarning` | `check_touch_voltages`: no bus of the result has a tabulated touch factor |
 | `THEVENIN_COUPLING` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: a Thevenin source drives coupled branches |
-| `TRANSIENT_BRANCH_SKIPPED` | `InputWarning` | `TransientStudy.solve` (state space): branches without `R_self`/`L_self` |
-| `TRANSIENT_COUPLING_SKIPPED` | `TransientModelWarning` | `TransientStudy.solve` (state space): coupling of voltage sources |
+| `TRANSIENT_BRANCH_SKIPPED` | `InputWarning` | `TransientStudy.solve` (state space): shields of branches without `R_self`/`L_self` |
 | `TRANSIENT_MODEL` | `TransientModelWarning` | `TransientStudy.solve`: the model is narrower than the input |
-| `TRANSIENT_PHASE_SPLIT` | `ModelAssumptionWarning` | `TransientStudy.solve` (state space): frequency-dependent phase split |
 | `TRANSIENT_WITHOUT_NEUTRALS` | `ModelAssumptionWarning` | `TransientStudy.solve`: neutral-point elements and charging currents take no part |
-| `TRANSIENT_WITHOUT_TRENCH` | `ModelAssumptionWarning` | `TransientStudy.solve`: the coupling between the branches of a trench is left out |
 | `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | `TransientModelWarning` | `TransientStudy.solve` (state space): mutual data on resistive branches |
-| `TRANSIENT_SOURCE_NOT_CONNECTED` | `InputWarning` | `TransientStudy.solve` (FFT): a source without connection to the fault |
+| `TRANSIENT_SOURCE_NOT_CONNECTED` | `InputWarning` | `TransientStudy.solve`: a source with a waveform that does not feed the fault |
 
 `gi.check_network` returns its own codes, listed [above](#pre-flight-check);
 `SCALINGS_INCOMPLETE`, `SOURCE_FREQUENCY_GAP` and

@@ -206,6 +206,15 @@ _DC_IMAG_ATOL: float = 1e-12
 #: resistivity that produced the impedances in the first place.
 _DC_SUBSTITUTE_FACTOR: float = float(np.sqrt(np.finfo(float).eps))
 
+#: Impedance at 0 Hz up to which an element is no scale for the substitute.
+#: A limit of zero is read at 1e-8 Hz (:data:`_DC_PROBE_FREQUENCIES`), and
+#: something is left of it: ``(omega*L)**2/R`` of an electrode ``R`` parallel
+#: ``L``, 2.5e-19 Ohm for 1 Ohm and 8 mH, or 1e-11 Ohm per km of an earth
+#: return. Scaled to that the substitute was 4e-27 Ohm, and every other
+#: element drowned in the rounding of its reciprocal. Conductors and
+#: electrodes have more: a metre of copper with 50 mm**2 has 4e-4 Ohm.
+_DC_RESIDUE_OHM: float = 1e-9
+
 #: Reference impedance used when the network offers none, i.e. when *every*
 #: impedance at 0 Hz is a short. Such a network has no path to earth at all and
 #: its admittance matrix is singular whatever the substitute is, so this value
@@ -1354,6 +1363,7 @@ def dc_substitute_impedance(
     shorted_elements: List[str],
     *,
     context: str,
+    stacklevel: int = 3,
 ) -> float:
     """Size and announce the stand-in for impedances that are zero at 0 Hz.
 
@@ -1386,14 +1396,17 @@ def dc_substitute_impedance(
     ----------
     magnitudes : list of float
         ``abs(Z)`` of every *usable* impedance in the network at that
-        frequency, i.e. finite and non-zero. Non-finite entries are ignored, so
-        callers may pass them.
+        frequency, i.e. finite and non-zero. Callers may pass the others as
+        well: non-finite entries are ignored, and so is what is left of a
+        limit of zero, up to ``_DC_RESIDUE_OHM``.
     shorted_elements : list of str
         Names of the elements being substituted, used in the warning. Must not
         be empty.
     context : str
         Where this happened, e.g. ``"steady-state solve"`` or
         ``"transient FFT grid"``.
+    stacklevel : int, optional
+        As for :func:`warnings.warn`, counted from here.
 
     Returns
     -------
@@ -1403,7 +1416,7 @@ def dc_substitute_impedance(
     pool = [
         magnitude
         for magnitude in magnitudes
-        if magnitude > 0.0 and np.isfinite(magnitude)
+        if magnitude > _DC_RESIDUE_OHM and np.isfinite(magnitude)
     ]
     reference = min(pool) if pool else _DC_SUBSTITUTE_FALLBACK_OHM
     substitute = _DC_SUBSTITUTE_FACTOR * reference
@@ -1433,10 +1446,10 @@ def dc_substitute_impedance(
         f"instead (sqrt(machine epsilon) times {reference_note}). That "
         "reproduces the ideal short to roughly five significant digits and is "
         "far better than dropping the element, which would model a short as "
-        "an open circuit. Only the 0 Hz bin is affected. For an exact result, "
-        "model the two buses of an ideal bond as a single bus.",
+        "an open circuit. Only what is calculated at 0 Hz is affected. For an "
+        "exact result, model the two buses of an ideal bond as a single bus.",
         DCLimitWarning,
-        stacklevel=3,
+        stacklevel=stacklevel,
     )
     return substitute
 

@@ -227,12 +227,14 @@ For non-sinusoidal fault currents (fault inception, DC offset
 asymmetry, clearing, switching transients) the
 `groundinsight.simulation.transient` sub-module adds a time-domain
 layer on top of the same network model. Two solver paths are
-available: an FFT-based path that re-uses the existing
-`impedance_formula` of `BusType` and `BranchType` per FFT bin, and a
+available: an FFT-based path that evaluates the impedance formulas of
+`BusType` and `BranchType` at every FFT bin, and a
 state-space ODE path that consumes the lumped RLC fields
 (`R_formula`, `L_formula`, `C_formula`, `R_self_formula`,
 `L_self_formula`, `C_self_formula`, `R_mutual_formula`,
-`M_mutual_formula`) and integrates with `scipy.signal.lsim`. Source
+`M_mutual_formula`) and integrates with `scipy.signal.lsim`. Both solve
+shields, electrodes and phase conductors together, as the stationary
+solve does. Source
 waveforms come from the `groundinsight.simulation.waveforms`
 library (`step`, `sinusoidal_with_dc_offset`,
 `damped_oscillation`) or from any user-supplied vectorised callable

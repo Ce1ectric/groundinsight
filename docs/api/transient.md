@@ -18,17 +18,11 @@ behaviour:
 
 - **FFT solver (`solver="fft"`)** — samples the user waveform on a
   regular time grid, transforms to the frequency domain via NumPy's
-  real-valued FFT, evaluates the existing nodal-admittance solve at
-  every FFT bin, and transforms the bus voltages back via IFFT. It
-  reuses `BusType.impedance_formula` and
-  `BranchType.self_impedance_formula` and is therefore consistent
+  real-valued FFT, solves the network at every FFT bin, and transforms
+  the bus voltages back via IFFT. It evaluates the impedance formulas of
+  `BusType` and `BranchType` at every bin and is therefore consistent
   with the stationary results bin-by-bin. Only current sources are
-  accepted, and only those with a galvanic connection to the fault bus
-  inject — the same rule the stationary solver applies through its
-  source-to-fault paths. Mutual coupling is **not** evaluated by this
-  path; a network that carries it raises a `TransientModelWarning`, and
-  the state-space solver is the one that models it. The DFT's
-  periodicity is checked at the end of the window and
+  accepted. The DFT's periodicity is checked at the end of the window and
   `solve(..., zero_pad=True)` solves on a doubled window when the
   response has not decayed.
 - **State-space solver (`solver="state_space"`)** — assembles a
@@ -37,8 +31,17 @@ behaviour:
   `BranchType` (`R_formula`, `L_formula`, `C_formula`,
   `R_self_formula`, `L_self_formula`, `C_self_formula`,
   `R_mutual_formula`, `M_mutual_formula`) and integrates with
-  `scipy.signal.lsim`. Voltage sources, Carson-style mutual coupling
-  and pi-section branch capacitance are supported.
+  `scipy.signal.lsim`. It takes current and voltage sources and
+  models the capacitance of a branch as a pi-section.
+
+Both calculate the network of `gi.run_fault`: electrodes, shields and
+phase conductors, with the coupling between them and between the branches
+of a [trench](../explanation/trench.md). A current source sends its
+current to the fault, divided in a mesh as the impedances have it at
+every instant; the current of a voltage source follows from its whole
+loop. The phase conductors enter through `phase_impedance_formula`, which
+a mesh and a voltage source need. Only a source that feeds the fault
+injects, by the rule of the stationary solve.
 
 Source waveforms are produced by the small library in
 [`groundinsight.simulation.waveforms`](#waveforms): `step`,

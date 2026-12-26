@@ -138,18 +138,18 @@ class TransientModelWarning(GroundinsightWarning):
 
     Current cases:
 
-    * the FFT solver meeting a branch with mutual coupling, which it does
-      not evaluate (the stationary solver and the state-space solver do),
+    * the FFT window ending while the response still rings, so that its tail
+      wraps around into the start of the trace,
+    * buses without a path to earth at 0 Hz, where the FFT solver leaves out
+      the constant component of the response,
     * either transient solver meeting an active fault with per-frequency
       ``scalings`` other than 1, which is a frequency-domain concept the
       time-domain source waveform replaces,
     * a mutual inductance larger than the branch's own ``L_self``, which is
       not physically realisable for two coupled conductors and is almost
       always a mH/H unit slip,
-    * the state-space solver meeting a voltage source that reaches the fault,
-      whose coupling it does not model (code ``TRANSIENT_COUPLING_SKIPPED``),
-      or a purely resistive branch carrying mutual data
-      (``TRANSIENT_RESISTIVE_COUPLING_IGNORED``).
+    * the state-space solver meeting a purely resistive branch that carries
+      mutual data (code ``TRANSIENT_RESISTIVE_COUPLING_IGNORED``).
 
     Notes
     -----
@@ -1349,8 +1349,8 @@ class BusType(_ReadOnlyType):
     For transient simulations the type can additionally carry an explicit
     lumped-element decomposition ``R_formula`` / ``L_formula`` /
     ``C_formula``. These are parallel to ``impedance_formula``: the
-    frequency-domain solver ignores them, the FFT- and state-space-based
-    transient solvers consume them. The duplication is intentional so
+    frequency-domain solver and the FFT transient solver ignore them, the
+    state-space solver consumes them. The duplication is intentional so
     that the stationary model and the transient equivalent can be
     parameterised independently — a substation grounding, for example,
     may be modelled as a constant ``R`` in the stationary formula while
@@ -1373,14 +1373,14 @@ class BusType(_ReadOnlyType):
         ``Z(f, rho)``. Mandatory.
     R_formula : str, optional
         SymPy formula for the lumped resistance ``R(rho, f)`` in Ohm.
-        Used only by the transient solvers.
+        Used only by the state-space transient solver.
     L_formula : str, optional
         SymPy formula for the lumped inductance ``L(rho, f)`` in Henry.
-        Used only by the transient solvers.
+        Used only by the state-space transient solver.
     C_formula : str, optional
         SymPy formula for the lumped capacitance to remote earth
-        ``C(rho, f)`` in Farad. Used only by the transient solvers
-        (typically only relevant for HF studies).
+        ``C(rho, f)`` in Farad. Used only by the state-space transient
+        solver (typically only relevant for HF studies).
     earthing_conductor_material : {'Cu', 'Al', 'Steel'}, optional
         Material of the **earthing conductor** (*Erdungsleiter*) — the
         lumped connection that carries the earth-fault current from the
@@ -1821,8 +1821,8 @@ class BranchType(_ReadOnlyType):
     relevant for HF studies), ``R_mutual_formula`` (Carson earth-return
     resistance term) and ``M_mutual_formula`` (mutual inductance to the
     parallel phase conductor). These are parallel to the impedance
-    formulas: the frequency-domain solver ignores them, the state-space
-    and FFT-based transient solvers consume them. The duplication is
+    formulas: the frequency-domain solver and the FFT transient solver
+    ignore them, the state-space solver consumes them. The duplication is
     intentional so the stationary and transient parameterisations can be
     maintained independently.
 
@@ -1842,23 +1842,24 @@ class BranchType(_ReadOnlyType):
     phase_impedance_formula : str, optional
         SymPy formula for the series impedance of the *phase* conductor
         of this branch, in the same symbols ``f``, ``rho``, ``l`` as the
-        other formulas. Consumed only by the automatic phase-current
-        distribution; the admittance matrix never sees it.
+        other formulas. Consumed by the automatic phase-current
+        distribution and by both transient solvers; the admittance matrix
+        never sees it.
     R_self_formula : str, optional
-        Per-branch series resistance in Ohm. Used only by the transient
-        solvers.
+        Per-branch series resistance in Ohm. Used only by the state-space
+        transient solver.
     L_self_formula : str, optional
-        Per-branch series inductance in Henry. Used only by the transient
-        solvers.
+        Per-branch series inductance in Henry. Used only by the
+        state-space transient solver.
     C_self_formula : str, optional
         Per-branch shunt capacitance to remote earth in Farad. Used only
-        by the transient solvers.
+        by the state-space transient solver.
     R_mutual_formula : str, optional
         Per-branch mutual resistance (Carson earth-return) in Ohm. Used
-        only by the transient solvers.
+        only by the state-space transient solver.
     M_mutual_formula : str, optional
-        Per-branch mutual inductance in Henry. Used only by the transient
-        solvers.
+        Per-branch mutual inductance in Henry. Used only by the
+        state-space transient solver.
     conductor_material : {'Cu', 'Al', 'Steel'}, optional
         Material of the shield or earth wire, for the adiabatic thermal check
         of :func:`groundinsight.check_conductor_limits`.
@@ -2026,7 +2027,7 @@ class Branch(_NetworkElement):
         Phase-conductor impedance per frequency, evaluated from
         ``BranchType.phase_impedance_formula``; ``None`` without that
         formula. Read by the phase-current solve (``phase_current_mode=
-        "auto"``).
+        "auto"``) and by the state-space transient solver.
     R_self, L_self, C_self : dict of float to float, optional
         Series resistance (Ohm), series inductance (H) and shunt capacitance
         to remote earth (F) per frequency, from the matching ``*_formula``

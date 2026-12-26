@@ -12,8 +12,8 @@ Four comparisons, from the same equations to a larger model:
   limits of its electrodes and lengths.
 * **The earthing impedance in pandapower**, as the short-circuit impedance of
   the network of shields and electrodes.
-* **The state-space solver and ngspice in the time domain**, for a fault
-  current with a DC offset.
+* **The transient solvers and ngspice in the time domain**, for a fault
+  current that is given and for one that a voltage source drives.
 * **The full three-phase network in OpenDSS**, with healthy phases,
   distributed capacitances and neutral-point elements instead of the
   assumptions of the model. Here the two differ, and the documentation page
@@ -447,7 +447,7 @@ def test_the_table_of_the_random_rings(kind):
 
 
 # ---------------------------------------------------------------------------
-# the state-space solver and ngspice in the time domain
+# the transient solvers and ngspice in the time domain
 # ---------------------------------------------------------------------------
 
 #: Illustrative 50 Hz impedances in Ohm/km: phase conductor, shield, coupling.
@@ -455,6 +455,9 @@ CABLE_A = {"pp": 0.27 + 0.75j, "ss": 0.29 + 0.60j, "ps": 0.05 + 0.60j}
 CABLE_B = {"pp": 0.11 + 0.71j, "ss": 0.22 + 0.58j, "ps": 0.05 + 0.58j}
 LINE = {"pp": 0.36 + 0.72j}
 
+#: Resistance of the electrodes in Ohm.
+TIME_DOMAIN_ELECTRODES = {"UW": 0.5, "S1": 2.0, "S2": 5.0, "S3": 2.0}
+#: Faulted station and sections with their length in km.
 TIME_DOMAIN = {
     "feeder": ("S3", [("UW", "S1", 3.0, CABLE_A), ("S1", "S2", 2.0, CABLE_B), ("S2", "S3", 4.0, CABLE_A)]),
     "ring of two cable types": ("S2", [("UW", "S1", 3.0, CABLE_A), ("S1", "S2", 2.0, CABLE_B),
@@ -464,23 +467,43 @@ TIME_DOMAIN = {
 }
 
 
-def transient_deviation(name: str) -> float:
-    """
-    Largest difference of any station potential over the largest potential, 200 ms after the inception.
+class InTime(NamedTuple):
+    """One comparison in time: the waveform is Python as well as SPICE, in ``time``."""
 
-    1000 A with a full DC offset (time constant 45 ms) feed the fault; the
-    phase conductors are given to the package by ``Z_red(f)``, which contains
-    the frequency-independent resistances and inductances ngspice gets.
-    """
-    fault, sections = TIME_DOMAIN[name]
-    electrodes = {"UW": 0.5, "S1": 2.0, "S2": 5.0, "S3": 2.0}
-    peak, omega, tau, dt, t_end = math.sqrt(2) * 1000, 2 * math.pi * F, 0.045, 2e-5, 0.2
+    solver: str
+    wave: str
+    t_end: float
+    allowed: float
+    source_impedance: Optional[complex] = None
 
+
+OMEGA = 2 * math.pi * F
+IN_TIME = {
+    # 1000 A with a full DC offset, which the inductances of a ring divide and not its impedances
+    "given current": InTime(
+        "state_space", f"{math.sqrt(2) * 1000!r} * (exp(-time / 0.045) - cos({OMEGA!r} * time))", 0.2, 1e-5),
+    # 11.5 kV from a zero crossing: the whole loop decides how the current rises, settles and divides
+    "voltage source": InTime(
+        "state_space", f"{math.sqrt(2) * 11547!r} * sin({OMEGA!r} * time)", 0.2, 1e-5, source_impedance=0.5 + 2j),
+    # a pulse that dies out in the window, as the FFT needs it; 20 us cut off a little of its spectrum
+    "given pulse": InTime(
+        "fft", f"{math.sqrt(2) * 1000!r} * exp(-time / 0.02) * sin({OMEGA!r} * time)", 0.4, 2e-4),
+}
+
+
+def time_domain_network(name: str, source_impedance: Optional[complex]) -> gi.Network:
+    """
+    A network of ``TIME_DOMAIN`` whose types hold what ngspice gets.
+
+    The phase conductors are given to the package by ``Z_red(f)``, which
+    contains the frequency-independent resistances and inductances of ngspice.
+    """
     def per_km(z: complex) -> str:
         return f"({z.real!r} + j*{z.imag!r}*f/50)"
 
+    fault, sections = TIME_DOMAIN[name]
     net = gi.create_network(name=name, frequencies=[F])
-    for station, resistance in electrodes.items():
+    for station, resistance in TIME_DOMAIN_ELECTRODES.items():
         gi.create_bus(name=station, network=net, type=gi.BusType(
             name=station, system_type="station", voltage_level=20.0, impedance_formula=repr(resistance),
             R_formula=repr(resistance)))
@@ -494,47 +517,50 @@ def transient_deviation(name: str) -> float:
             branch_type = gi.BranchType(
                 name=f"cable {k}", grounding_conductor=True, self_impedance_formula=f"{ss}*l",
                 mutual_impedance_formula=f"{ps}*l", phase_impedance_formula=f"({pp} - {ps}**2/{ss})*l",
-                R_self_formula=f"{z['ss'].real!r}*l", L_self_formula=f"{z['ss'].imag / omega!r}*l",
-                R_mutual_formula=f"{z['ps'].real!r}*l", M_mutual_formula=f"{z['ps'].imag / omega!r}*l")
+                R_self_formula=f"{z['ss'].real!r}*l", L_self_formula=f"{z['ss'].imag / OMEGA!r}*l",
+                R_mutual_formula=f"{z['ps'].real!r}*l", M_mutual_formula=f"{z['ps'].imag / OMEGA!r}*l")
         gi.create_branch(name=f"L{k}", type=branch_type, from_bus=a, to_bus=b, length=km, network=net)
-    gi.create_source(name="Q", bus="UW", values={F: 1000.0}, network=net)
+    if source_impedance is None:
+        gi.create_source(name="Q", bus="UW", values={F: 1000.0}, network=net)
+    else:
+        gi.create_voltage_source(name="Q", bus="UW", voltage={F: 11547.0}, source_impedance={F: source_impedance},
+                                 network=net)
     gi.create_fault(name="F1", bus=fault, network=net)
-    study = gi.TransientStudy(net, "F1")
-    study.set_source_waveform("Q", gi.waveforms.sinusoidal_with_dc_offset(
-        amplitude=peak, frequency_hz=F, phase_rad=-math.pi / 2, dc_amplitude=peak, dc_decay_tau=tau))
-    study.set_observation(buses=list(electrodes))
-    mine = study.solve(t_end=t_end, dt=dt, solver="state_space")
+    return net
+
+
+@pytest.mark.parametrize("kind", IN_TIME)
+@pytest.mark.parametrize("name", TIME_DOMAIN)
+def test_the_transient_solvers_follow_ngspice(name, kind):
+    """Every station potential at every instant, relative to the largest one.
+
+    Measured 4e-6 for the state-space solver and 1.3e-4 for the FFT solver.
+    """
+    _need("ngspice")
+    solver, wave, t_end, allowed, source_impedance = IN_TIME[kind]
+    fault, sections = TIME_DOMAIN[name]
+    study = gi.TransientStudy(time_domain_network(name, source_impedance), "F1")
+    study.set_source_waveform(
+        "Q", lambda t: eval(wave, {"exp": np.exp, "sin": np.sin, "cos": np.cos, "time": t}))
+    study.set_observation(buses=list(TIME_DOMAIN_ELECTRODES))
+    mine = study.solve(t_end=t_end, dt=2e-5, solver=solver)
 
     time, potentials = ext.ngspice_transient(
-        electrodes, [(a, b, {key: value * km for key, value in z.items()}) for a, b, km, z in sections], "UW", fault,
-        f"{peak:.12g}*(sin({omega:.15g}*time - {math.pi / 2:.15g}) + exp(-time/{tau}))", t_end, dt)
+        TIME_DOMAIN_ELECTRODES, [(a, b, {key: z * km for key, z in kinds.items()}) for a, b, km, kinds in sections],
+        "UW", fault, wave, t_end, 2e-5, source_impedance)
     instants = np.asarray(mine.time_s)
     difference = max(np.abs(-np.asarray(mine.epr_t[station]) - np.interp(instants, time, values)).max()
                      for station, values in potentials.items())
-    return difference / max(np.abs(values).max() for values in potentials.values())
+    assert difference <= allowed * max(np.abs(values).max() for values in potentials.values())
 
 
-def _share_of_the_peak(page: Path) -> Dict[str, str]:
-    """What a page says that the fixed phase split costs, by ring."""
-    text = " ".join(page.read_text(encoding="utf-8").split())
-    rings = "|".join(name for name in TIME_DOMAIN if name != "feeder")
-    return {ring: cell for cell, ring in re.findall(rf"([\d.]+ %)(?: of the peak)?(?: EPR)? on a ({rings})", text)}
-
-
-def test_the_state_space_solver_on_a_feeder():
-    """Every station potential of a fully offset fault current meets ngspice to 1e-5 of the peak."""
-    _need("ngspice")
-    assert transient_deviation("feeder") <= 1e-5
-
-
-@pytest.mark.parametrize("name", ["ring of two cable types", "ring with an overhead section"])
-def test_the_fixed_phase_split_of_the_state_space_solver(name):
-    """In a ring the 50 Hz split serves the DC offset as well; the page says what that costs."""
-    _need("ngspice")
-    with pytest.warns(gi.ModelAssumptionWarning, match="distributes the phase current") as caught:
-        deviation = transient_deviation(name)
-    assert {warning.message.code for warning in caught} == {"TRANSIENT_PHASE_SPLIT"}
-    assert _as_shown(_share_of_the_peak(PAGE)[name], 100 * deviation), deviation
+def test_the_page_says_how_closely_the_transient_solvers_follow_ngspice():
+    """The bounds of the test above, by solver."""
+    allowed = {case.solver: case.allowed for case in IN_TIME.values()}
+    assert allowed == {"state_space": 1e-5, "fft": 2e-4}
+    text = " ".join(PAGE.read_text(encoding="utf-8").split())
+    assert "state-space solver agrees with ngspice to $10^{-5}$ of the peak" in text
+    assert "FFT solver to $2 \\cdot 10^{-4}$" in text
 
 
 # ---------------------------------------------------------------------------
@@ -586,17 +612,13 @@ def test_the_example_files_give_the_values_of_the_page(program, example):
 
 
 def test_other_pages_quote_these_numbers():
-    """The sizes on the model page, the page on phase currents and the transient pages are those of this page."""
+    """The sizes on the model page and the page on phase currents are those of this page."""
     largest = {row[0]: max(abs(float(cell)) for cell in re.findall(r"\d+\.\d+", row[2])) for row in _rows(5)}
     cables = math.ceil(largest["screens of 16, 25 and 35 mm²"])
     lines = math.ceil(largest["cables and lines without earth wire"])
     for name in ("theory.md", "phase-currents.md"):
         text = " ".join((PAGE.parent / name).read_text(encoding="utf-8").split())
         assert f"up to {cables} %" in text and f"up to {lines} %" in text and "program-comparison.md#healthy-phases" in text
-    here = _share_of_the_peak(PAGE)
-    for name in ("transient.md", "howto/transient.md", "reference/warnings.md"):
-        there = _share_of_the_peak(DOCS / name)
-        assert there and all(here[ring] == cell for ring, cell in there.items()), name
 
 
 def test_the_page_counts_the_networks_and_names_the_limits():

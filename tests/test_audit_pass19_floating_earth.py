@@ -44,6 +44,13 @@ CABLE = gi.BranchType(
     mutual_impedance_formula="(j*f*0.008)*l",
     phase_impedance_formula="(0.2 + j*f*0.010)*l",
 )
+#: No earth wire: the line carries the phase conductor and nothing else.
+OVERHEAD = gi.BranchType(
+    name="fe_ohl", grounding_conductor=False,
+    self_impedance_formula="(0.3 + j*f*0.015)*l",
+    mutual_impedance_formula="(j*f*0.004)*l",
+    phase_impedance_formula="(0.15 + j*f*0.012)*l",
+)
 
 
 def _station(f: float) -> complex:
@@ -64,13 +71,15 @@ def _thevenin_network(name: str, chain: int, *, earthed_end: bool = False,
                       source_electrode: bool = True) -> gi.Network:
     """Voltage source at S, fault at F, F - B0 - ... shields without electrode.
 
-    S and the fault side are joined by nothing but the source's loop closure.
-    ``earthed_end`` gives the last bus of the chain an electrode.
+    An overhead line without earth wire joins S and F, so the two earthing
+    systems meet in nothing but the source's loop closure. ``earthed_end``
+    gives the last bus of the chain an electrode.
     """
     net = gi.create_network(name=name, frequencies=list(FREQS))
     gi.create_bus(name="S", type=STATION if source_electrode else TOWER,
                   specific_earth_resistance=100.0, network=net)
     gi.create_bus(name="F", type=TOWER, specific_earth_resistance=100.0, network=net)
+    gi.create_branch(name="O", type=OVERHEAD, from_bus="S", to_bus="F", length=1.0, network=net)
     previous = "F"
     for k, length in enumerate(_lengths(chain)):
         last = k == chain - 1
@@ -149,15 +158,16 @@ def test_an_electrode_at_the_end_of_the_group_gives_the_series_value():
 
 
 def test_a_source_bus_without_electrode_does_not_unground_the_fault_side():
-    """The voltage source sits on a bus without electrode, so the earthing
-    matrix is singular on the source side -- which says nothing about the
-    fault side F - B, earthed at both ends. Z_E is F's electrode in parallel
+    """The voltage source sits on a bus without electrode, behind a line
+    without earth wire, so the earthing matrix is singular on the source side
+    -- which says nothing about the fault side F - B, earthed at both ends. Z_E is F's electrode in parallel
     with shield plus B's electrode (closed form, and the reference solver on
     the group of F). Before, Z_E was None and the note blamed the fault bus."""
     net = gi.create_network(name="fe_source_floating", frequencies=list(FREQS))
     gi.create_bus(name="S", type=TOWER, specific_earth_resistance=100.0, network=net)
     gi.create_bus(name="F", type=STATION, specific_earth_resistance=100.0, network=net)
     gi.create_bus(name="B", type=STATION, specific_earth_resistance=100.0, network=net)
+    gi.create_branch(name="O", type=OVERHEAD, from_bus="S", to_bus="F", length=1.0, network=net)
     gi.create_branch(name="L", type=CABLE, from_bus="F", to_bus="B", length=1.0, network=net)
     gi.create_voltage_source(
         name="V", bus="S", voltage={f: complex(8e3, 0.0) for f in FREQS},
@@ -182,7 +192,8 @@ def test_a_source_bus_without_electrode_does_not_unground_the_fault_side():
 
 def _tower_behind_station(name: str, z_station=None) -> gi.Network:
     """Fault at the tower F, shield F - B to the station B (the only electrode
-    of the fault side), voltage source at S with its own electrode."""
+    of the fault side), voltage source at S with its own electrode behind a
+    line without earth wire."""
     net = gi.create_network(name=name, frequencies=list(FREQS))
     gi.create_bus(name="S", type=STATION, specific_earth_resistance=100.0, network=net)
     gi.create_bus(name="F", type=TOWER, specific_earth_resistance=100.0, network=net)
@@ -193,6 +204,7 @@ def _tower_behind_station(name: str, z_station=None) -> gi.Network:
                              impedance_formula=f"({complex(z_station).real!r})"
                                                f"+({complex(z_station).imag!r})*j")
     gi.create_bus(name="B", type=station, specific_earth_resistance=100.0, network=net)
+    gi.create_branch(name="O", type=OVERHEAD, from_bus="S", to_bus="F", length=1.0, network=net)
     gi.create_branch(name="L", type=CABLE, from_bus="F", to_bus="B", length=1.2, network=net)
     gi.create_voltage_source(
         name="V", bus="S", voltage={f: complex(8e3, 0.0) for f in FREQS},
@@ -247,14 +259,6 @@ def test_bus_response_of_a_bus_outside_a_floating_fault_side():
 # ---------------------------------------------------------------------------
 # solve_network: a floating group is refused, not solved to rounding noise
 # ---------------------------------------------------------------------------
-
-
-OVERHEAD = gi.BranchType(
-    name="fe_ohl", grounding_conductor=False,
-    self_impedance_formula="(0.3 + j*f*0.015)*l",
-    mutual_impedance_formula="(j*f*0.004)*l",
-    phase_impedance_formula="(0.15 + j*f*0.012)*l",
-)
 
 
 @pytest.mark.parametrize("chain", [0, 1, 3])

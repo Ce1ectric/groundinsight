@@ -124,14 +124,25 @@ networks.
 
 ### In the time domain
 
-ngspice also integrates the circuit in time, and the
-[state-space solver](../transient.md) can be held against it. The test feeds a
-fault with 1000 A and a full DC offset that decays with 45 ms, and compares the
-potential of every station over 200 ms. On a feeder of three cables the two
-agree to $10^{-5}$ of the peak. In a ring the solver splits the phase current
-at every instant as at 50 Hz, although the DC offset would split differently
-(`TRANSIENT_PHASE_SPLIT`). That costs 0.1 % of the peak on a ring of two cable
-types, and 1.5 % of the peak on a ring with an overhead section.
+ngspice also integrates the circuit in time, and the two
+[transient solvers](../transient.md) can be held against it. The test compares
+the potential of every station every 20 µs, on a feeder of three cables, a ring
+of two cable types and a ring with an overhead section, for three infeeds:
+
+- 1000 A with a full DC offset that decays with 45 ms, over 200 ms, with the
+  state-space solver. The shares of a ring in the DC offset are not those in
+  the 50 Hz current;
+- a voltage source of 11.5 kV behind (0.5 + j2) Ω, switched on at a zero
+  crossing, over 200 ms, with the state-space solver. How the fault current
+  rises, settles and divides follows from the impedances of the whole loop;
+- a 50 Hz pulse of 1000 A that decays with 20 ms, over 400 ms, with the FFT
+  solver.
+
+The state-space solver agrees with ngspice to $10^{-5}$ of the peak in all six
+cases, the FFT solver to $2 \cdot 10^{-4}$. The pulse begins with a bend and
+therefore holds a few parts in ten thousand above 25 kHz, the highest frequency
+that samples every 20 µs can show; half the spacing leaves a quarter of the
+difference.
 
 ## The full three-phase network
 

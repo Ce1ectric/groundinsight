@@ -400,8 +400,10 @@ class _Model:
             b.active and b.from_bus in self.index and b.to_bus in self.index
             for b in self.branches
         ]
+        #: Only a source that feeds the fault closes its loop.
         self.vsources = [
-            s for s in network.sources.values() if s.source_type == "voltage"
+            network.sources[name] for name in network.sources_reaching(fault)
+            if network.sources[name].source_type == "voltage"
         ]
         self.dc_sub = (
             _dc_substitute(network, self.index) if 0.0 in self.frequencies else None
@@ -583,7 +585,8 @@ def _coupled(network, model, f, division, refine, sparse, bus_z, grid, y_grid,
     rhs = np.zeros(size, dtype=complex)
     thevenin = []
     outside = []
-    for name, source in network.sources.items():
+    for name in reaching:
+        source = network.sources[name]
         s_idx = index.get(source.bus)
         if s_idx is None:
             continue
@@ -592,11 +595,9 @@ def _coupled(network, model, f, division, refine, sparse, bus_z, grid, y_grid,
         if source.source_type == "voltage" and s_idx != k_fault:
             z_src = resolved((source.source_impedance or {}).get(f))
             if z_src is not None and not _is_open(z_src):
-                # every Thevenin source closes its loop, fed or not, as the
-                # earthing matrix of the package does
                 y_src = 1.0 / z_src
                 system.branch(p_s, s_idx, y_src)
-        inj = injection(source) if name in reaching else None
+        inj = injection(source)
         if inj is None:
             continue
         rhs[p_s] += inj

@@ -68,8 +68,7 @@ from tests._warning_policy import acknowledge
 
 #: The transient fixture is only plotted; its model notes are not the subject.
 TRANSIENT_FIXTURE = acknowledge(
-    "DC_LIMIT", "TRANSIENT_COUPLING_IGNORED", "TRANSIENT_RINGING",
-    "TRANSIENT_SCALINGS_IGNORED"
+    "DC_LIMIT", "TRANSIENT_RINGING", "TRANSIENT_SCALINGS_IGNORED"
 )
 
 
