@@ -712,6 +712,50 @@ def warn_source_without_phase_path(source: Source, fault: Fault, where: str = ""
     )
 
 
+def floating_group_message(freq: float, floating: List[str]) -> str:
+    """
+    The diagnosis for buses connected to one another but not to earth.
+
+    Internal API: also used by the FFT solver for transients; not exported
+    from ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    freq : float
+        Frequency (Hz) of the singular system.
+    floating : list of str
+        The buses, as from :meth:`ElectricalNetwork._floating_buses`.
+
+    Returns
+    -------
+    str
+        The full message for the :class:`ValueError`; it starts with
+        "Singular" like the other messages of
+        :meth:`ElectricalNetwork.solve_network`.
+    """
+    if len(floating) == 1:
+        subject = (
+            f"bus {floating[0]!r} has no finite grounding impedance and no "
+            f"branch with a grounding conductor (or loop closure of a "
+            f"voltage source) to an earthed bus, so it has"
+        )
+    else:
+        subject = (
+            f"buses {_shortlist([repr(name) for name in floating])} are "
+            f"connected to one another -- through shields or the loop "
+            f"closure of a voltage source -- but none of them has a finite "
+            f"grounding impedance, so they have"
+        )
+    return (
+        f"Singular admittance matrix at f={freq} Hz: the {subject} no path "
+        f"to reference earth and an undefined potential. A linear solver "
+        f"still returns numbers for a group of such buses (1e15 V and more, "
+        f"from rounding), which is why it is refused here. Give one of them "
+        f"an electrode, connect them to an earthed bus through a branch with "
+        f"a grounding conductor, or deactivate them."
+    )
+
+
 def restricted_columns(
     matrix, rows: np.ndarray, units: List[int]
 ) -> Optional[np.ndarray]:
@@ -4514,45 +4558,6 @@ class ElectricalNetwork:
         names = list(self.bus_indices)
         return [names[i] for i in np.flatnonzero(~earthed_groups[labels])]
 
-    def _floating_group_message(self, freq: float, floating: List[str]) -> str:
-        """
-        The diagnosis for buses connected to one another but not to earth.
-
-        Parameters
-        ----------
-        freq : float
-            Frequency (Hz) of the singular system.
-        floating : list of str
-            Output of :meth:`_floating_buses`.
-
-        Returns
-        -------
-        str
-            The full message for the :class:`ValueError`; it starts with
-            "Singular" like the other messages of :meth:`solve_network`.
-        """
-        if len(floating) == 1:
-            subject = (
-                f"bus {floating[0]!r} has no finite grounding impedance and no "
-                f"branch with a grounding conductor (or loop closure of a "
-                f"voltage source) to an earthed bus, so it has"
-            )
-        else:
-            subject = (
-                f"buses {_shortlist([repr(name) for name in floating])} are "
-                f"connected to one another -- through shields or the loop "
-                f"closure of a voltage source -- but none of them has a finite "
-                f"grounding impedance, so they have"
-            )
-        return (
-            f"Singular admittance matrix at f={freq} Hz: the {subject} no path "
-            f"to reference earth and an undefined potential. A linear solver "
-            f"still returns numbers for a group of such buses (1e15 V and more, "
-            f"from rounding), which is why it is refused here. Give one of them "
-            f"an electrode, connect them to an earthed bus through a branch with "
-            f"a grounding conductor, or deactivate them."
-        )
-
     def _no_ground_reference_message(self, freq, grouped):
         """Build the diagnosis for a network with no path to reference earth.
 
@@ -4691,7 +4696,7 @@ class ElectricalNetwork:
             # returns 1e18 V for it instead of raising (see _component_labels).
             floating = self._floating_buses(freq, Y_matrix)
             if floating:
-                raise ValueError(self._floating_group_message(freq, floating))
+                raise ValueError(floating_group_message(freq, floating))
             try:
                 # Backstops for any remaining singular case (e.g. a disconnected
                 # ungrounded island): scipy may raise, or return a non-finite

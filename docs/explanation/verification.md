@@ -91,10 +91,11 @@ state-space solver integrates lumped R/L/C fields in time
 `tests/_transient_reference.py`, keeps the current of every shield, phase
 conductor, source and electrode as an unknown of its own and integrates with the
 trapezoidal rule. Both solvers are held against it on a feeder, on rings and on
-a mesh with a parallel cable, for current and voltage sources and with cables in
-a trench, and against [ngspice](program-comparison.md#in-the-time-domain). On
-random networks a sinusoid in steady state gives the phasors of `run_fault` to
-ten digits.
+a mesh with a parallel cable, the state-space solver also for voltage sources and
+with cables in a trench, and against
+[ngspice](program-comparison.md#in-the-time-domain). On random networks, half of
+them with trenches, a sinusoid in steady state gives the phasors of `run_fault`
+to ten digits with either solver.
 
 ## The examples in this documentation
 

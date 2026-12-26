@@ -478,14 +478,17 @@ def test_a_source_without_a_phase_conductor_to_the_fault(solver):
     assert _deviation(result, {bus: np.asarray(epr) for bus, epr in same.epr_t.items()}) < 1e-12
 
 
-def test_phase_impedances_that_give_off_energy_are_refused():
+@pytest.mark.parametrize("case, advice", [("ring, current", ", or use solver='fft', which"), ("ring, voltage", r"\.$")])
+def test_phase_impedances_that_give_off_energy_are_refused(case, advice):
     """A positive-sequence impedance leaves out the earth return and the losses
     in the shield. In a ring the current could then grow by itself; the
-    message names the type, and the solver that does not integrate."""
-    net = build(CASES["ring, voltage"])
+    message names the branches and, for current sources, the solver that does
+    not integrate."""
+    net = build(CASES[case])
     for name in ("L1", "L3"):
         net.branches[name].phase_impedance = {50.0: gi.ComplexNumber(real=0.0, imag=0.1)}
-    with pytest.raises(ValueError, match=r"rejects the phase impedance of 'L1' [^']*, 'L3' [^']*with it .*solver='fft'"):
+    named = r"rejects the phase impedance of 'L1' \(0\+0\.1j Ohm\), 'L3' \(0\+0\.1j Ohm\): with it"
+    with pytest.raises(ValueError, match=f"{named} .*design_cable as a pattern{advice}"):
         solve(net, {"Q": emf}, t_end=0.1, dt=1e-4, solver="state_space")
 
 
@@ -493,14 +496,16 @@ def test_phase_impedances_that_give_off_energy_are_refused():
 def test_a_proxy_that_gives_off_energy_in_a_trench_is_refused(neighbour):
     """The proxy of a cable without a shield is a resistance of 1 Ohm per km.
     Side by side with another cable of the same trench it would have a
-    coupling without an inductance of its own; the message names it alone."""
+    coupling without an inductance of its own; the message names it alone, and
+    says that nobody declared this value."""
     stations = {bus: _STATIONS[bus] for bus in "SA"}
     beside = [section("L1", "S", "A", 1.0, neighbour), section("L2", "S", "A", 1.0, "no earth wire")]
     net = build(RefNetwork(stations, beside, [RefSource("Q", "S")], "A"),
                 trench={"L1": ("T", 0.0, "S"), "L2": ("T", 0.3, "S")})
     solve(net, {"Q": offset_current}, t_end=0.1, dt=1e-4, solver="state_space")
     net.update_branch("L2", type=net.branches["L2"].type.model_copy(update={"phase_impedance_formula": None}))
-    with pytest.raises(ValueError, match=r"rejects the phase impedance of 'L2' \(1\+0j Ohm\): with it"):
+    with pytest.raises(ValueError, match=r"rejects the phase impedance of 'L2' \(1\+0j Ohm, a stand-in because its "
+                                         r"type declares no phase_impedance_formula\): with it"):
         solve(net, {"Q": offset_current}, t_end=0.1, dt=1e-4, solver="state_space")
 
 

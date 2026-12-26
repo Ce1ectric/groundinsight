@@ -41,19 +41,25 @@ Design choices:
   0 V as in the stationary solver.
 """
 
-import cmath
 import logging
 import math
 import warnings
+from dataclasses import replace
 from typing import Callable, Collection, Dict, Iterable, List, Optional, Sequence, Tuple, TYPE_CHECKING
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 from groundinsight._state import restore_on_cancel
 from groundinsight.diagnostics import InputWarning, ModelAssumptionWarning, emit
-from groundinsight.electrical_network import warn_phase_proxy, warn_source_without_phase_path
-from groundinsight.models.core_models import Network, TransientModelWarning
+from groundinsight.electrical_network import (
+    floating_group_message,
+    warn_phase_proxy,
+    warn_source_without_phase_path,
+)
+from groundinsight.models.core_models import ComplexNumber, Network, TransientModelWarning
 from groundinsight.progress import StudyHooks
 from groundinsight.simulation._coupled_spectrum import Conductors, CoupledSpectrum, SpectralTrench, solve_bins
 from groundinsight.simulation._phase_network import PhaseNetwork, phase_network
@@ -65,10 +71,12 @@ from groundinsight.utils.compat import renamed_parameters
 if TYPE_CHECKING:
     import polars as pl  # forward reference for type annotations only
 from groundinsight.utils.impedance_calculator import (
+    check_passive_impedance,
     check_passive_impedance_array,
     compute_impedance_array,
     dc_substitute_impedance,
     is_short_circuit,
+    render_frequencies,
 )
 
 
@@ -76,6 +84,12 @@ logger = logging.getLogger(__name__)
 
 
 WaveformFunc = Callable[[np.ndarray], np.ndarray]
+
+
+def _infinite_at(table: Optional[Dict[float, ComplexNumber]], frequency: float) -> bool:
+    """Whether a table of impedances has an infinite value at a frequency, the sign of an open conductor."""
+    value = (table or {}).get(frequency)
+    return value is not None and (math.isinf(value.real) or math.isinf(value.imag))
 
 
 def _time_grid(t_end: float, dt: float) -> Tuple[np.ndarray, int]:
@@ -577,19 +591,20 @@ class TransientStudy:
             reported interval. Costs twice the solve time. Defaults to
             ``False``.
         fft_block_bytes : int, optional
-            *FFT solver only.* Upper bound in bytes for one batch of dense
-            complex admittance matrices (``16 * n**2`` bytes per frequency
-            bin for ``n`` active buses). The solver assembles and solves at
-            most 512 bins per batch; above about 181 buses this budget
+            *FFT solver only.* Upper bound in bytes for one batch of
+            frequency bins. A bin takes a dense complex admittance matrix,
+            ``16 * n**2`` bytes for ``n`` active buses, and where the phase
+            conductors form meshes a few columns for every one of their
+            loops. The solver assembles and solves at most 512 bins per
+            batch; above about 181 buses, or with many loops, this budget
             decides instead, so memory stays bounded for any network size --
             a fixed 512-bin batch would take 1.3 GB at 400 buses and 8.2 GB
             at 1000. The result does not depend on it (every bin is solved on
             its own). A very small budget costs time on mid-size networks,
             because every batch is one pass of the element-wise assembly:
             150 buses and 1001 bins took 4.5 s at 1 MiB (two bins per batch)
-            against 0.7 s at the default. A single matrix larger than the
-            budget is solved one bin at a time and logged. Defaults to
-            256 MiB.
+            against 0.7 s at the default. A single bin larger than the
+            budget is solved on its own and logged. Defaults to 256 MiB.
         progress : callable, optional
             ``progress(done, total, label)``. The FFT solver reports one unit
             per batch of frequency bins solved together (see
@@ -612,10 +627,11 @@ class TransientStudy:
         ValueError
             If no source waveform is set, if the time parameters are
             invalid, if ``f_eval`` is not one of ``network.frequencies``,
-            if ``fft_block_bytes`` is not positive, if the network is
-            missing the lumped RLC fields required by the state-space
-            solver, or if its currents would grow without a source because
-            a declared phase impedance is too small.
+            if ``fft_block_bytes`` is not positive, if a group of buses has no
+            path to earth, if the coupling of a closed shield is infinite, if
+            the network is missing the lumped RLC fields required by the
+            state-space solver, or if its currents would grow without a
+            source because a declared phase impedance is too small.
         TypeError
             If ``fft_block_bytes`` is not an integer, or if ``progress`` or
             ``should_cancel`` is not callable.
@@ -629,8 +645,10 @@ class TransientStudy:
         TransientModelWarning
             If the active fault carries per-frequency ``scalings`` other
             than 1 (both solvers apply the source waveform as given and
-            ignore them), or if the FFT window ends while the response is
-            still ringing. Code ``TRANSIENT_RESISTIVE_COUPLING_IGNORED``,
+            ignore them), if the FFT window ends while the response is
+            still ringing, or if the FFT solver leaves out the constant
+            component of the response because buses have no path to earth at
+            0 Hz. Code ``TRANSIENT_RESISTIVE_COUPLING_IGNORED``,
             state-space solver only: a shield without an inductance carries
             mutual data.
         ModelAssumptionWarning
@@ -641,8 +659,12 @@ class TransientStudy:
             neutral-point elements, which take no part in a transient.
         InputWarning
             Code ``TRANSIENT_SOURCE_NOT_CONNECTED``: a source with a waveform
-            does not feed the fault. Code ``TRANSIENT_BRANCH_SKIPPED``,
-            state-space solver only: a shield has no lumped values.
+            does not feed the fault, or its source impedance is infinite at
+            ``f_eval``. Code ``TRANSIENT_BRANCH_SKIPPED``, state-space solver
+            only: a shield has no lumped values.
+        DCLimitWarning
+            Code ``DC_LIMIT``: an element that is a short circuit at 0 Hz
+            is calculated there with a small finite impedance.
         """
         block_bytes = _validated_block_bytes(fft_block_bytes)
         if solver not in ("fft", "state_space"):
@@ -756,11 +778,14 @@ class TransientStudy:
         freq_list = freqs.tolist()
         bus_Z = self._eval_bus_impedances(bus_index, freq_list)
         branch_Z = self._eval_branch_self_impedances(bus_index, freq_list)
+        floating = self._refuse_floating_buses(bus_index, bus_Z, branch_Z, freqs)
         injecting = self._sources_reaching_fault(list(spectra), fault_bus)
         spectra = {name: spectra[name] for name in injecting}
         mutual_Z = self._eval_mutual_impedances(branch_Z, freq_list)
         phase = self._phase_network(injecting, mutual_Z)
         phase_Z = self._eval_phase_impedances(phase, branch_Z, freq_list)
+        networks = self._phase_networks_by_bin(phase, phase_Z, injecting, mutual_Z, freqs)
+        networks = self._without_direct_current(networks, spectra, floating)
 
         # The 0 Hz bin is always part of an FFT grid, and a purely inductive
         # element is an exact short circuit there. That is the physics, not a
@@ -768,7 +793,6 @@ class TransientStudy:
         # get a small finite stand-in for that one bin.
         self._dc_substitute = self._dc_substitute_for(freq_list, bus_Z, branch_Z, phase_Z)
         self._dc_bin = freq_list.index(0.0) if self._dc_substitute is not None else None
-        coupling = self._coupled_spectrum(bus_index, phase, spectra, freqs, branch_Z, mutual_Z, phase_Z)
 
         # --- per-frequency solve -------------------------------------------
         # Assembled and solved in blocks of bins: LAPACK is called once per
@@ -779,10 +803,12 @@ class TransientStudy:
         i_spectrum = self._build_i_stack(
             bus_index, spectra, bus_index[fault_bus], freqs.size
         )
-        block = self._planned_block(len(bus_index), block_bytes)
-        self._hooks.plan(-(-freqs.size // block))
+        block = self._planned_block(len(bus_index), block_bytes, phase.loops.shape)
+        coupled, i_shields = self._coupled_spectra(
+            bus_index, networks, spectra, freqs, branch_Z, mutual_Z, phase_Z
+        )
         u_spectrum = self._solve_spectrum(
-            bus_index, bus_Z, branch_Z, i_spectrum, freqs, block=block, coupling=coupling
+            bus_index, bus_Z, branch_Z, i_spectrum, freqs, block=block, coupled=coupled
         )
 
         # --- IFFT for each observation point -------------------------------
@@ -792,10 +818,7 @@ class TransientStudy:
             name: np.fft.irfft(u_spectrum[bus_index[name]], n=n_samples)
             for name in self._obs_buses if name in bus_index
         }
-        currents = {
-            name: np.fft.irfft(coupling.shield_currents[name], n=n_samples)
-            for name in self._obs_branches if name in branch_Z
-        }
+        currents = {name: np.fft.irfft(spectrum, n=n_samples) for name, spectrum in i_shields.items()}
         self._check_fft_periodicity(full, zero_pad=zero_pad)
         return self._result(t_out, full, currents, signals, solver="fft")
 
@@ -906,7 +929,9 @@ class TransientStudy:
     # phase currents (both solvers)
     # ------------------------------------------------------------------
 
-    def _phase_network(self, feeding: Sequence[str], coupled: Collection[str]) -> PhaseNetwork:
+    def _phase_network(
+        self, feeding: Sequence[str], coupled: Collection[str], opened: Collection[str] = (), where: str = ""
+    ) -> PhaseNetwork:
         """
         The ways of the phase currents, with a word on what they rest on.
 
@@ -916,6 +941,11 @@ class TransientStudy:
             The sources that feed the fault.
         coupled : collection of str
             Branches whose phase conductor couples to its shield.
+        opened : collection of str, optional
+            Branches whose phase conductor is open at the frequency the
+            values are read at, although it conducts at others.
+        where : str, optional
+            That frequency for a message, e.g. ``" at 0 Hz"``.
 
         Returns
         -------
@@ -930,11 +960,10 @@ class TransientStudy:
             of a loop follows from a phase impedance no type declares. Both
             as in ``run_fault``.
         """
-        in_trench = [name for group in trench_groups(self.network) for name in group.branches]
-        phase = phase_network(self.network, self.fault_name, feeding, {*coupled, *in_trench})
+        phase = phase_network(self.network, self.fault_name, feeding, coupled, opened)
         fault = self.network.faults[self.fault_name]
         for name in phase.without_way:
-            warn_source_without_phase_path(self.network.sources[name], fault, stacklevel=5)
+            warn_source_without_phase_path(self.network.sources[name], fault, where, stacklevel=5)
         proxied = self._proxied(phase)
         if proxied:
             warn_phase_proxy(
@@ -942,6 +971,81 @@ class TransientStudy:
                 [name for name in phase.loop_sources if name is not None], meshed=phase.meshed, stacklevel=5,
             )
         return phase
+
+    def _phase_networks_by_bin(
+        self, phase: PhaseNetwork, phase_Z: Dict[str, np.ndarray], feeding: Sequence[str], coupled: Collection[str],
+        freqs: np.ndarray,
+    ) -> List[Tuple[PhaseNetwork, np.ndarray]]:
+        """
+        The ways of the phase currents in every bin of the FFT.
+
+        A declared phase impedance can be infinite in some bins only: a
+        series capacitor is open at 0 Hz. There the conductor is no way for
+        a current, as at such a frequency in ``run_fault``. Outside the loops
+        no impedance is asked for, and the one at 0 Hz is evaluated here.
+
+        Parameters
+        ----------
+        phase : PhaseNetwork
+            The ways while every one of these conductors is closed.
+        phase_Z : dict of str to numpy.ndarray
+            Impedance of the phase conductors in the loops over all bins.
+        feeding : sequence of str
+            The sources that feed the fault.
+        coupled : collection of str
+            Branches whose phase conductor couples to its shield.
+        freqs : numpy.ndarray
+            Frequency of the bins in Hz; the first one is 0 Hz.
+
+        Returns
+        -------
+        list of tuple of (PhaseNetwork, numpy.ndarray)
+            The ways and the bins they hold in.
+
+        Warns
+        -----
+        ModelAssumptionWarning
+            ``SOURCE_WITHOUT_PHASE_PATH`` for a source that loses its way in
+            some bins.
+        """
+        opened: Dict[int, Tuple[str, ...]] = {}
+        for name in phase.members:
+            impedance = phase_Z[name] if name in phase_Z else self._phase_impedance_at_dc(name)
+            for k in np.flatnonzero(~np.isfinite(impedance)).tolist():
+                opened[k] = (*opened.get(k, ()), name)
+        bins: Dict[Tuple[str, ...], List[int]] = {}
+        for k in range(freqs.size):
+            bins.setdefault(opened.get(k, ()), []).append(k)
+
+        networks, fault = [], self.network.faults[self.fault_name]
+        for names, members in bins.items():
+            way = phase_network(self.network, self.fault_name, feeding, coupled, names) if names else phase
+            for lost in way.without_way:
+                if lost not in phase.without_way:
+                    where = f" at {render_frequencies(freqs[members].tolist())}"
+                    warn_source_without_phase_path(self.network.sources[lost], fault, where, stacklevel=5)
+            networks.append((way, np.array(members)))
+        return networks
+
+    def _phase_impedance_at_dc(self, name: str) -> np.ndarray:
+        """
+        The impedance at 0 Hz of a phase conductor outside the loops, which counts only as finite or infinite.
+
+        Parameters
+        ----------
+        name : str
+            The branch.
+
+        Returns
+        -------
+        numpy.ndarray
+            One value. A reactance that does not vanish at 0 Hz stays in it,
+            so nothing is said about it.
+        """
+        branch = self.network.branches[name]
+        params = {"rho": branch.specific_earth_resistance, "l": branch.length}
+        formula = branch.type.phase_impedance_formula or "0"
+        return compute_impedance_array(formula, [0.0], params, dc_real_fallback=False)
 
     def _proxied(self, phase: PhaseNetwork) -> List[str]:
         """The branches without a declared phase impedance among those whose impedances divide the phase current."""
@@ -958,16 +1062,16 @@ class TransientStudy:
                 math.isinf(z.real) or math.isinf(z.imag) for z in branch.self_impedance.values())
         )
 
-    def _coupled_spectrum(
+    def _coupled_spectra(
         self,
         bus_index: Dict[str, int],
-        phase: PhaseNetwork,
+        networks: List[Tuple[PhaseNetwork, np.ndarray]],
         spectra: Dict[str, np.ndarray],
         freqs: np.ndarray,
         branch_Z: Dict[str, np.ndarray],
         mutual_Z: Dict[str, np.ndarray],
         phase_Z: Dict[str, np.ndarray],
-    ) -> CoupledSpectrum:
+    ) -> Tuple[List[Tuple[CoupledSpectrum, np.ndarray]], Dict[str, np.ndarray]]:
         """
         Prepare the shields under the phase currents for all bins.
 
@@ -975,8 +1079,9 @@ class TransientStudy:
         ----------
         bus_index : dict of str to int
             Active bus name to matrix index.
-        phase : PhaseNetwork
-            The ways of the phase currents.
+        networks : list of tuple of (PhaseNetwork, numpy.ndarray)
+            The ways of the phase currents and the bins they hold in, see
+            :meth:`_phase_networks_by_bin`.
         spectra : dict of str to numpy.ndarray
             Spectrum of the sources that inject.
         freqs : numpy.ndarray
@@ -987,25 +1092,32 @@ class TransientStudy:
 
         Returns
         -------
-        CoupledSpectrum
-            Ready to solve blocks of bins.
+        coupled : list of tuple of (CoupledSpectrum, numpy.ndarray)
+            Ready to solve blocks of the bins next to it.
+        shield_currents : dict of str to numpy.ndarray
+            Where they enter the currents of the observed shields.
         """
-        every, rows = np.arange(freqs.size), {name: row for row, name in enumerate(phase.branches)}
+        every, rows = np.arange(freqs.size), {name: row for row, name in enumerate(self.network.branches)}
         ends = np.zeros((2, len(rows)), dtype=int)
         for name in branch_Z:
             branch = self.network.branches[name]
             ends[:, rows[name]] = bus_index[branch.from_bus], bus_index[branch.to_bus]
 
-        conductors = Conductors(
+        shields = Conductors(
             rows={name: rows[name] for name in branch_Z},
             ends=ends,
             admittance=lambda name, bins: self._admittance_stack(branch_Z[name], bins),
             mutual={rows[name]: values for name, values in mutual_Z.items()},
-            phase={rows[name]: self._resolved_z_stack(values, every) for name, values in phase_Z.items()},
+            phase={},
         )
-        currents = np.array([spectra[name] for name in phase.current_sources]).reshape(-1, freqs.size)
-        observed = [name for name in self._obs_branches if name in branch_Z]
-        return CoupledSpectrum(phase, conductors, self._spectral_trenches(branch_Z, freqs), currents, observed)
+        trenches = self._spectral_trenches(branch_Z, freqs)
+        kept = {name: np.zeros(freqs.size, dtype=complex) for name in self._obs_branches if name in branch_Z}
+        coupled = []
+        for way, bins in networks:
+            loops = {rows[name]: self._resolved_z_stack(phase_Z[name], every) for name in way.looped}
+            currents = np.array([spectra[name] for name in way.current_sources]).reshape(-1, freqs.size)
+            coupled.append((CoupledSpectrum(way, replace(shields, phase=loops), trenches, currents, kept), bins))
+        return coupled, kept
 
     def _spectral_trenches(self, branch_Z: Dict[str, np.ndarray], freqs: np.ndarray) -> List[SpectralTrench]:
         """What the branches of every trench couple into each other over ``freqs``."""
@@ -1018,15 +1130,132 @@ class TransientStudy:
             for group in trench_groups(self.network)
         ]
 
+    def _refuse_floating_buses(
+        self, bus_index: Dict[str, int], bus_Z: Dict[str, np.ndarray], branch_Z: Dict[str, np.ndarray],
+        freqs: np.ndarray,
+    ) -> List[str]:
+        """
+        Refuse buses without a path to earth, as ``run_fault`` does.
+
+        At 0 Hz alone that is no mistake, the electrodes may be capacitive,
+        see :meth:`_without_direct_current`.
+
+        Parameters
+        ----------
+        bus_index : dict of str to int
+            Active bus name to matrix index.
+        bus_Z, branch_Z : dict of str to numpy.ndarray
+            Impedance of the electrodes and of the shields over all bins.
+        freqs : numpy.ndarray
+            Frequency of the bins in Hz; the first one is 0 Hz.
+
+        Returns
+        -------
+        list of str
+            The buses without such a path at 0 Hz.
+
+        Raises
+        ------
+        ValueError
+            If neither a bus nor any that shields join it to has an
+            electrode at one of the other frequencies.
+        """
+        names, branches = list(bus_index), [self.network.branches[name] for name in branch_Z]
+        ends = np.array([(bus_index[branch.from_bus], bus_index[branch.to_bus]) for branch in branches], dtype=int)
+        closed = np.array([np.isfinite(z) for z in (*(bus_Z[name] for name in names), *branch_Z.values())])
+        changes = np.flatnonzero((closed[:, 1:] != closed[:, :-1]).any(axis=0)) + 1
+        at_dc: List[str] = []
+        for k in np.unique([0, 1, *changes]).tolist():
+            earthed, joined = np.split(closed[:, k], [len(names)])
+            start, end = ends.reshape(-1, 2)[joined].T
+            shields = coo_matrix((np.ones(start.size), (start, end)), shape=(len(names), len(names)))
+            group = connected_components(shields, directed=False)[1]
+            floating = [names[bus] for bus in np.flatnonzero(~np.isin(group, group[earthed]))]
+            if k and floating:
+                raise ValueError(floating_group_message(freqs[k], floating))
+            at_dc = at_dc or floating
+        return at_dc
+
+    @staticmethod
+    def _without_direct_current(
+        networks: List[Tuple[PhaseNetwork, np.ndarray]], spectra: Dict[str, np.ndarray], floating: Sequence[str],
+    ) -> List[Tuple[PhaseNetwork, np.ndarray]]:
+        """
+        Leave out 0 Hz if some buses have no path to earth there.
+
+        Their potential is undefined, and a direct current into them has no
+        return. A linear solver may call the matrix singular or return a
+        potential from rounding, 1e18 V, that spoils the other bins as well.
+
+        Parameters
+        ----------
+        networks : list of tuple of (PhaseNetwork, numpy.ndarray)
+            The ways of the phase currents and the bins they hold in.
+        spectra : dict of str to numpy.ndarray
+            Spectrum of the sources that inject.
+        floating : sequence of str
+            The buses without a path to earth at 0 Hz.
+
+        Returns
+        -------
+        list of tuple of (PhaseNetwork, numpy.ndarray)
+            The same, without the bin at 0 Hz if there are such buses.
+
+        Warns
+        -----
+        TransientModelWarning
+            If the sources have a constant component, which is then missing
+            in the response.
+        """
+        if not floating:
+            return networks
+        if any(abs(spectrum[0]) > 1e-9 * np.abs(spectrum).max() for spectrum in spectra.values()):
+            shown = ", ".join(repr(name) for name in floating[:3]) + (", ..." if len(floating) > 3 else "")
+            warnings.warn(
+                f"The response of all buses and branches lacks its constant component: {len(floating)} bus(es) "
+                f"({shown}) have no path to earth at 0 Hz, because the electrodes are open for direct current. "
+                "Their potential is undefined there, so the FFT solver leaves out this bin, although the source "
+                "waveforms have a constant component. Give one of these buses a finite resistance to earth.",
+                TransientModelWarning,
+                stacklevel=4,
+            )
+        return [(way, bins[bins > 0]) for way, bins in networks]
+
     def _eval_mutual_impedances(
         self, branch_Z: Dict[str, np.ndarray], freqs: List[float]
     ) -> Dict[str, np.ndarray]:
-        """The mutual impedance over ``freqs`` of every branch in ``branch_Z`` that has one."""
+        """
+        The mutual impedance of every shield that has one.
+
+        Parameters
+        ----------
+        branch_Z : dict of str to numpy.ndarray
+            Impedance of the shields over ``freqs``.
+        freqs : list of float
+            Frequencies in Hz.
+
+        Returns
+        -------
+        dict of str to numpy.ndarray
+            Over ``freqs``; zero where the shield is open, since a voltage
+            along it drives no current there, whatever its value.
+
+        Raises
+        ------
+        ValueError
+            If the impedance next to a closed shield is infinite.
+        """
         out: Dict[str, np.ndarray] = {}
-        for name in branch_Z:
+        for name, shield in branch_Z.items():
             branch = self.network.branches[name]
             params = {"rho": branch.specific_earth_resistance, "l": branch.length}
             values = compute_impedance_array(branch.type.mutual_impedance_formula, freqs, params)
+            values = np.where(np.isfinite(shield), values, 0.0)
+            if not np.isfinite(values).all():
+                raise ValueError(
+                    f"Branch '{name}' has an infinite mutual impedance next to a closed shield. 'nan' stands for an "
+                    f"open conductor; the mutual_impedance_formula of a shield without coupling is '0'."
+                )
             if values.any():
                 out[name] = values
         return out
@@ -1053,30 +1282,46 @@ class TransientStudy:
         Returns
         -------
         dict of str to numpy.ndarray
-            One entry per branch of a loop. Where a phase conductor is open
-            in one bin only -- a series capacitor at 0 Hz -- it gets a
-            finite impedance far above every other.
+            One entry per branch of a loop; infinite in a bin in which its
+            phase conductor is open, see :meth:`_phase_networks_by_bin`.
         """
-        out: Dict[str, np.ndarray] = {}
-        for name in phase.looped:
-            branch = self.network.branches[name]
-            formula = branch.type.phase_impedance_formula
-            if formula is None:
-                values = branch_Z.get(name, np.full(len(freqs), np.inf, dtype=complex))
-                out[name] = np.where(np.isfinite(values), values, branch.length or 1.0)
-                continue
-            params = {"rho": branch.specific_earth_resistance, "l": branch.length}
-            values = compute_impedance_array(formula, freqs, params)
-            check_passive_impedance_array(
-                values,
-                np.asarray(freqs, dtype=float),
-                element=f"branch '{name}' (phase impedance, transient FFT grid)",
-                formula_str=formula,
-                params=params,
-            )
-            closed = np.isfinite(values)
-            out[name] = np.where(closed, values, self._OPEN_CONDUCTOR * np.abs(values[closed]).max(initial=1.0))
-        return out
+        return {name: self._eval_phase_impedance(name, freqs, branch_Z.get(name)) for name in phase.looped}
+
+    def _eval_phase_impedance(
+        self, name: str, freqs: List[float], shield: Optional[np.ndarray] = None
+    ) -> np.ndarray:
+        """
+        The impedance of one phase conductor by the rule of :meth:`_eval_phase_impedances`.
+
+        Parameters
+        ----------
+        name : str
+            The branch.
+        freqs : list of float
+            Frequencies in Hz.
+        shield : numpy.ndarray, optional
+            Impedance of its shield over ``freqs``.
+
+        Returns
+        -------
+        numpy.ndarray
+            The impedance over ``freqs``.
+        """
+        branch = self.network.branches[name]
+        formula = branch.type.phase_impedance_formula
+        if formula is None:
+            values = np.full(len(freqs), np.inf, dtype=complex) if shield is None else shield
+            return np.where(np.isfinite(values), values, branch.length or 1.0)
+        params = {"rho": branch.specific_earth_resistance, "l": branch.length}
+        values = compute_impedance_array(formula, freqs, params)
+        check_passive_impedance_array(
+            values,
+            np.asarray(freqs, dtype=float),
+            element=f"branch '{name}' (phase impedance, transient FFT grid)",
+            formula_str=formula,
+            params=params,
+        )
+        return values
 
     # ------------------------------------------------------------------
     # FFT solver guards
@@ -1140,7 +1385,7 @@ class TransientStudy:
             f"bus with a 0.4 s window). {remedy}, until t_end is well beyond "
             f"the slowest time constant of the network.",
             TransientModelWarning,
-            stacklevel=3,
+            stacklevel=4,
         )
 
     def _warn_about_fault_scalings(self) -> None:
@@ -1175,7 +1420,7 @@ class TransientStudy:
             f"waveform itself if the transient is meant to carry the same "
             f"weighting as the stationary solve.",
             TransientModelWarning,
-            stacklevel=3,
+            stacklevel=4,
         )
 
     def _sources_reaching_fault(
@@ -1309,13 +1554,8 @@ class TransientStudy:
         if not shorted:
             return None
         return dc_substitute_impedance(
-            magnitudes, shorted, context="transient FFT grid"
+            magnitudes, shorted, context="transient FFT grid", stacklevel=5
         )
-
-    #: Impedance of a phase conductor that is open in one bin only, as a
-    #: multiple of its largest one: far above every other impedance of a loop,
-    #: far below the point where the others drown in rounding.
-    _OPEN_CONDUCTOR: float = 1e6
 
     def _eval_bus_impedances(
         self, bus_index: Dict[str, int], freqs: List[float]
@@ -1391,15 +1631,38 @@ class TransientStudy:
     #: from 182 buses on; below that the 512-bin cap is the smaller bound.
     _FFT_BLOCK_BYTES: int = 256 * 2**20
 
+    @staticmethod
+    def _bytes_per_bin(n_buses: int, loops: Tuple[int, int] = (0, 0)) -> int:
+        """
+        What one FFT bin takes in a batch.
+
+        Parameters
+        ----------
+        n_buses : int
+            Number of active buses, i.e. the matrix dimension.
+        loops : tuple of int, optional
+            Number of branches and of loops of the phase currents
+            (``PhaseNetwork.loops.shape``).
+
+        Returns
+        -------
+        int
+            Bytes for one complex ``n x n`` matrix and, for every loop, the
+            columns with its currents, potentials and voltages.
+        """
+        branches, count = loops
+        return 16 * (n_buses**2 + count * (3 * branches + 2 * n_buses + 2 * count))
+
     def _fft_block_bins(
-        self, n_buses: int, budget_bytes: Optional[int] = None
+        self, n_buses: int, budget_bytes: Optional[int] = None, loops: Tuple[int, int] = (0, 0)
     ) -> int:
         """Number of FFT bins per batch for ``n_buses`` and a byte budget.
 
-        ``K = max(1, min(_SOLVE_BLOCK, budget // (16 * n**2)))``: one complex
-        ``n x n`` matrix per bin, at most :attr:`_SOLVE_BLOCK` bins, at least
-        one. The stacked solve copies one matrix at a time into LAPACK's
-        work buffer, so the batch itself is the dominant allocation.
+        ``K = max(1, min(_SOLVE_BLOCK, budget // per_bin))`` with
+        ``per_bin`` from :meth:`_bytes_per_bin`: at most
+        :attr:`_SOLVE_BLOCK` bins, at least one. The stacked solve copies one
+        matrix at a time into LAPACK's work buffer, so the batch itself is the
+        dominant allocation.
 
         Parameters
         ----------
@@ -1407,6 +1670,8 @@ class TransientStudy:
             Number of active buses, i.e. the matrix dimension.
         budget_bytes : int, optional
             Byte budget; ``None`` uses :attr:`_FFT_BLOCK_BYTES`.
+        loops : tuple of int, optional
+            As for :meth:`_bytes_per_bin`.
 
         Returns
         -------
@@ -1419,23 +1684,24 @@ class TransientStudy:
         104
         """
         budget = self._FFT_BLOCK_BYTES if budget_bytes is None else budget_bytes
-        per_bin = max(16 * n_buses * n_buses, 1)
+        per_bin = max(self._bytes_per_bin(n_buses, loops), 1)
         return int(max(1, min(self._SOLVE_BLOCK, budget // per_bin)))
 
-    def _planned_block(self, n_buses: int, budget_bytes: Optional[int]) -> int:
-        """:meth:`_fft_block_bins`, with a log line where one matrix alone exceeds the budget."""
-        budget = self._FFT_BLOCK_BYTES if budget_bytes is None else budget_bytes
-        if 16 * n_buses * n_buses > budget:
+    def _planned_block(self, n_buses: int, budget_bytes: Optional[int], loops: Tuple[int, int]) -> int:
+        """:meth:`_fft_block_bins`, with a log line where one bin alone exceeds the budget."""
+        budget, per_bin = budget_bytes or self._FFT_BLOCK_BYTES, self._bytes_per_bin(n_buses, loops)
+        if per_bin > budget:
             logger.warning(
-                "One dense %d x %d admittance matrix needs %.1f MiB, more than "
-                "fft_block_bytes = %.1f MiB; the FFT solver solves one bin at "
-                "a time and needs about twice that matrix size.",
+                "One frequency bin needs %.1f MiB (a dense %d x %d admittance matrix and %d loops of "
+                "phase currents), more than fft_block_bytes = %.1f MiB; the FFT solver solves one bin "
+                "at a time and needs about twice that.",
+                per_bin / 2**20,
                 n_buses,
                 n_buses,
-                16 * n_buses * n_buses / 2**20,
+                loops[1],
                 budget / 2**20,
             )
-        return self._fft_block_bins(n_buses, budget_bytes)
+        return self._fft_block_bins(n_buses, budget_bytes, loops)
 
     def _solve_spectrum(
         self,
@@ -1446,7 +1712,7 @@ class TransientStudy:
         freqs: np.ndarray,
         *,
         block: int,
-        coupling: Optional[CoupledSpectrum] = None,
+        coupled: Sequence[Tuple[CoupledSpectrum, np.ndarray]] = (),
     ) -> np.ndarray:
         """Solve ``Y(f) u(f) = i(f)`` for every FFT bin, ``block`` bins at a time.
 
@@ -1471,10 +1737,10 @@ class TransientStudy:
             The bin frequencies in Hz (for the log message only).
         block : int
             Bins per batch, see :meth:`_fft_block_bins`.
-        coupling : CoupledSpectrum, optional
-            The shields under the phase currents; it keeps the shield
-            currents. Without it the injections act on the earthing system
-            alone.
+        coupled : sequence of tuple of (CoupledSpectrum, numpy.ndarray), optional
+            The shields under the phase currents and the bins to solve them
+            in, together every bin. Without them the injections act on the
+            earthing system alone.
 
         Returns
         -------
@@ -1483,25 +1749,28 @@ class TransientStudy:
         """
         n_freqs = freqs.size
         u_spectrum = np.zeros((len(bus_index), n_freqs), dtype=complex)
-        for start in range(0, n_freqs, block):
+        batches = [
+            (coupling, members[start:start + block])
+            for coupling, members in coupled or [(None, np.arange(n_freqs))]
+            for start in range(0, members.size, block)
+        ]
+        self._hooks.plan(len(batches))
+        for coupling, bins in batches:
             self._hooks.checkpoint()
-            stop = min(start + block, n_freqs)
-            bins = np.arange(start, stop)
             Y_block = self._build_y_stack(bus_index, bus_Z, branch_Z, bins)
             if coupling is None:
-                potentials, solved = solve_bins(Y_block, i_spectrum[start:stop, :, np.newaxis])
-                u_spectrum[:, start:stop] = potentials[:, :, 0].T
+                potentials, solved = solve_bins(Y_block, i_spectrum[bins, :, np.newaxis])
+                potentials = potentials[:, :, 0]
             else:
-                potentials, solved = coupling.solve(Y_block, i_spectrum[start:stop], bins)
-                u_spectrum[:, start:stop] = potentials.T
+                potentials, solved = coupling.solve(Y_block, i_spectrum[bins], bins)
+            u_spectrum[:, bins] = potentials.T
             for k in bins[~solved]:
-                # Singular at this bin (commonly f=0 with no DC return path).
-                # We leave u as zero; for a real-valued input signal the
-                # resulting time-domain response is just missing the DC
-                # component, which is what the user would expect.
+                # Buses without a path to earth are refused or, at 0 Hz, the
+                # bin is left out before; a matrix that is singular all the
+                # same gives no potentials in this bin.
                 logger.debug("Y(f=%g) is singular for the active fault; skipping.", freqs[k])
-            del Y_block
-            self._hooks.advance(f"bins {start}-{stop - 1} of {n_freqs}")
+            del Y_block, potentials
+            self._hooks.advance(f"bins {bins[0]}-{bins[-1]} of {n_freqs}")
         return u_spectrum
 
     def _admittance_stack(
@@ -1720,7 +1989,8 @@ class TransientStudy:
         -----
         InputWarning
             ``TRANSIENT_BRANCH_SKIPPED`` for grounding branches without
-            ``R_self``/``L_self``, which the state-space model leaves out.
+            ``R_self``/``L_self``, whose shields the model leaves out, and
+            ``TRANSIENT_SOURCE_NOT_CONNECTED``, see :meth:`_closed_at`.
         TransientModelWarning
             ``TRANSIENT_RESISTIVE_COUPLING_IGNORED`` for purely resistive
             branches that carry mutual data.
@@ -1748,10 +2018,10 @@ class TransientStudy:
                 )
         self._warn_about_lumped_values(lumped)
 
-        coupled = [s.name for s in lumped.shields if s.mutual_resistance or s.mutual_inductance]
-        phase = self._phase_network(self._sources_reaching_fault(names, fault_bus), coupled)
+        ways = self._closed_at(lumped, self._sources_reaching_fault(names, fault_bus))
+        phase = self._phase_network(*ways, f" at {f_eval:g} Hz")
         model = StateSpaceModel(
-            self.network, lumped, phase, self._phase_impedances_at(phase, f_eval), fault_bus, names
+            self.network, lumped, phase, self._phase_impedances_at(phase, lumped), fault_bus, names
         )
 
         # Same grid as the FFT solver, so the two results can be compared
@@ -1768,34 +2038,103 @@ class TransientStudy:
             signals, solver="state_space",
         )
 
-    def _phase_impedances_at(self, phase: PhaseNetwork, frequency: float) -> Dict[str, complex]:
+    def _closed_at(self, lumped: LumpedNetwork, feeding: List[str]) -> Tuple[List[str], List[str], List[str]]:
         """
-        The impedance of the phase conductors in the loops at one frequency.
+        What a phase current can pass at the frequency of the lumped values, as in ``run_fault``.
+
+        Parameters
+        ----------
+        lumped : LumpedNetwork
+            The electrodes and shields.
+        feeding : list of str
+            The sources that reach the fault.
+
+        Returns
+        -------
+        feeding : list of str
+            Those without a voltage source whose impedance is infinite there.
+        coupled : list of str
+            Branches whose phase conductor couples to its shield.
+        opened : list of str
+            Branches whose phase conductor is open there.
+
+        Warns
+        -----
+        InputWarning
+            ``TRANSIENT_SOURCE_NOT_CONNECTED`` for a source left out.
+        """
+        network, frequency = self.network, lumped.frequency
+        cut = [name for name in feeding if _infinite_at(network.sources[name].source_impedance, frequency)]
+        self._warn_not_feeding(cut, f"have an infinite source impedance at {frequency:g} Hz")
+        return (
+            [name for name in feeding if name not in cut],
+            [shield.name for shield in lumped.shields if shield.mutual_resistance or shield.mutual_inductance],
+            [name for name, branch in network.branches.items() if _infinite_at(branch.phase_impedance, frequency)],
+        )
+
+    def _phase_impedances_at(self, phase: PhaseNetwork, lumped: LumpedNetwork) -> Dict[str, complex]:
+        """
+        The impedance of the phase conductors in the loops at the frequency of the lumped values.
 
         Parameters
         ----------
         phase : PhaseNetwork
             The ways of the phase currents.
+        lumped : LumpedNetwork
+            The electrodes and shields.
+
+        Returns
+        -------
+        dict of str to complex
+            By the rule of :meth:`_eval_phase_impedances`. At 0 Hz a purely
+            inductive conductor is a short circuit and gets the stand-in of
+            the stationary solver: how a direct current divides between
+            conductors without a resistance would be undefined.
+        """
+        out = {name: self._phase_impedance_at(name, lumped.frequency) for name in phase.looped}
+        shorted = [name for name, impedance in out.items() if is_short_circuit(impedance)]
+        if shorted:
+            resistances = [self.network.buses[name].R[lumped.frequency] for name in lumped.bus_index]
+            substitute = dc_substitute_impedance(
+                resistances + [shield.resistance for shield in lumped.shields],
+                [f"branch '{name}' (phase conductor)" for name in shorted],
+                context="state-space solver with f_eval = 0 Hz",
+                stacklevel=5,
+            )
+            out.update(dict.fromkeys(shorted, complex(substitute)))
+        return out
+
+    def _phase_impedance_at(self, name: str, frequency: float) -> complex:
+        """
+        The impedance of one phase conductor by the rule of :meth:`_eval_phase_impedances`.
+
+        Parameters
+        ----------
+        name : str
+            The branch.
         frequency : float
             One of the frequencies of the network, in Hz.
 
         Returns
         -------
-        dict of str to complex
-            By the rule of :meth:`_eval_phase_impedances`.
+        complex
+            Its value in Ohm; zero only at 0 Hz.
+
+        Raises
+        ------
+        ValueError
+            If the impedance is zero above 0 Hz or has a negative real part.
         """
-        out: Dict[str, complex] = {}
-        for name in phase.looped:
-            branch = self.network.branches[name]
-            shield = branch.self_impedance if branch.type.grounding_conductor else None
-            candidates = [
-                complex(table[frequency].real, table[frequency].imag)
-                for table in (branch.phase_impedance, shield)
-                if table and frequency in table
-            ]
-            finite = [z for z in candidates if not cmath.isinf(z)]
-            out[name] = finite[0] if finite else complex(branch.length or 1.0)
-        return out
+        branch = self.network.branches[name]
+        kind, table, formula = "phase", branch.phase_impedance, branch.type.phase_impedance_formula
+        if frequency not in (table or {}):
+            kind, table, formula = "self", branch.self_impedance, branch.type.self_impedance_formula
+            shielded = branch.type.grounding_conductor and frequency in (table or {})
+            if not shielded or _infinite_at(table, frequency):
+                return complex(branch.length or 1.0)
+        impedance = {frequency: table[frequency]}
+        check_passive_impedance(impedance, element=f"branch '{name}' ({kind} impedance)", formula_str=formula)
+        return complex(table[frequency])
 
     def _warn_about_lumped_values(self, lumped: LumpedNetwork) -> None:
         """

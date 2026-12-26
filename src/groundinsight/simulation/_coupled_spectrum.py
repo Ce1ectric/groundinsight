@@ -49,9 +49,8 @@ def solve_bins(matrices: np.ndarray, sides: np.ndarray) -> Tuple[np.ndarray, np.
     Solve a stack of linear systems, leaving out the singular ones.
 
     A stack with a singular matrix is solved again one by one, so only that
-    bin is left at zero. It is commonly the one at 0 Hz of a network without
-    a path for direct current to earth; the response then lacks its constant
-    component, which such a network cannot have.
+    bin is left at zero. A network without a path to earth is none of these
+    cases: rounding decides whether its matrix is singular.
 
     Parameters
     ----------
@@ -193,25 +192,20 @@ class CoupledSpectrum:
         The branches that share a trench.
     currents : numpy.ndarray
         Spectrum of every entry of ``phase.current_sources``, ``(sources, bins)``.
-    observed : sequence of str
-        The shields whose current is kept.
-
-    Attributes
-    ----------
     shield_currents : dict of str to numpy.ndarray
-        Current of the observed shields from ``from_bus`` to ``to_bus`` in
-        the bins solved so far.
+        An array over all bins for every shield whose current is wanted;
+        :meth:`solve` enters the one from ``from_bus`` to ``to_bus``.
     """
 
     def __init__(
         self, phase: PhaseNetwork, conductors: Conductors, trenches: Sequence[SpectralTrench], currents: np.ndarray,
-        observed: Sequence[str],
+        shield_currents: Dict[str, np.ndarray],
     ):
         self._phase = phase
         self._conductors = conductors
         self._trenches = trenches
         self._currents = currents
-        self.shield_currents = {name: np.zeros(currents.shape[1], dtype=complex) for name in observed}
+        self._shield_currents = shield_currents
 
     def solve(self, matrix: np.ndarray, injection: np.ndarray, bins: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """
@@ -254,7 +248,7 @@ class CoupledSpectrum:
             induced = induced[:, :, :1] + induced[:, :, 1:] @ loop
         potentials, induced = potentials[:, :, 0], induced[:, :, 0]
         shield_currents = self._galvanic(potentials, shields, bins) - induced
-        for name, kept in self.shield_currents.items():
+        for name, kept in self._shield_currents.items():
             kept[bins] = np.where(solved, shield_currents[:, self._conductors.rows[name]], 0.0)
         return potentials, solved
 

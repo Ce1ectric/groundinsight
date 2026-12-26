@@ -140,6 +140,8 @@ class TransientModelWarning(GroundinsightWarning):
 
     * the FFT window ending while the response still rings, so that its tail
       wraps around into the start of the trace,
+    * buses without a path to earth at 0 Hz, where the FFT solver leaves out
+      the constant component of the response,
     * either transient solver meeting an active fault with per-frequency
       ``scalings`` other than 1, which is a frequency-domain concept the
       time-domain source waveform replaces,

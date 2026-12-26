@@ -18,7 +18,7 @@ solvers and reads the warnings that come with them. The script is
 | phase conductors | `phase_impedance_formula` in a ring or mesh | the same, and with a voltage source in every network |
 | coupling | of screens and phase conductors, also in a [trench](../explanation/trench.md) | the same, for screens with an inductance |
 | frequency dependence | exact per bin | fixed at `f_eval` (the smallest positive network frequency, or `solve(..., f_eval=...)`) |
-| watch for | the window: the response must have decayed before `t_end` | branches without `R_self`/`L_self` are left out |
+| watch for | the window: the response must have decayed before `t_end` | the screen of a branch without `R_self`/`L_self` is missing |
 
 Both solvers calculate the network of `gi.run_fault`, with screens, electrodes
 and phase conductors, and reach its result in the steady state. Use the FFT
@@ -74,14 +74,14 @@ frame. `progress=` and `should_cancel=` report and stop a long solve.
 
 | Code | Solver | Meaning |
 |---|---|---|
-| `TRANSIENT_MODEL` | both | FFT: the window ends while the response still rings — lengthen `t_end` or pass `zero_pad=True`; state space: `M_mutual` exceeds `L_self` (a unit slip); both: the fault carries scalings |
-| `TRANSIENT_SOURCE_NOT_CONNECTED` | both | a source with a waveform does not feed the fault and injects nothing: no active branch joins it to the fault bus, or it belongs to another voltage level |
+| `TRANSIENT_MODEL` | both | FFT: the window ends while the response still rings — lengthen `t_end` or pass `zero_pad=True` — or stations have no path to earth at 0 Hz, and the response lacks its constant component; state space: `M_mutual` exceeds `L_self` (a unit slip); both: the fault carries scalings |
+| `TRANSIENT_SOURCE_NOT_CONNECTED` | both | a source with a waveform does not feed the fault and injects nothing: no active branch joins it to the fault bus, it belongs to another voltage level, or the impedance of a voltage source is infinite at `f_eval` |
 | `PHASE_PROXY` | both | branches without a `phase_impedance_formula` decide how the phase current divides in a mesh, or how large the current of a voltage source is |
 | `SOURCE_WITHOUT_PHASE_PATH` | both | only screens join a source to the fault bus, no phase conductor |
 | `TRANSIENT_WITHOUT_NEUTRALS` | both | neutral-point elements and the charging currents of the branches take no part |
-| `TRANSIENT_BRANCH_SKIPPED` | state space | branches without `R_self`/`L_self` are left out |
+| `TRANSIENT_BRANCH_SKIPPED` | state space | the screens of branches without `R_self`/`L_self` are missing; their phase conductors carry current all the same |
 | `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | state space | mutual data on screens without inductance is ignored |
-| `DC_LIMIT` | FFT | every FFT grid contains a 0 Hz bin, so every formula is evaluated at DC; see [Harmonics, fault scalings and DC](harmonics.md#direct-current-f-0) |
+| `DC_LIMIT` | both | FFT: every grid contains a 0 Hz bin, so every formula is evaluated at DC; state space: with `f_eval=0` a phase conductor in a loop has no resistance; see [Harmonics, fault scalings and DC](harmonics.md#direct-current-f-0) |
 
 They arrive as warnings; collect them with
 `groundinsight.diagnostics.collecting()` around `solve`. Details:
@@ -93,7 +93,9 @@ The FFT solver assembles a dense $n \times n$ admittance matrix per frequency
 bin — $16\,n^2$ bytes for $n$ active buses — in batches of at most 512 bins
 that stay within the byte budget `fft_block_bytes` of `solve`, 256 MiB by default. The
 budget binds from about 180 buses on; a 400-bus solve over 1001 bins peaks at
-about 0.3 GB. A smaller budget saves memory and costs time on mid-size
+about 0.3 GB. Every loop of the phase conductors takes a few columns more, so in
+a dense mesh the budget binds earlier, on a grid of 10 by 10 stations already.
+A smaller budget saves memory and costs time on mid-size
 networks (150 buses, 1001 bins: 0.7 s at the default, 4.5 s at 1 MiB); the
 result does not change. The state-space solver's cost grows linearly with the
 number of samples.

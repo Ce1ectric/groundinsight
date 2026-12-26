@@ -229,7 +229,7 @@ category and the function whose docstring describes the condition:
 | `THERMAL_DC_EXCLUDED` | `ModelAssumptionWarning` | `check_conductor_limits` / `check_node_limits`: 0 Hz left out of the adiabatic check |
 | `TOUCH_FACTORS_MISSING` | `InputWarning` | `check_touch_voltages`: no bus of the result has a tabulated touch factor |
 | `THEVENIN_COUPLING` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: a Thevenin source drives coupled branches |
-| `TRANSIENT_BRANCH_SKIPPED` | `InputWarning` | `TransientStudy.solve` (state space): branches without `R_self`/`L_self` |
+| `TRANSIENT_BRANCH_SKIPPED` | `InputWarning` | `TransientStudy.solve` (state space): shields of branches without `R_self`/`L_self` |
 | `TRANSIENT_MODEL` | `TransientModelWarning` | `TransientStudy.solve`: the model is narrower than the input |
 | `TRANSIENT_WITHOUT_NEUTRALS` | `ModelAssumptionWarning` | `TransientStudy.solve`: neutral-point elements and charging currents take no part |
 | `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | `TransientModelWarning` | `TransientStudy.solve` (state space): mutual data on resistive branches |

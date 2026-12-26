@@ -141,7 +141,8 @@ of two cable types and a ring with an overhead section, for three infeeds:
 The state-space solver agrees with ngspice to $10^{-5}$ of the peak in all six
 cases, the FFT solver to $2 \cdot 10^{-4}$. The pulse begins with a bend and
 therefore holds a few parts in ten thousand above 25 kHz, the highest frequency
-that samples every 20 µs can show; half the spacing halves the difference.
+that samples every 20 µs can show; half the spacing leaves a quarter of the
+difference.
 
 ## The full three-phase network
 

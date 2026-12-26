@@ -58,9 +58,11 @@ version section when a release is cut.
   take it out again; it would count twice.
 - **The state-space solver refuses input with which currents would grow without
   a source**: a `phase_impedance_formula` that is too small for the shield next to
-  it, and a capacitive `source_impedance`. *Migration:* the formula describes the
-  loop with earth return and the shield bonded at both ends; a positive-sequence
-  impedance from a data sheet can be too small.
+  it, and a capacitive `source_impedance`. It also refuses an infinite `C` of a
+  station, which it took for a short circuit. *Migration:* the formula describes
+  the loop with earth return and the shield bonded at both ends; a
+  positive-sequence impedance from a data sheet can be too small. Leave
+  `C_formula` out where there is no capacitance, instead of `"nan"`.
 - **Warnings of the transient solvers.** `TRANSIENT_COUPLING_SKIPPED`,
   `TRANSIENT_PHASE_SPLIT`, `TRANSIENT_WITHOUT_TRENCH` and the `TRANSIENT_MODEL` of
   the FFT solver about mutual coupling are gone. `PHASE_PROXY` and
@@ -68,8 +70,9 @@ version section when a release is cut.
   and `TRANSIENT_SOURCE_NOT_CONNECTED` from both solvers. *Migration:* drop filters
   for the codes that are gone.
 - **`run_fault` refuses stations without a path to earth** that only a voltage
-  source without connection to the fault seemed to earth, see *Fixed*.
-  *Migration:* give them an electrode, or set them inactive.
+  source without connection to the fault seemed to earth, and the FFT solver
+  refuses all stations without one, see *Fixed*. *Migration:* give them an
+  electrode, or set them inactive.
 
 ### Changed
 
@@ -123,16 +126,35 @@ version section when a release is cut.
   for current sources, but divided the current of a ring at every instant as at
   50 Hz, with an error of up to 7 % of the peak. For a voltage source it left out
   the coupling and the phase conductors in the loop, and the peaks were 1.5 to 3.7
-  times the right value. At a station whose cable shares the trench with the
-  faulted one the potential was too low in both solvers: behind 2 km of trench
-  64 V instead of 229 V with the state-space solver. The currents of the phase
-  conductors are now part of the equations. They follow the current of a source to
-  the fault, divide in a mesh as the impedances have it, at every frequency or
-  every instant anew, and for a voltage source they result from its whole loop. In
-  steady state a sinusoid gives the phasors of `run_fault`; against ngspice the
-  state-space solver agrees to 1e-5 of the peak and the FFT solver to 2e-4. The FFT
-  solver takes longer for it: 0.19 s instead of 0.15 s for 25 stations in a line
-  and 20 000 samples, 0.24 s in a ring.
+  times the right value. With a current source the potential at a station whose
+  cable shares the trench with the faulted one was too low in both solvers: behind
+  2 km of trench 64 V instead of 229 V with the state-space solver. The currents
+  of the phase conductors are now part of the equations. They follow the current
+  of a source to the fault, divide in a mesh as the impedances have it, at every
+  frequency or every instant anew, and for a voltage source they result from its
+  whole loop. In steady state a sinusoid gives the phasors of `run_fault`; against
+  ngspice the state-space solver agrees to 1e-5 of the peak and the FFT solver to
+  2e-4. The FFT solver takes longer for it: 0.19 s instead of 0.15 s for 25
+  stations in a line and 20 000 samples, 0.24 s in a ring.
+- **Direct current next to an electrode with an inductance.** At 0 Hz an electrode
+  `R` parallel to `L` is a short circuit to earth, and its formula leaves about
+  1e-19 Ω. The stand-in for another short circuit, a shield or a phase conductor
+  without resistance, was scaled to that residue and lost in rounding.
+  `run_fault` at 0 Hz returned 0 V at every station where one was at -75 V, or
+  refused the network as one without a path to earth, and the constant component
+  of the FFT solver was wrong for the same reason. The residue is no scale any
+  more.
+- **Open elements in the transient solvers.** With a shield declared open as
+  `R_self_formula="nan"` the state-space solver returned NaN for every station;
+  such a line now counts as one without an earth wire. With a station that has
+  neither an electrode nor a closed shield the FFT solver returned 0 V for every
+  station; it refuses the network now, in the words of `run_fault`. Where all
+  electrodes are open at 0 Hz only, because they are capacitive, rounding decided
+  whether the constant component was missing without a word or came out as 1e18 V;
+  it is left out now, with a `TRANSIENT_MODEL` warning. Four of the
+  warnings, about fault scalings, a window that is too short, a source that does
+  not feed the fault and a short circuit at 0 Hz, name the line that called
+  `solve` and no longer one of the package.
 - **`gi.check_network` refuses the stations without a path to earth that
   `run_fault` refuses** (`FLOATING_ISLAND`). It passed over every group of
   stations with a voltage source, whether or not that source feeds the fault, and

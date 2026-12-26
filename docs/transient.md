@@ -83,8 +83,10 @@ place, with the same warning (`PHASE_PROXY`). Branches that lie in one
 **Which sources take part.** A source with a waveform injects if it feeds the
 fault in the stationary solve as well: active branches connect it to the fault
 bus, and it belongs to the voltage level that carries the fault. Any other one
-injects nothing and is named in a warning (`TRANSIENT_SOURCE_NOT_CONNECTED`).
-A source without a waveform is not part of the study.
+injects nothing and is named in a warning (`TRANSIENT_SOURCE_NOT_CONNECTED`),
+and so is a voltage source whose `source_impedance` is infinite. The state-space
+solver raises a `ValueError` for a source at a station that is switched off. A
+source without a waveform is not part of the study.
 
 **The steady state** of a sinusoid is the phasor solution of `gi.run_fault`: at
 every frequency in the FFT solver, at $f_{\text{eval}}$ in the state-space
@@ -201,16 +203,22 @@ tends to its DC resistance), a true pole such as a series capacitance
 (infinite, i.e. the open circuit it should be) and a genuine formula error
 (raises). A real part of $-\infty$ — a `log(f)` term without a factor $f$ — is
 refused at this bin, even when the network lists no 0 Hz and its stationary
-study accepts the same formula. A purely inductive element is an exact
+study accepts the same formula. A phase conductor that is open in this bin is
+no way for a direct current, as in `gi.run_fault` at 0 Hz. A purely inductive
+element is an exact
 *short circuit* at DC; since zero has no reciprocal, that one bin uses a small
 finite stand-in and warns with a `DCLimitWarning`. Up to v0.4.0 such an
 element was dropped from the matrix instead, i.e. a short circuit was
 modelled as a disconnection — see
 [Direct current (`f = 0`)](explanation/dc.md#an-ideal-bond-is-a-short-circuit-and-a-short-circuit-has-no-admittance)
 for the measured error and for when to merge the two buses instead.
-If $Y(f_0)$ is still singular after all this (a genuinely floating
-sub-network) the bin is set to zero, which is equivalent to a DC-removed
-reconstruction.
+Stations without a path to earth at 0 Hz, because all electrodes of their group
+are capacitive, have no defined potential in this bin. It is then left out for
+the whole network, and a `TransientModelWarning` says so if the source has a
+constant component: potentials and currents lack theirs. Where shields join the
+source to the fault, a finite resistance to earth at one of these stations brings
+it back; 10 MΩ will do. Stations without a path to earth in any other bin are
+refused, with the message of `gi.run_fault`.
 
 ### Limitations
 
@@ -400,6 +408,15 @@ it would parameterise the model at DC, where
 $L_{\text{src}} = \mathrm{Im}\,Z_{\text{src}} / \omega$ is not defined. A reactive $Z_{\text{src}}$ combined with
 $f_{\text{eval}} = 0$ is rejected with a `ValueError` rather than turned
 into a purely resistive source.
+
+With $f_{\text{eval}} = 0$ and current sources the solver settles at the direct
+current of `gi.run_fault`, also behind a series capacitor and where a phase
+conductor without a resistance gets the
+[stand-in](explanation/dc.md#an-ideal-bond-is-a-short-circuit-and-a-short-circuit-has-no-admittance)
+of the stationary solve (`DC_LIMIT`). How fast it gets there is another matter:
+an impedance at 0 Hz says nothing about an inductance, so the phase conductors of
+a loop have none beyond their coupling to the shield. Read the final state from
+such a run, not the way to it.
 
 ### Pi-section lumping of branch shunt capacitance
 

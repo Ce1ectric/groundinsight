@@ -647,6 +647,7 @@ INTERNAL_API = (
     ("groundinsight.electrical_network", "stack_columns"),
     ("groundinsight.electrical_network", "warn_phase_proxy"),
     ("groundinsight.electrical_network", "warn_source_without_phase_path"),
+    ("groundinsight.electrical_network", "floating_group_message"),
     ("groundinsight.models.core_models", "Fault.mark_active"),
     ("groundinsight.models.core_models", "Network.needs_path_rebuild"),
     ("groundinsight.models.core_models", "Network.input_digest"),

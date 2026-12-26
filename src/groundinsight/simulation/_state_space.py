@@ -42,8 +42,12 @@ from groundinsight.models.core_models import Branch, Bus, Network
 from groundinsight.simulation._phase_network import PhaseNetwork
 from groundinsight.trench import TrenchImpedances, trench_groups
 
-#: Relative size below which a loop inductance or a growth rate is rounding.
+#: Part of its own inductance below which what a shield leaves of a loop is rounding.
 _ROUNDING = 1e-9
+
+#: How much a current may grow by itself over the window before the phase
+#: impedances are refused.
+_GROWTH = 1e-3
 
 
 class Shield(NamedTuple):
@@ -134,7 +138,9 @@ class LumpedNetwork:
     resistive : dict of str to tuple
         The shields without one: bus indices of the two ends, conductance.
     skipped : list of str
-        Branches with a grounding conductor but without ``R_self`` and ``L_self``.
+        Branches with a grounding conductor but without ``R_self`` and
+        ``L_self``. One with an infinite value is not among them: its shield
+        is declared open, and nothing is missing.
     uncoupled : list of str
         Branches of :attr:`resistive` with mutual values or neighbours in a
         trench, whose coupling is not modelled.
@@ -170,8 +176,8 @@ class LumpedNetwork:
         Raises
         ------
         ValueError
-            If a bus has no positive resistance to earth, or a value is
-            negative.
+            If a bus has no positive resistance to earth, a value is
+            negative or a capacitance is infinite.
         """
         lumped = cls(frequency)
         active = [(name, bus) for name, bus in network.buses.items() if bus.active]
@@ -180,6 +186,13 @@ class LumpedNetwork:
         for index, (name, bus) in enumerate(active):
             lumped._add_electrode(index, name, bus)
         lumped._add_shields(network)
+        endless = [name for name, index in lumped.bus_index.items() if math.isinf(lumped.capacitance[index])]
+        if endless:
+            raise ValueError(
+                f"The capacitance to earth of bus(es) {endless} is infinite at {frequency:g} Hz (C_formula, or "
+                f"C_self_formula of a branch that ends there), which would be a short circuit. 'nan' stands for an "
+                f"open conductor; leave the formula out where there is no capacitance."
+            )
         return lumped
 
     def _add_electrode(self, index: int, name: str, bus: Bus) -> None:
@@ -199,7 +212,7 @@ class LumpedNetwork:
         self.bus_index[name] = index
         self.conductance[index, index] += 1.0 / resistance
         inductance = _passive(_lumped(bus.L, self.frequency), f"bus '{name}'", "L", "inductance")
-        if inductance:
+        if 0 < inductance < math.inf:
             self.electrode_inductance[index] = inductance
         self.capacitance[index] += _passive(_lumped(bus.C, self.frequency), f"bus '{name}'", "C", "capacitance")
 
@@ -213,11 +226,14 @@ class LumpedNetwork:
         self.uncoupled += [name for name in self.resistive if name in in_trench and name not in self.uncoupled]
 
     def _add_shield(self, name: str, branch: Branch, start: int, end: int) -> None:
-        """Take over a shield: its series impedance, its coupling and, half at each end, its capacitance."""
+        """Take over a shield: half its capacitance at each end and, unless it is open, its series impedance."""
         f, element = self.frequency, f"branch '{name}'"
+        self.capacitance[[start, end]] += 0.5 * _passive(_lumped(branch.C_self, f), element, "C_self", "capacitance")
         resistance = _passive(_lumped(branch.R_self, f), element, "R_self", "resistance")
         inductance = _passive(_lumped(branch.L_self, f), element, "L_self", "inductance")
-        mutual = (_lumped(branch.R_mutual, f) or 0.0, _lumped(branch.M_mutual, f) or 0.0)
+        if math.isinf(resistance) or math.isinf(inductance):
+            return
+        mutual = self._coupling(name, branch)
         if inductance:
             self.shields.append(Shield(name, start, end, resistance, inductance, *mutual))
         elif resistance:
@@ -229,8 +245,64 @@ class LumpedNetwork:
                 self.uncoupled.append(name)
         else:
             self.skipped.append(name)
-        shunt = _passive(_lumped(branch.C_self, f), element, "C_self", "capacitance")
-        self.capacitance[[start, end]] += 0.5 * shunt
+
+    def _coupling(self, name: str, branch: Branch) -> Tuple[float, float]:
+        """``R_mutual`` and ``M_mutual`` of a branch with a closed shield, zero where there is none; not infinite."""
+        mutual = tuple(_lumped(table, self.frequency) or 0.0 for table in (branch.R_mutual, branch.M_mutual))
+        if any(map(math.isinf, mutual)):
+            raise ValueError(
+                f"Branch '{name}' has an infinite R_mutual or M_mutual next to a closed shield. 'nan' stands for an "
+                f"open conductor; a shield without coupling has the value 0."
+            )
+        return mutual
+
+
+def _scale(matrix: np.ndarray) -> np.ndarray:
+    """What to divide every row and column by for a diagonal of 1; 1 where an entry of the diagonal is not positive."""
+    diagonal = np.diag(matrix)
+    return np.sqrt(np.where(diagonal > 0, diagonal, 1.0))
+
+
+def _semidefinite(matrix: np.ndarray) -> bool:
+    """Whether no eigenvalue of a symmetric matrix is negative but for rounding, every row on its own scale."""
+    scale = _scale(matrix)
+    values = np.linalg.eigvalsh(matrix / np.outer(scale, scale))
+    return bool(values[0] >= -10.0 * values.size * np.finfo(float).eps * values[-1])
+
+
+def _growth(system: np.ndarray, window: float) -> float:
+    """
+    The fastest growth among the states of ``x' = A x``.
+
+    Rounding shifts an eigenvalue by some 1e-16 of the largest one. Next to a
+    station with 0.05 Ohm and 1 pF, 2e13 1/s, a growth of 5 1/s would hide
+    in it. In ``(A - s I)^-1`` with ``s = 1/window`` the slow states have the
+    large eigenvalues, ``1/(rate - s)``, and the fast ones hide. A growth
+    counts as far as it stands out in one of the two.
+
+    Parameters
+    ----------
+    system : numpy.ndarray
+        ``A``.
+    window : float
+        Length of the study in s.
+
+    Returns
+    -------
+    float
+        The rate in 1/s, less what rounding can make of it; negative where
+        every state dies out.
+    """
+    size, shift = system.shape[0], 1.0 / window
+    noise = 10.0 * size * np.finfo(float).eps
+    rates = np.linalg.eigvals(system)
+    try:
+        inverse = np.linalg.eigvals(np.linalg.inv(system - shift * np.eye(size)))
+    except np.linalg.LinAlgError:  # a state grows at exactly this rate
+        return shift
+    inverse = inverse[inverse != 0]
+    slow, blur = shift + 1.0 / inverse, noise * np.abs(inverse).max() / np.abs(inverse) ** 2
+    return float(max((rates.real - noise * np.abs(rates).max()).max(), (slow.real - blur).max()))
 
 
 class StateSpaceModel:
@@ -255,8 +327,7 @@ class StateSpaceModel:
     Raises
     ------
     ValueError
-        If nothing in the network has an inductance or a capacitance, or if
-        the declared phase impedances make its currents grow without bound.
+        If nothing in the network has an inductance or a capacitance.
     """
 
     def __init__(
@@ -276,7 +347,7 @@ class StateSpaceModel:
         inductance, resistance, inductance_w, resistance_w = self._series()
         incidence, injection, emf = self._incidence()
         self._reduce(inductance, resistance, inductance_w, emf - resistance_w, incidence, injection)
-        self._refuse_growth(inductance, resistance)
+        self._impedances = (inductance, resistance)
 
     # -- assembly -----------------------------------------------------------
 
@@ -545,13 +616,17 @@ class StateSpaceModel:
         if self._first_loop < self._size:
             follow = np.linalg.solve(inductance[others, others], inductance[others, loops])
             behind = inductance[loops, loops] - inductance[loops, others] @ follow
-            values, vectors = np.linalg.eigh(0.5 * (behind + behind.T))
-            values[np.abs(values) <= _ROUNDING * np.diag(inductance)[loops].max()] = 0.0
+            # Every loop on its own scale: next to a source with a large
+            # reactance the loops of a mesh would look like rounding.
+            scale = _scale(inductance[loops, loops])
+            values, vectors = np.linalg.eigh(0.5 * (behind + behind.T) / np.outer(scale, scale))
+            values[np.abs(values) <= _ROUNDING] = 0.0
+            vectors = vectors / scale[:, None]
             basis[loops, loops], basis[others, loops] = vectors, -follow @ vectors
             own[loops, loops] = np.diag(values)
         return basis, own
 
-    def _refuse_growth(self, inductance: np.ndarray, resistance: np.ndarray) -> None:
+    def _refuse_growth(self, window: float) -> None:
         """
         Refuse phase impedances that make the network give off energy.
 
@@ -564,31 +639,36 @@ class StateSpaceModel:
 
         Parameters
         ----------
-        inductance, resistance : numpy.ndarray
-            ``L`` and ``R``.
+        window : float
+            Length of the study in s.
 
         Raises
         ------
         ValueError
-            If a state grows; the message names the branches.
+            If a state grows within the window; the message names the
+            branches.
         """
-        if self._first_loop == self._size or all(
-            np.linalg.eigvalsh(matrix)[0] >= -_ROUNDING * np.abs(matrix).max() for matrix in (inductance, resistance)
-        ):
+        if self._first_loop == self._size or all(map(_semidefinite, self._impedances)):
             return
-        rates = np.linalg.eigvals(self.A)
-        if rates.real.max() <= _ROUNDING * np.abs(rates).max():
+        if _growth(self.A, window) * window <= _GROWTH:
             return
         named = self._too_small() or list(self._reduced)
-        shown = ", ".join(f"'{name}' ({self._reduced[name]:.3g} Ohm)" for name in named[:5])
         raise ValueError(
-            f"The state-space solver rejects the phase impedance of {shown}: with it the currents of the "
-            f"network grow without a source. phase_impedance_formula is the impedance of the loop phase "
-            f"conductor - earth with the shield bonded at both ends, Z_pp - Z_m**2/Z_s, and has to hold the "
-            f"earth return and the losses in the shield. A positive-sequence impedance from a data sheet is "
-            f"smaller. Take a type of the library or gi.library.design_cable as a pattern, or use "
-            f"solver='fft', which solves every frequency on its own."
+            f"The state-space solver rejects the phase impedance of {', '.join(map(self._declared, named[:5]))}: with "
+            f"it the currents of the network grow without a source. phase_impedance_formula is the impedance of the "
+            f"loop phase conductor - earth with the shield bonded at both ends, Z_pp - Z_m**2/Z_s, and has to hold "
+            f"the earth return and the losses in the shield. A positive-sequence impedance from a data sheet is "
+            f"smaller. Take a type of the library or gi.library.design_cable as a pattern"
+            + ("." if any(self._phase.loop_sources) else
+               ", or use solver='fft', which solves every frequency on its own.")
         )
+
+    def _declared(self, name: str) -> str:
+        """A branch with its phase impedance, and whether that is only the stand-in for a missing one."""
+        shown = f"'{name}' ({self._reduced[name]:.3g} Ohm"
+        if self._network.branches[name].type.phase_impedance_formula is None:
+            shown += ", a stand-in because its type declares no phase_impedance_formula"
+        return shown + ")"
 
     def _too_small(self) -> List[str]:
         """
@@ -660,9 +740,15 @@ class StateSpaceModel:
         -------
         numpy.ndarray
             ``(samples, buses + branches)``.
+
+        Raises
+        ------
+        ValueError
+            If the declared phase impedances make a current grow by itself.
         """
         from scipy.signal import lsim
 
+        self._refuse_growth(float(t[-1]))
         by_state, by_input = self.outputs(buses, branches)
         states, inputs = self.B.shape
         _, _, x = lsim((self.A, self.B, np.zeros((1, states)), np.zeros((1, inputs))), U=w, T=t)

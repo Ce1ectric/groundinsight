@@ -37,12 +37,13 @@ time domain they are states like the currents of the shields.
 
 from collections import deque
 from dataclasses import dataclass
-from typing import Collection, Dict, List, Optional, Sequence, Tuple
+from typing import Collection, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
 from groundinsight.models.core_models import Network
 from groundinsight.supply import carrying_level, phase_adjacency
+from groundinsight.trench import trench_groups
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,8 @@ class _Tree:
         Root of the tree.
     level : float or None
         Voltage level of the fault; branches of another one carry nothing.
+    opened : collection of str
+        Branches whose phase conductor is open besides.
 
     Attributes
     ----------
@@ -108,7 +111,7 @@ class _Tree:
         Those of them outside the tree; each one closes a mesh.
     """
 
-    def __init__(self, network: Network, fault_bus: str, level: Optional[float]):
+    def __init__(self, network: Network, fault_bus: str, level: Optional[float], opened: Collection[str]):
         self._branches = network.branches
         self._row = {name: row for row, name in enumerate(network.branches)}
         adjacency = phase_adjacency(network, level)
@@ -118,6 +121,8 @@ class _Tree:
         while queue:
             here = queue.popleft()
             for other, name in adjacency.get(here, ()):
+                if name in opened:
+                    continue
                 connected.add(name)
                 if other not in self._next:
                     self._next[other] = (name, here)
@@ -172,7 +177,7 @@ class _Tree:
 
 
 def phase_network(
-    network: Network, fault: str, sources: Sequence[str], coupled: Collection[str]
+    network: Network, fault: str, sources: Sequence[str], coupled: Collection[str], opened: Collection[str] = (),
 ) -> PhaseNetwork:
     """
     Find the ways of the phase currents of a fault.
@@ -186,10 +191,13 @@ def phase_network(
     sources : sequence of str
         The sources that feed it.
     coupled : collection of str
-        Branches whose phase conductor couples to a shield. How the current
-        divides in a mesh matters only if one of them carries phase current,
-        or if a voltage source feeds the mesh; otherwise the meshes are left
-        out.
+        Branches whose phase conductor couples to its shield. How the current
+        divides in a mesh matters only if one of them or a branch in a trench
+        carries phase current, or if a voltage source feeds the mesh;
+        otherwise the meshes are left out.
+    opened : collection of str, optional
+        Branches whose phase conductor is open at the frequency in question
+        although it conducts at others, as behind a series capacitor at 0 Hz.
 
     Returns
     -------
@@ -198,13 +206,12 @@ def phase_network(
         through the network and gets no loop.
     """
     fault_bus = network.faults[fault].bus
-    tree = _Tree(network, fault_bus, carrying_level(network, fault))
+    tree = _Tree(network, fault_bus, carrying_level(network, fault), opened)
     current = _of_type(network, sources, "current")
     voltage = [name for name in _of_type(network, sources, "voltage") if network.sources[name].bus != fault_bus]
     ways = [tree.way(network.sources[name].bus) for name in voltage]
-    meshes = []
-    if np.any(ways) or not set(tree.members).isdisjoint(coupled):
-        meshes = [tree.mesh(name) for name in tree.chords]
+    divided = np.any(ways) or not _coupled_or_in_trench(network, coupled).isdisjoint(tree.members)
+    meshes = [tree.mesh(name) for name in tree.chords] if divided else []
 
     return PhaseNetwork(
         branches=tuple(network.branches),
@@ -216,6 +223,11 @@ def phase_network(
         meshed=bool(tree.chords),
         without_way=tuple(name for name in sources if network.sources[name].bus not in tree),
     )
+
+
+def _coupled_or_in_trench(network: Network, coupled: Collection[str]) -> Set[str]:
+    """The branches whose phase current induces a voltage, in their own shield or in a neighbour."""
+    return set(coupled).union(*(group.branches for group in trench_groups(network)))
 
 
 def _of_type(network: Network, sources: Sequence[str], source_type: str) -> List[str]:

@@ -127,8 +127,11 @@ Z_{\text{sub}} = \sqrt{\varepsilon_{\text{mach}}}\; Z_{\min}
               = 1.4901\cdot10^{-8}\; Z_{\min},
 $$
 
-where $Z_{\min}$ is the smallest finite non-zero impedance magnitude the
-network carries at that frequency. Tying the stand-in to $Z_{\min}$ was chosen
+where $Z_{\min}$ is the smallest finite impedance magnitude above
+$10^{-9}\ \Omega$ the network carries at that frequency. Below that lies what is
+left of a limit of zero: an electrode $R \parallel j\omega L$ keeps
+$(\omega L)^2/R \approx 10^{-19}\ \Omega$ at $10^{-8}$ Hz, and a stand-in scaled
+to it would be lost in rounding. Tying the stand-in to $Z_{\min}$ was chosen
 by measurement against analytically node-merged reference networks; it costs a
 relative error of about $10^{-5}$ in the worst case observed, $1.6\cdot10^{-9}$
 on the chain above, and $8.3\cdot10^{-8}$ at the DC bin of the corresponding
@@ -170,10 +173,13 @@ evaluates every formula at zero frequency, whether or not the study is about
 DC, and there is no `f = 0.1 Hz` workaround on that path. The FFT solver
 therefore follows the rules of the stationary solve: a Carson-type conductor
 takes its DC limit, an ideal bond the stand-in. The state-space solver works
-from the lumped R/L/C fields and never inverts an impedance, so it needs no
-stand-in and serves as the independent cross-check: for the bond of the
-example notebook its settled DC state agrees with the node-merged solution to
-$10^{-13}$, and it keeps the two bonded buses at one potential.
+from the lumped R/L/C fields and never inverts the impedance of a shield, so a
+bond needs no stand-in and the solver serves as the independent cross-check: for
+the bond of the example notebook its settled DC state agrees with the node-merged
+solution to $10^{-13}$, and it keeps the two bonded buses at one potential. Only
+phase conductors in a ring or mesh get the stand-in, where the solver reads its
+values at 0 Hz (`f_eval=0`): between conductors without a resistance the split of
+a direct current would be undefined.
 
 ## What a source and a fault need at DC
 
