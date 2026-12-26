@@ -74,8 +74,9 @@ version section when a release is cut.
   number, although that electrode does not enter the earthing impedance of the
   fault bus.
 - **Several voltage sources on one bus.** Taken out of the nodal matrix one by
-  one, their loop closures left 1e-17 S between the source bus and the fault bus,
-  which counted as a shield. `run_fault` then reported `Z_E` = 1e17 Ω and a
+  one, their loop closures left a rounding residue of 1e-17 S between the source
+  bus and the fault bus for about three of four pairs of source impedances, and
+  that counted as a shield. `run_fault` then reported `Z_E` = 1e17 Ω and a
   meaningless `r` for a fault side without electrode instead of `None` with
   `EARTHING_IMPEDANCE_UNDEFINED`, and `Z_G_Ohm` of `bus_response` was wrong behind
   a line without earth wire.
