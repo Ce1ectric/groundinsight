@@ -1159,6 +1159,8 @@
       
         
       
+        
+      
     
     
     
@@ -1480,6 +1482,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3731,7 +3761,7 @@ impedance is evaluated during the run; see <a href="#warning-classes">Warning cl
 <td><code>ModelAssumptionWarning</code></td>
 <td>warning</td>
 <td>the coupled branches</td>
-<td>State-space solver on a meshed network: the phase split is taken at <code>f_eval</code> and depends on frequency here, so a DC offset and harmonics are split as at <code>f_eval</code> (below 1 % of the peak on a mixed cable/line ring).</td>
+<td>State-space solver on a meshed network: the phase split is taken at <code>f_eval</code> and depends on frequency here, so a DC offset and harmonics are split as at <code>f_eval</code> (1.5 % of the peak on a ring with an overhead section, <a href="../../explanation/program-comparison/#in-the-time-domain">compared with ngspice</a>).</td>
 <td>Accept, or compare with <code>run_fault</code> at the frequencies of interest.</td>
 </tr>
 <tr>

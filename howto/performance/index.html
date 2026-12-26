@@ -1266,6 +1266,8 @@
       
         
       
+        
+      
     
     
     
@@ -1587,6 +1589,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3369,9 +3399,9 @@ backend of the <a href="../service-layer/#jobs">service layer's job runner</a>.<
 <p>The default <code>phase_current_mode="auto"</code> solves the phase-conductor network as
 a sparse system: it only needs to know which sources reach the fault, a
 breadth-first search, and <code>net.paths</code> stays empty after a solve. The legacy
-mode <code>phase_current_mode="paths"</code>, the transient state-space solver and an
-explicit <code>gi.create_paths(net)</code> instead <strong>enumerate every simple path</strong> from
-each source to the fault — and their number grows exponentially with the
+mode <code>phase_current_mode="paths"</code> and an explicit <code>gi.create_paths(net)</code>
+instead <strong>enumerate every simple path</strong> from each source to the fault — and
+their number grows exponentially with the
 number of meshes, not with the number of buses: 2, 12, 184 and 8512 paths
 between the opposite corners of a 2 × 2 to 5 × 5 grid, 1 262 816 for 6 × 6,
 which took about a minute. Before the default mode stopped enumerating, a

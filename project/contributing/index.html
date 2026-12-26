@@ -1159,6 +1159,8 @@
       
         
       
+        
+      
     
     
     
@@ -1480,6 +1482,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3376,6 +3406,12 @@ suite and the example notebooks exercise.</p>
 <p>Locally, a test that needs an optional package or tool that is not
 installed skips. With <code>GROUNDINSIGHT_CI=1</code>, as in the CI jobs, such a skip
 fails instead, because there it means the environment is incomplete.</p>
+<p>The comparison of the solver with ngspice and OpenDSS needs both programs:
+<code>apt install ngspice</code> (or <code>brew install ngspice</code>) and
+<code>poetry install --with programs</code>. Without them its tests skip, also in the
+test jobs; the CI job <code>programs</code> installs them and sets <code>GI_PROGRAMS_GATE=1</code>,
+with which a missing program fails. Run <code>poetry run pytest
+tests/test_program_comparison.py</code> after a change to the solver.</p>
 <h2 id="building-the-documentation">Building the documentation<a class="headerlink" href="#building-the-documentation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w">                    </span><span class="c1"># live preview</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">           </span><span class="c1"># what CI runs</span>

@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1620,6 +1622,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3535,8 +3565,11 @@ it, or replaces the phase conductor by the shield.</p>
 <p>The phase network contains the faulted conductor only. In a ring, the two
 healthy phases form closed loops as well, and the fault currents induce
 currents in them that couple back to the faulted phase and to the shields.
-The model does not represent them, and the size of the effect has not been
-quantified.</p>
+The model does not represent them. Against the full three-phase network the
+reduction factor is off by up to 1 per mille in rings whose cables have equal
+screens, by up to 3 % with screens of 16, 25 and 35 mm² in one ring, and by up
+to 12 % where the ring closes over an overhead line without earth wire
+(<a href="../program-comparison/#healthy-phases">how that was measured, and why</a>).</p>
 <h2 id="path-finding">Enumerated paths and the deprecated mode<a class="headerlink" href="#path-finding" title="Permanent link">&para;</a></h2>
 <p>Mutual-coupling injections require a direction. In the deprecated
 <code>phase_current_mode="paths"</code> (a <code>DeprecationWarning</code> on use) <code>groundinsight</code>

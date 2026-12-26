@@ -1159,6 +1159,8 @@
       
         
       
+        
+      
     
     
     
@@ -1480,6 +1482,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3788,9 +3818,9 @@ built.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>True</code>, the phase current through each branch is determined
-by solving a reduced phase-conductor network (topology-based
-split over parallel paths). If <code>False</code>, the phase current is
+                <p>If <code>True</code>, the phase current through each branch comes from one
+solve of phase conductors, shields and electrodes together, which
+divides it over parallel routes. If <code>False</code>, the phase current is
 derived from the enumerated source-to-fault paths using each
 branch's <code>parallel_coefficient</code>. Defaults to <code>False</code> here;
 :func:<code>run_fault</code> passes <code>True</code> unless asked otherwise.</p>
@@ -3867,7 +3897,7 @@ frequencies, <code>SCALINGS_INCOMPLETE</code> for an incomplete
             <td>
               <div class="doc-md-description">
                 <p><code>THEVENIN_COUPLING</code> for a Thevenin source that drives coupled
-branches.</p>
+branches, with <code>auto_phase_currents=False</code> only.</p>
               </div>
             </td>
           </tr>
@@ -3958,9 +3988,9 @@ branches.</p>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-855" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-855"></a><span class="sd">        The network instance for which the electrical network is to be</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-856" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-856"></a><span class="sd">        built.</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-857" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-857"></a><span class="sd">    auto_phase_currents : bool, optional</span>
-<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-858" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-858"></a><span class="sd">        If ``True``, the phase current through each branch is determined</span>
-<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-859" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-859"></a><span class="sd">        by solving a reduced phase-conductor network (topology-based</span>
-<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-860" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-860"></a><span class="sd">        split over parallel paths). If ``False``, the phase current is</span>
+<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-858" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-858"></a><span class="sd">        If ``True``, the phase current through each branch comes from one</span>
+<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-859" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-859"></a><span class="sd">        solve of phase conductors, shields and electrodes together, which</span>
+<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-860" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-860"></a><span class="sd">        divides it over parallel routes. If ``False``, the phase current is</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-861" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-861"></a><span class="sd">        derived from the enumerated source-to-fault paths using each</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-862" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-862"></a><span class="sd">        branch's ``parallel_coefficient``. Defaults to ``False`` here;</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-863" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-863"></a><span class="sd">        :func:`run_fault` passes ``True`` unless asked otherwise.</span>
@@ -3982,7 +4012,7 @@ branches.</p>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-879" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-879"></a><span class="sd">        ``Fault.scalings``.</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-880" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-880"></a><span class="sd">    ModelAssumptionWarning</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-881" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-881"></a><span class="sd">        ``THEVENIN_COUPLING`` for a Thevenin source that drives coupled</span>
-<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-882" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-882"></a><span class="sd">        branches.</span>
+<a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-882" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-882"></a><span class="sd">        branches, with ``auto_phase_currents=False`` only.</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-883" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-883"></a>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-884" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-884"></a><span class="sd">    Examples</span>
 <a id="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-885" name="groundinsight.network_operations.build_electrical_network--source--__codelineno-0-885"></a><span class="sd">    --------</span>

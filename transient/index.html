@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1748,6 +1750,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3911,8 +3941,11 @@ complex <span class="arithmatex">\(\alpha\)</span> (routes of different R/L rati
 coupling, <span class="arithmatex">\(R'_{\text{mut}} + j\omega M' = (R_{\text{mut}} + j\omega M)\,\alpha\)</span>,
 which is exact in the <span class="arithmatex">\(f_{\text{eval}}\)</span> steady state; a DC offset and
 harmonics then see the <span class="arithmatex">\(f_{\text{eval}}\)</span> split, and the solver says so with
-a <code>ModelAssumptionWarning</code> (code <code>TRANSIENT_PHASE_SPLIT</code>; below 1 % of the
-peak EPR on a cable/overhead-line ring with a fully offset fault current).
+a <code>ModelAssumptionWarning</code> (code <code>TRANSIENT_PHASE_SPLIT</code>). Against ngspice,
+which integrates the phase conductors as well, a fully offset fault current
+gave a difference of 0.1 % of the peak EPR on a ring of two cable types and
+1.5 % on a ring with an overhead section
+(<a href="../explanation/program-comparison/#in-the-time-domain">Comparison with ngspice</a>).
 The actually observed shield current is recovered at output time via
 <span class="arithmatex">\(i_s = z - (M'/L_{\text{self}})\,I_{\text{src}}\)</span>.</p>
 <p>The mutual coupling for state-space sources is currently restricted to

@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1670,6 +1672,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3442,8 +3472,9 @@ quantities of interest.</p>
   <span class="arithmatex">\(Z_{\text{self}}(\rho_E, f, l)\)</span> (series impedance of the grounding
   conductor) and a mutual impedance <span class="arithmatex">\(Z_{\text{mutual}}(\rho_E, f, l)\)</span>
   (coupling between faulted phase and grounding conductor).</li>
-<li><code>Source</code> — a current source anchored at a bus. Holds a dictionary that maps
-  each frequency to the injected phasor current.</li>
+<li><code>Source</code> — an infeed anchored at a bus: a current source with one phasor
+  current per frequency, or a Thévenin source with an EMF and an internal
+  impedance.</li>
 <li><code>Fault</code> — a marker at a bus. Holds an optional dictionary of
   frequency-dependent scaling factors applied to the source currents; a
   frequency without an entry is scaled with 1.0.</li>
@@ -3473,9 +3504,10 @@ Norton equivalent is added: the phase current <span class="arithmatex">\(I_{\tex
 branch induces a shield current of magnitude <span class="arithmatex">\(I_{\text{mut}} =
 I_{\text{phase}}\,Z_{\text{mutual}}/Z_{\text{self}}\)</span>, injected as
 <span class="arithmatex">\(-I_{\text{mut}}\)</span> at the <em>from</em> bus and <span class="arithmatex">\(+I_{\text{mut}}\)</span> at the <em>to</em> bus.
-The phase currents come from a solve on the phase-conductor network, which
-divides the source current between the routes of a ring or a mesh — see
-<a href="../phase-currents/">Phase currents in rings and meshes</a>.</p>
+The phase currents come from one solve of phase conductors, shields and
+electrodes together, which divides the source current between the routes of a
+ring or a mesh and gives a Thévenin source its loop current — see
+<a href="../phase-currents/#one-coupled-solve">Phase currents in rings and meshes</a>.</p>
 <p>The EPR vector is then</p>
 <div class="arithmatex">\[
 \underline{u}(f) = Y(f)^{-1}\,\underline{i}(f).
@@ -3636,15 +3668,19 @@ lists what has been checked against what.</p>
    trench) is not modelled.</li>
 <li><strong>One phase conductor.</strong> The phase network contains the faulted conductor
    only. In a ring the healthy phases form closed loops of their own, and the
-   currents the fault induces in them are not modelled. The size of that
-   effect has not been quantified.</li>
-<li><strong>Current sources for the stationary solve.</strong> A Thévenin source
-   (<code>create_voltage_source</code>) couples to the shields with <span class="arithmatex">\(E/Z_\text{src}\)</span>
-   instead of its actual loop current; where branches with mutual coupling
-   carry its phase current, <code>run_fault</code> warns (<code>ModelAssumptionWarning</code>,
-   code <code>THEVENIN_COUPLING</code>), and the EPR at the fault can come out too low.
-   Model the infeed as a current source carrying the prospective fault current
-   for stationary studies.</li>
+   currents the fault induces in them are not modelled. Against the full
+   three-phase network the reduction factor is then off by up to 3 % in rings
+   of cables and by up to 12 % where a ring closes over an overhead line
+   without earth wire; without a ring the effect vanishes
+   (<a href="../program-comparison/#healthy-phases">Comparison with ngspice and OpenDSS</a>).</li>
+<li><strong>The infeed is given.</strong> A current source drives its current whatever the
+   network does; as a rule it carries the prospective fault current of a
+   short-circuit calculation. A Thévenin source (<code>create_voltage_source</code>) is an
+   EMF behind an internal impedance. Its loop current is part of the solution
+   and depends on the phase conductors between source and fault, so every
+   branch type on that way needs a <code>phase_impedance_formula</code>. Without one the
+   <a href="../phase-currents/#without-the-formula-the-proxy">proxy</a> takes its place,
+   and <code>PHASE_PROXY</code> reports that for a meshed network only.</li>
 <li><strong>A source on the fault bus counts as fault current.</strong> The reduction
    factor divides by the sum of all sources that feed the fault,
    including one that sits on the fault bus itself, whose current never
@@ -3716,9 +3752,11 @@ derives them for a real cable.</p>
 <li><code>build_electrical_network</code> — create an <code>ElectricalNetwork</code> helper that
    holds the numerical arrays: <span class="arithmatex">\(Y(f)\)</span>, and <span class="arithmatex">\(\underline{i}(f)\)</span> with the source
    injections and the Norton injections of the coupling. The phase currents
-   behind the latter come from a solve on the phase-conductor network per
-   source and frequency. The input checks of <code>run_fault</code> (source values per
-   frequency, fault scalings) run here.</li>
+   behind the latter come from the coupled solve of phase conductors, shields
+   and electrodes per frequency; where neither a mesh nor a Thévenin source
+   lets the shields act on them, the phase conductors alone give the same
+   currents. The input checks of <code>run_fault</code> (source values per frequency,
+   fault scalings) run here.</li>
 <li><code>solve_network</code> — solve the linear system per frequency (sparse LU).</li>
 <li><code>compute_branch_currents</code> — derive branch currents from <span class="arithmatex">\(\Delta u\)</span> plus
    Norton contributions.</li>

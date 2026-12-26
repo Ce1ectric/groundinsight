@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1703,6 +1705,34 @@
     
   
     Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
   
 
     
@@ -3501,7 +3531,10 @@ and all of these currents close through the fault. This page derives how
 described in the earthing literature. The derivation is therefore given
 step by step, once with the lumped model and once from the distributed
 one, and <a href="#checks">section 10</a> lists the independent checks behind every
-formula. Treat it as a result to be examined, not as established practice.</p>
+formula. The full three-phase network in OpenDSS, which contains none of
+these formulas, shows it as well: <span class="arithmatex">\(r = 2.19\)</span> against 2.22 in the
+resonant-earthed feeder (<a href="../program-comparison/#the-full-three-phase-network">comparison</a>).
+Treat it as a result to be examined, not as established practice.</p>
 </div>
 <p>Throughout, phasors refer to the voltage that drives the fault: a capacitive
 current is <span class="arithmatex">\(+j\)</span> times its magnitude, a coil current <span class="arithmatex">\(-j\)</span> times, a current in
@@ -4252,6 +4285,11 @@ depend on voltage and capacitance.</p>
 <td>three levels, ambiguous buses refused</td>
 </tr>
 <tr>
+<td><span class="arithmatex">\(r &gt; 1\)</span> in a resonant-earthed feeder</td>
+<td>the solve</td>
+<td>the full three-phase network in OpenDSS (<a href="../program-comparison/#the-full-three-phase-network">comparison</a>)</td>
+</tr>
+<tr>
 <td>unchanged networks</td>
 <td>results and digest of a network without the new data pinned to the released values</td>
 <td>—</td>
@@ -4259,8 +4297,8 @@ depend on voltage and capacitance.</p>
 </tbody>
 </table>
 <p>The tests are <code>tests/test_capacitive_currents.py</code>,
-<code>tests/test_earth_current_contributions.py</code>, <code>tests/test_supply_areas.py</code> and
-<code>tests/test_docs_capacitive_currents.py</code>.</p>
+<code>tests/test_earth_current_contributions.py</code>, <code>tests/test_supply_areas.py</code>,
+<code>tests/test_docs_capacitive_currents.py</code> and <code>tests/test_program_comparison.py</code>.</p>
 
 
 

@@ -16,7 +16,7 @@
         <link rel="prev" href="../../transient/">
       
       
-        <link rel="next" href="../standards/">
+        <link rel="next" href="../program-comparison/">
       
       
         
@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1559,6 +1561,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#programs-of-other-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programs of other origin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#transient-solvers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1606,6 +1619,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3198,6 +3239,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#programs-of-other-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programs of other origin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#transient-solvers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3269,9 +3321,10 @@
 <li><strong>Verification</strong> — does the code solve its model correctly? This page lists
   the evidence the package carries for that.</li>
 <li><strong>Validation</strong> — does the model describe a real installation? That needs
-  comparisons with measurements or with other programs, and for those the
-  answer is plain: <strong>groundinsight is not yet validated against field
-  measurements or other programs.</strong></li>
+  comparisons with measurements, and for those the answer is plain:
+  <strong>groundinsight is not yet validated against field measurements.</strong> The
+  <a href="#programs-of-other-origin">comparison with other programs</a> does not replace
+  them: it works with calculated impedances throughout.</li>
 </ul>
 <h2 id="closed-form-reference-cases">Closed-form reference cases<a class="headerlink" href="#closed-form-reference-cases" title="Permanent link">&para;</a></h2>
 <p><code>gi.run_reference_cases()</code> runs six configurations whose answer is known in
@@ -3389,13 +3442,32 @@ of the model must have, independent of a second implementation:</p>
 rise and the earthing impedance meet the closed forms of the ladder network,
 <span class="arithmatex">\(\lvert u_F\rvert = \lvert 1 - k\rvert\, I\,\lvert Z_\infty\rvert\)</span> and
 <span class="arithmatex">\(Z_\infty = -Z'/2 + \sqrt{Z'^2/4 + Z_e Z'}\)</span>, to 1e-5.</p>
+<h2 id="programs-of-other-origin">Programs of other origin<a class="headerlink" href="#programs-of-other-origin" title="Permanent link">&para;</a></h2>
+<p>The reference solver above was written in this repository, from this
+repository's description of the model. A misunderstanding in both would not
+show. The test suite therefore also hands networks to programs that others
+wrote for other purposes:</p>
+<ul>
+<li>ngspice and OpenDSS solve the same circuit on 64 networks, from 0 to 350 Hz
+  and up to the limits of electrodes and lengths, with the same result to
+  1e-9 and 1e-8;</li>
+<li>the short-circuit calculation of pandapower returns the earthing impedance
+  to 1e-10;</li>
+<li>OpenDSS solves the full three-phase network, with healthy phases,
+  distributed capacitances and neutral-point elements. On feeders the model
+  meets it to about 1 %, in rings the healthy phases shift the reduction
+  factor.</li>
+</ul>
+<p><a href="../program-comparison/">Comparison with ngspice and OpenDSS</a> shows the
+translation, the numbers and an example to repeat.</p>
 <h2 id="transient-solvers">Transient solvers<a class="headerlink" href="#transient-solvers" title="Permanent link">&para;</a></h2>
 <p>The FFT solver evaluates the stationary formulas per frequency bin, the
 state-space solver integrates lumped R/L/C fields in time; the two are
 cross-checked with each other and with the stationary solve in steady state. A
 second transient solver in the test suite, <code>tests/_transient_reference.py</code>
 (all branch currents as states, trapezoidal integration), checks the dynamics
-of the state-space solver, including the phase-current split in a ring. The
+of the state-space solver, including the phase-current split in a ring, and so
+does <a href="../program-comparison/#in-the-time-domain">ngspice</a>. The
 FFT solver does not evaluate the inductive coupling of the branches and warns
 when that matters (<a href="../../transient/">Transient simulation</a>).</p>
 <h2 id="the-examples-in-this-documentation">The examples in this documentation<a class="headerlink" href="#the-examples-in-this-documentation" title="Permanent link">&para;</a></h2>
@@ -3407,14 +3479,15 @@ computed three ways — closed form, Pollaczek's integral, <code>run_fault</code
 an independent nodal solve.</p>
 <h2 id="what-is-not-validated">What is not validated<a class="headerlink" href="#what-is-not-validated" title="Permanent link">&para;</a></h2>
 <p>No comparison with measured earthing impedances, earth potential rises or
-shield currents, and no comparison with another earthing program, is part of
-the package or its documentation. The model assumptions that such a
+shield currents, and no comparison with another program for earthing systems,
+is part of the package or its documentation. The model assumptions that such a
 comparison would test — and that bound what to expect from it — are:</p>
 <ul>
 <li>phase conductor and shield of a branch are coupled through one 2x2
   impedance matrix and solved together with the electrodes; coupling between
   different branches is not modelled (<a href="../phase-currents/#why-the-shields-belong-in-the-split">Phase currents</a>);</li>
-<li>only the faulted phase conductor is modelled, not the healthy phases;</li>
+<li>only the faulted phase conductor is modelled, not the healthy phases; what
+  they change in a ring is <a href="../program-comparison/#healthy-phases">quantified</a>;</li>
 <li>electrodes are lumped impedances to remote earth, without resistive coupling
   between neighbouring electrodes;</li>
 <li>the soil is homogeneous per element (one <code>rho</code> per bus and per branch);</li>
@@ -3426,7 +3499,8 @@ comparison would test — and that bound what to expect from it — are:</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Reference cases: <a href="../../api/reference/"><code>groundinsight.analysis.reference</code></a>.</li>
-<li>Test oracles: <code>tests/_reference_mna.py</code>, <code>tests/_transient_reference.py</code>;
+<li>Test oracles: <code>tests/_reference_mna.py</code>, <code>tests/_external_solvers.py</code>,
+  <code>tests/_transient_reference.py</code>;
   physics regressions <code>tests/test_audit_pass19_physics.py</code>,
   <code>tests/test_audit_pass19_transient.py</code> in the
   <a href="https://github.com/Ce1ectric/groundinsight">repository</a>.</li>
