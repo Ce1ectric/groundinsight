@@ -249,7 +249,7 @@ the model default (`None` where the field accepts it).
 - `bus_types`: **`name`**, `description`, **`system_type`**, **`voltage_level`**, **`impedance_formula`**, `R_formula`, `L_formula`, `C_formula`, `earthing_conductor_material`, `earthing_conductor_cross_section_mm2`, `earthing_conductor_theta_initial_C`, `earthing_conductor_theta_final_C`, `earthing_conductor_current_split`, `electrode_material`, `electrode_cross_section_mm2`, `electrode_theta_initial_C`, `electrode_theta_final_C`, `electrode_current_split`, `characteristic` (an `EarthingCharacteristic` as JSON text)
 - `branch_types`: **`name`**, `description`, **`grounding_conductor`**, **`self_impedance_formula`**, **`mutual_impedance_formula`**, `phase_impedance_formula`, `R_self_formula`, `L_self_formula`, `C_self_formula`, `R_mutual_formula`, `M_mutual_formula`, `conductor_material`, `cross_section_mm2`, `theta_initial_C`, `theta_final_C`, `c_shield_nf_per_km`, `c_earth_nf_per_km`, `voltage_level`
 - `buses`: **`name`**, **`type`** (a `bus_types` name), `specific_earth_resistance` (Ω·m), `active`, `description`, `characteristic` (as for `bus_types`; overrides the type's)
-- `branches`: **`name`**, **`type`** (a `branch_types` name), **`from_bus`**, **`to_bus`**, **`length`** (km), `specific_earth_resistance`, `parallel_coefficient`, `active`, `description`
+- `branches`: **`name`**, **`type`** (a `branch_types` name), **`from_bus`**, **`to_bus`**, **`length`** (km), `specific_earth_resistance`, `parallel_coefficient`, `active`, `description`, `trench`, `trench_position_m`, `trench_start_bus`, `trench_start_km`, `trench_length_km` (the last five: [Cables in one trench](../explanation/trench.md#how-to-enter-a-trench))
 - `sources`: **`name`**, **`bus`**, `source_type` (`current` or `voltage`), `i_k_a`, `r_to_x`, `kappa`, `voltage_level`, `description`
 - `source_values`: **`source`**, **`quantity`**, **`frequency_Hz`**, **`real`**, `imag` — long format, one row per source, quantity and frequency; `quantity` is `current` for a current source and `voltage` / `impedance` for a Thevenin source; the values are RMS phasors in A, V or Ω.
 - `faults`: **`name`**, **`bus`**, `t_k_s`, `n_factor`, `voltage_level`, `description`
@@ -322,11 +322,11 @@ file*, and `gi.load_network_from_json(path)` reads it back.
 do the same with the network's diagram and the evaluation tabs of a front
 end (a `gi.Project`); `gi.project_to_json` and `gi.project_from_json` give
 and read the same text without a file, for a store that keeps projects as
-text. The file holds two header keys and four sections:
+text. The file holds two header keys and five sections:
 
 ```json
 {
-    "schema_version": 2,
+    "schema_version": 3,
     "groundinsight_version": "2026.12.0",
     "network": {
         "name": "Umspannwerk Süd",
@@ -336,7 +336,8 @@ text. The file holds two header keys and four sections:
     },
     "diagram": null,
     "views": [],
-    "types": {"bus_types": [], "branch_types": []}
+    "types": {"bus_types": [], "branch_types": []},
+    "criteria": {}
 }
 ```
 
@@ -361,14 +362,16 @@ text. The file holds two header keys and four sections:
 |---|---|---|
 | *(absent)* | 0.6.0 and earlier | the model dump only — read unchanged |
 | `1` | 2026.11.x | the two header keys next to the fields of the model dump |
-| `2` | later releases | the two header keys and the sections `network` (the model dump), `diagram`, `views` and `types` (catalogue types no element uses; optional when reading) |
+| `2` | 2026.12.0 | the two header keys and the sections `network` (the model dump), `diagram`, `views`, `types` (catalogue types no element uses) and `criteria` (assessment criteria); the last two are optional when reading |
+| `3` | later releases | as version 2; the branches may name their place in a trench |
 
 A file with a newer `schema_version` than the running release supports is
 refused with a `ValueError` that names both versions, instead of being read
 with whatever the newer release added silently dropped. The version is
 incremented whenever a release writes something an earlier release would
 ignore or misread. Version 2 added the earthing characteristics, which change
-the bus impedances; its envelope makes a reader that knows no schema version
+the bus impedances, version 3 the coupling between the branches of a trench.
+The envelope of version 2 makes a reader that knows no schema version
 (`gi.Network.model_validate_json`, 0.6.0) fail on the missing network fields
 instead of computing without them. Read project files with
 `load_network_from_json` or `load_project`, which accept every version.

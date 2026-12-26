@@ -6,6 +6,7 @@ returns the numbers it returns — for example to validate results against
 measurements or analytical expressions. The pages next to it go deeper into
 single parts of the model: [impedance formulas](formulas.md),
 [phase currents in rings and meshes](phase-currents.md),
+[cables in one trench](trench.md),
 [reduction factors and the earthing impedance](reduction-factors.md),
 [splitting the network and the location response](decomposition.md) and
 [direct current](dc.md).
@@ -260,8 +261,9 @@ lists what has been checked against what.
    current in a mesh with different cables, and the loop current of a
    Thevenin source is part of the solution — see
    [Why the shields belong in the split](phase-currents.md#why-the-shields-belong-in-the-split).
-   Mutual coupling between different branches (parallel cables in one
-   trench) is not modelled.
+   Different branches couple only where the input says that they lie in the
+   same trench, see [Cables in one trench](trench.md). Without that entry the
+   model of parallel cables is that of cables far apart.
 4. **One phase conductor.** The phase network contains the faulted conductor
    only. In a ring the healthy phases form closed loops of their own, and the
    currents the fault induces in them are not modelled. Against the full

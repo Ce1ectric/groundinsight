@@ -11,8 +11,6 @@
 limit = 10
 
 [functions]
-"analysis/_session.py::BusImpedanceSession.same_matrix_as" = 11
-"analysis/decomposition.py::_unit_injection" = 13
 "analysis/decomposition.py::_validate_cuts" = 12
 "analysis/decomposition.py::analyze_cuts" = 57
 "analysis/inverse_rho.py::find_max_rho_scaling" = 25

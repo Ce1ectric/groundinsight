@@ -772,7 +772,7 @@ class PlanView:
             row = next((r for r in dto.rows if r["name"] == name), None)
             ui.label(f"{self.t('kind_' + kind)} {name}").classes("text-base font-medium").mark("properties-title")
             for key, value in (row or {}).items():
-                if key in ("name", "characteristic"):
+                if key in ("name", "characteristic") or (key.startswith("trench") and value is None):
                     continue
                 if isinstance(value, bool):
                     text = self.t("yes") if value else self.t("no")

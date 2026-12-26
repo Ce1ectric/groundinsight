@@ -345,6 +345,7 @@ EXPLANATION_PAGES = [
     "explanation/theory.md",
     "explanation/formulas.md",
     "explanation/phase-currents.md",
+    "explanation/trench.md",
     "explanation/reduction-factors.md",
     "explanation/capacitive-currents.md",
     "explanation/touch-and-transfer.md",

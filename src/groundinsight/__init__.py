@@ -102,6 +102,7 @@ from .network_operations import (
 from .service import solve
 from .checks import check_network
 from .supply import SUPPLY_AREAS_SCHEMA, supply_areas
+from .trench import TRENCH_COUPLINGS_SCHEMA, trench_couplings
 from .progress import StudyCancelled
 from .pathfinder import (
     PathfinderSettings,
@@ -248,6 +249,9 @@ __all__ = [
     # Voltage levels and what feeds them (neutral-point elements, charging currents).
     "supply_areas",
     "SUPPLY_AREAS_SCHEMA",
+    # Which branches couple because they lie in the same trench.
+    "trench_couplings",
+    "TRENCH_COUPLINGS_SCHEMA",
     # Raised by a study whose should_cancel() callback returned true.
     "StudyCancelled",
     "plot_bus_voltages",

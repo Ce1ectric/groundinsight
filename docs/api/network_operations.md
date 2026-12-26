@@ -20,7 +20,9 @@ ingredients:
 1. **Types** — `BusType`, `BranchType` carrying SymPy formula
    strings in the free symbols `rho`, `f` and (for branches) `l`.
 2. **Instances** — `Bus`, `Branch` with concrete values for
-   `specific_earth_resistance`, `length`, `parallel_coefficient`.
+   `specific_earth_resistance`, `length`, `parallel_coefficient`, and for
+   cables laid side by side their place in a
+   [trench](../explanation/trench.md).
 3. **Excitation** — at least one `Source` (current or voltage) and
    one `Fault` declaring which bus is the ground-fault location and
    which fault scaling per frequency applies.

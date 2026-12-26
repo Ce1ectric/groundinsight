@@ -101,6 +101,9 @@ network step by step and checks every number by hand.
   meshes and parallel cables as the conductors carry it;
   `BranchType.phase_impedance_formula` describes the faulted conductor, see
   [Phase currents in rings and meshes](explanation/phase-currents.md)
+- **Cables in one trench**: branches that name the same trench couple
+  inductively with each other, see
+  [Cables in one trench](explanation/trench.md)
 - **Splitting the network at the fault** (`gi.Cut`, `gi.analyze_cuts`) —
   what each direction contributes, from source-free current division, see
   [Fault-location decomposition](api/decomposition.md)

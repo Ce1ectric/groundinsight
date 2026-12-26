@@ -33,6 +33,7 @@ of the station; the reference node of the program is remote earth.
 |---|---|---|
 | electrode $Z_\text{B}$ of a bus | resistor and inductor from the earthing node to node 0 | `Reactor` from the earthing node to node 0 |
 | branch with $Z_{pp}$, $Z_s$, $Z_m = R_m + jX_m$ | two loops of resistor and inductor; $X_m$ is the coupling `K` of the inductors, $R_m$ a current-controlled voltage source `H` in each loop | `Line` with two conductors, given by `rmatrix` and `xmatrix`, without capacitance |
+| two branches in one [trench](trench.md) | the same pair of `K` and `H` between every conductor of one branch and every conductor of the other | one `Line` for all branches of the section, with the coupling in `rmatrix` and `xmatrix` |
 | current source | `I` from the earthing node to the phase node of its bus | `Isource` between the same nodes |
 | Thévenin source | `V` in series with its impedance | `Vsource` |
 | earth fault | a 0 V source between phase node and earthing node | both conductors end on the earthing node |
@@ -87,7 +88,7 @@ and for OpenDSS, [`program_comparison.dss`](../snippets/program_comparison.dss):
 
 ## Networks compared
 
-The test suite writes these files itself, for 64 networks, and compares the
+The test suite writes these files itself, for 104 networks, and compares the
 earth potential of every bus, the current of every shield and of every phase
 conductor, the fault current, the earthing impedance and the reduction factor:
 
@@ -100,7 +101,12 @@ conductor, the fault current, the earthing impedance and the reduction factor:
   shields), rings and parallel cables, current and Thévenin sources, at 50,
   150, 250 and 350 Hz;
 - a ring of three cables at its limits: electrodes that are ideal or missing,
-  stations side by side (0.1 m) and 200 km apart.
+  stations side by side (0.1 m) and 200 km apart;
+- 40 random networks along one [trench](trench.md) with two to nine branches in
+  it: cables that follow one another, pass by stations or run in parallel, in both
+  directions, at 0, 50, 150 and 350 Hz. Their mutual impedances do not come
+  from the package but from the reference solver of the tests, which reads the
+  positions itself.
 
 All quantities agree to $10^{-9}$ with ngspice and to $10^{-8}$ with OpenDSS.
 What is left is rounding: OpenDSS converts the angle of a source from degrees
@@ -224,9 +230,8 @@ the highest potential.
 - **It is no validation.** Whether a real installation behaves like the model
   only a measurement can tell; see
   [what is not validated](verification.md#what-is-not-validated).
-- **What the model leaves out is left out here too**: coupling between
-  different branches and between neighbouring electrodes, layered soil,
-  soil ionisation.
+- **What the model leaves out is left out here too**: the resistive coupling
+  between neighbouring electrodes, layered soil, soil ionisation.
 
 ## Run it yourself
 

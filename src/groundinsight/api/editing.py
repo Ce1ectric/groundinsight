@@ -329,7 +329,8 @@ def duplication(session: "ProjectSession", items: List[Item], at: Optional[Tuple
     characteristic and its sources (a source bus without a source would feed
     nothing). Faults and neutral-point elements are not copied: a fault
     location and the treatment of a neutral are set on purpose. A branch is
-    copied with its fields; each end goes to the copy of its bus if that bus
+    copied with its fields, except its place in a trench, which only one
+    cable can take; each end goes to the copy of its bus if that bus
     is copied too, else it stays -- so a branch copied alone is a parallel
     branch. Copies are named ``<name> <suffix>``, ``<name> <suffix> 2``, ...
 

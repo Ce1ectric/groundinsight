@@ -9,8 +9,8 @@ written in this repository from this repository's description: a
 misunderstanding that sits in both would not show. ngspice (circuit
 simulation) and OpenDSS (distribution networks) were written by others for
 other purposes and know nothing about earthing. They get the network in their
-own terms -- coupled coils and controlled sources, two-conductor lines and
-reactors to ground -- and return node voltages and element currents.
+own terms -- coupled coils and controlled sources, lines with an impedance
+matrix and reactors to ground -- and return node voltages and element currents.
 
 What goes in and what comes out
 -------------------------------
@@ -19,8 +19,10 @@ What goes in and what comes out
 branch) and return ``u``, ``I_s``, ``I_p`` and ``I_F`` in the physical sign
 frame of ``_reference_mna.solve_coupled``. The impedances are those of the
 package, so the two programs check the equations and their solution, not the
-formulas behind the impedances. :func:`ngspice_transient` integrates the same
-circuit in time.
+formulas behind the impedances. The coupling between branches in one trench
+is the exception: it comes from ``_reference_mna.trench_mutuals``, which reads
+the place of the branches itself. :func:`ngspice_transient` integrates the
+same circuit in time.
 
 :func:`solve_three_phase` drops the shared model as well. It writes a medium
 voltage network conductor by conductor for OpenDSS -- three phase conductors
@@ -42,13 +44,14 @@ from __future__ import annotations
 
 import cmath
 import importlib.util
+import itertools
 import math
 import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -123,6 +126,59 @@ def _live_parts(net: dict) -> Tuple[List[str], Dict[str, dict], List[str], List[
     return buses, branches, phases, shields, sources
 
 
+#: One conductor of a branch: ``("p", name)`` is its phase conductor, ``("s", name)`` its shield.
+Conductor = Tuple[str, str]
+
+
+def _bundles(net: dict) -> List[List[Conductor]]:
+    """
+    The conductors of a network, those that couple with each other together.
+
+    Parameters
+    ----------
+    net : dict
+        Reference network with ``zpp``.
+
+    Returns
+    -------
+    list of list of tuple
+        One list per branch, or per set of branches that share trenches.
+    """
+    _, branches, phases, shields, _ = _live_parts(net)
+    left = [name for name in branches if name in phases or name in shields]
+    bundles = []
+    while left:
+        pairs = [pair for pair in net.get("mutuals", {}) if pair[0] in left and pair[1] in left]
+        together = ref._components(left, pairs, left[0])
+        bundles.append([(kind, name) for name in left if name in together
+                        for kind, present in (("p", phases), ("s", shields)) if name in present])
+        left = [name for name in left if name not in together]
+    return bundles
+
+
+def _impedance(net: dict, one: Conductor, other: Conductor) -> complex:
+    """
+    Impedance of a conductor, or the mutual impedance of two, each with earth return.
+
+    Parameters
+    ----------
+    net : dict
+        Reference network with ``zpp``.
+    one, other : tuple of str
+        The conductors; the same one twice for its self impedance.
+
+    Returns
+    -------
+    complex
+        Ohm, for currents from ``a`` to ``b`` in both.
+    """
+    if one[1] != other[1]:
+        mutuals = net.get("mutuals", {})
+        return complex(mutuals.get((one[1], other[1]), mutuals.get((other[1], one[1]), 0)))
+    d = net["branches"][one[1]]
+    return complex(d["zm"] if one[0] != other[0] else d["zpp"] if one[0] == "p" else d["zs"])
+
+
 # ---------------------------------------------------------------------------
 # ngspice
 # ---------------------------------------------------------------------------
@@ -169,6 +225,47 @@ def _series(name: str, start: str, end: str, z: complex, omega: float) -> List[s
     return [f"{kind}{name} {nodes[k]} {nodes[k + 1]} {_number(value)}" for k, (kind, value) in enumerate(parts)]
 
 
+def _coupled_loops(
+    loops: Mapping[str, Tuple[str, str, complex]], mutual: Mapping[Tuple[str, str], complex], omega: float,
+) -> List[str]:
+    """
+    Netlist lines of conductors with earth return and of the coupling between them.
+
+    A conductor is an ammeter ``V<tag>``, a resistor and an inductor in
+    series. The mutual reactance of two is the coupling ``K`` of their
+    inductors, their mutual resistance (the common earth return) a pair of
+    current-controlled voltage sources ``H``, one in either conductor.
+
+    Parameters
+    ----------
+    loops : mapping of str to tuple
+        ``(start node, end node, impedance)`` per tag.
+    mutual : mapping of tuple to complex
+        ``{(tag, tag): impedance}`` for currents from start to end in both.
+    omega : float
+        Angular frequency in 1/s.
+
+    Returns
+    -------
+    list of str
+        The elements.
+    """
+    lines, controlled = [], {tag: [] for tag in loops}
+    for (one, other), z in mutual.items():
+        controlled[one].append((other, z.real))
+        controlled[other].append((one, z.real))
+        if z.imag:
+            factor = z.imag / math.sqrt(loops[one][2].imag * loops[other][2].imag)
+            lines.append(f"K{one}{other} Lz{one} Lz{other} {_number(factor)}")
+    for tag, (start, end, z) in loops.items():
+        nodes = [f"{tag}_h{k}" for k in range(len(controlled[tag]))] + [end]
+        lines.append(f"V{tag} {start} {tag}_v 0")
+        lines += _series(f"z{tag}", f"{tag}_v", nodes[0], z, omega)
+        lines += [f"H{tag}_{k} {nodes[k]} {nodes[k + 1]} V{other} {_number(r)}"
+                  for k, (other, r) in enumerate(controlled[tag])]
+    return lines
+
+
 def ngspice_netlist(net: dict, frequency: float) -> str:
     """
     The network as a SPICE netlist for one frequency.
@@ -177,11 +274,8 @@ def ngspice_netlist(net: dict, frequency: float) -> str:
     ``p<k>``; node ``0`` is remote earth.
 
     * An electrode is a resistor and an inductor from ``e<k>`` to ``0``.
-    * A branch is two loops with earth return, phase conductor and shield:
-      an ammeter (``Vp``, ``Vs``), a resistor and an inductor each. Their
-      mutual reactance is the coupling ``K`` of the two inductors, their
-      mutual resistance (the common earth return) a pair of current-controlled
-      voltage sources ``H``.
+    * Branch number ``k`` is two loops with earth return, the phase conductor
+      ``p<k>`` and the shield ``s<k>``, see :func:`_coupled_loops`.
     * A current source draws its current from the earthing node of its bus and
       feeds the phase node there; a Thevenin source sits between the same nodes.
     * The fault is an ammeter ``Vf`` from the phase node to the earthing node
@@ -202,29 +296,24 @@ def ngspice_netlist(net: dict, frequency: float) -> str:
     """
     solved_at = frequency or CARRIER_HZ
     omega = 2 * math.pi * solved_at
-    buses, branches, phases, shields, sources = _live_parts(net)
+    buses, branches, _, _, sources = _live_parts(net)
     number = {bus: k for k, bus in enumerate(buses)}
+    index = {name: k for k, name in enumerate(branches)}
     lines = [f"* earth fault at {net['fault_bus']}, {frequency:g} Hz"]
     for bus in buses:
         z = net["buses"][bus]["z"]
         if z is not None and not ref._isinf(z):
             lines += _series(f"e{number[bus]}", f"e{number[bus]}", "0", complex(z), omega)
-    for k, (name, d) in enumerate(branches.items()):
-        a, b = number[d["a"]], number[d["b"]]
-        zpp, zs, zm = complex(d["zpp"]), complex(d["zs"] or 0), complex(d["zm"])
-        coupled = name in phases and name in shields and zm != 0
-        # without coupling a loop ends at the bus itself, with it at the controlled source
-        if name in phases:
-            lines.append(f"Vp{k} p{a} a{k} 0")
-            lines += _series(f"p{k}", f"a{k}", f"b{k}" if coupled else f"p{b}", zpp, omega)
-        if name in shields:
-            lines.append(f"Vs{k} e{a} c{k} 0")
-            lines += _series(f"s{k}", f"c{k}", f"d{k}" if coupled else f"e{b}", zs, omega)
-        if coupled:
-            lines.append(f"Hp{k} b{k} p{b} Vs{k} {_number(zm.real)}")
-            lines.append(f"Hs{k} d{k} e{b} Vp{k} {_number(zm.real)}")
-            if zm.imag:
-                lines.append(f"K{k} Lp{k} Ls{k} {_number(zm.imag / math.sqrt(zpp.imag * zs.imag))}")
+    for bundle in _bundles(net):
+        tags = {conductor: f"{conductor[0]}{index[conductor[1]]}" for conductor in bundle}
+        rail = {"p": "p", "s": "e"}
+        loops = {
+            tag: (*(f"{rail[kind]}{number[branches[name][end]]}" for end in ("a", "b")),
+                  _impedance(net, (kind, name), (kind, name)))
+            for (kind, name), tag in tags.items()
+        }
+        pairs = ((one, other, _impedance(net, one, other)) for one, other in itertools.combinations(bundle, 2))
+        lines += _coupled_loops(loops, {(tags[one], tags[other]): z for one, other, z in pairs if z}, omega)
     for k, d in enumerate(sources.values()):
         bus = number[d["bus"]]
         if d["kind"] == "current":
@@ -348,14 +437,11 @@ def ngspice_transient(
     lines += [f"Re{number[station]} e{number[station]} 0 {_number(r)}" for station, r in electrodes.items()]
     for k, (start, end, z) in enumerate(sections):
         a, b = number[start], number[end]
-        shield = "ss" in z
-        lines.append(f"Vp{k} p{a} a{k} 0")
-        lines += _series(f"p{k}", f"a{k}", f"b{k}" if shield else f"p{b}", z["pp"], omega)
-        if shield:
-            lines.append(f"Vs{k} e{a} c{k} 0")
-            lines += _series(f"s{k}", f"c{k}", f"d{k}", z["ss"], omega)
-            lines += [f"Hp{k} b{k} p{b} Vs{k} {_number(z['ps'].real)}", f"Hs{k} d{k} e{b} Vp{k} {_number(z['ps'].real)}",
-                      f"K{k} Lp{k} Ls{k} {_number(z['ps'].imag / math.sqrt(z['pp'].imag * z['ss'].imag))}"]
+        loops, mutual = {f"p{k}": (f"p{a}", f"p{b}", z["pp"])}, {}
+        if "ss" in z:
+            loops[f"s{k}"] = (f"e{a}", f"e{b}", z["ss"])
+            mutual[f"p{k}", f"s{k}"] = z["ps"]
+        lines += _coupled_loops(loops, mutual, omega)
     lines += [
         f"Bq e{number[infeed]} p{number[infeed]} I = {current}", f"Vf p{number[fault]} e{number[fault]} 0",
         ".options reltol=1e-7 abstol=1e-9 vntol=1e-9 method=trap",
@@ -466,19 +552,27 @@ def _line(name: str, terminals: str, z: Sequence[Sequence[complex]], c: Sequence
     )
 
 
+def _node(net: dict, buses: Sequence[str], kind: str, bus: str) -> int:
+    """The OpenDSS node of the phase conductor (``"p"``) or of the earthing (``"s"``) at a bus."""
+    return 2 * buses.index(bus) + (1 if kind == "p" and bus != net["fault_bus"] else 2)
+
+
 def opendss_commands(net: dict, frequency: float) -> List[str]:
     """
     The network as OpenDSS elements for one frequency.
 
-    Bus number ``k`` is the OpenDSS bus ``b<k>`` with the phase conductor on
-    node 1 and the earthing on node 2; node 0 is remote earth. At the fault bus
-    the phase conductor sits on node 2: that is the fault.
+    The conductors of one ``Line`` couple, but they all begin at one OpenDSS bus
+    and end at one. So the whole network lies on a single bus ``n``: bus number
+    ``k`` of the network is its nodes ``2k + 1`` (phase conductor) and
+    ``2k + 2`` (earthing), see :func:`_node`; node 0 is remote earth. At the
+    fault bus the phase conductor sits on the earthing node: that is the fault.
 
-    * An electrode is a ``Reactor`` from node 2 to node 0.
-    * A branch is a ``Line`` with two conductors, given by its 2x2 impedance
-      matrix without capacitance; a branch without shield has one conductor.
+    * An electrode is a ``Reactor`` from the earthing node to node 0.
+    * A branch is a ``Line`` with its phase conductor and its shield, given by
+      the impedance matrix without capacitance; branches that share a trench
+      are one ``Line`` together (:func:`_bundles`).
     * A current source is an ``Isource``, a Thevenin source a ``Vsource``, both
-      from node 2 to node 1 of their bus.
+      from the earthing node to the phase node of their bus.
 
     Parameters
     ----------
@@ -492,38 +586,26 @@ def opendss_commands(net: dict, frequency: float) -> List[str]:
     list of str
         One command per element.
     """
-    buses, branches, phases, shields, sources = _live_parts(net)
-    number = {bus: k for k, bus in enumerate(buses)}
+    buses, branches, _, _, sources = _live_parts(net)
     base = f"basefreq={_number(frequency)}"
     commands = []
-
-    def node(bus: str) -> str:
-        """The node of the phase conductor at ``bus``."""
-        return "2" if bus == net["fault_bus"] else "1"
-
-    for bus, k in number.items():
+    for k, bus in enumerate(buses):
         z = net["buses"][bus]["z"]
         if z is not None and not ref._isinf(z):
             z = complex(z)
             commands.append(
-                f"New Reactor.e{k} phases=1 bus1=b{k}.2 bus2=b{k}.0 R={_number(z.real)} X={_number(z.imag)} {base}"
+                f"New Reactor.e{k} phases=1 bus1=n.{_node(net, buses, 's', bus)} bus2=n.0 "
+                f"R={_number(z.real)} X={_number(z.imag)} {base}"
             )
-    for k, (name, d) in enumerate(branches.items()):
-        conductors = [[complex(d["zpp"])]] if name in phases else []
-        ends = {end: [f".{node(d[end])}"] if name in phases else [] for end in ("a", "b")}
-        if name in shields:
-            shield = [complex(d["zs"])]
-            conductors = [[conductors[0][0], complex(d["zm"])], [complex(d["zm"]), *shield]] if conductors else [shield]
-            for end in ends.values():
-                end.append(".2")
-        if conductors:
-            terminals = " ".join(
-                f"bus{t}=b{number[d[end]]}{''.join(ends[end])}" for t, end in enumerate(("a", "b"), start=1)
-            )
-            commands.append(_line(f"l{k}", terminals, conductors, [[0.0] * len(conductors)] * len(conductors),
-                                  1.0, frequency))
+    for k, bundle in enumerate(_bundles(net)):
+        terminals = " ".join(
+            f"bus{t}=n." + ".".join(str(_node(net, buses, kind, branches[name][end])) for kind, name in bundle)
+            for t, end in enumerate(("a", "b"), start=1)
+        )
+        z = [[_impedance(net, one, other) for other in bundle] for one in bundle]
+        commands.append(_line(f"l{k}", terminals, z, [[0.0] * len(bundle)] * len(bundle), 1.0, frequency))
     for k, d in enumerate(sources.values()):
-        terminals = f"phases=1 bus1=b{number[d['bus']]}.{node(d['bus'])} bus2=b{number[d['bus']]}.2"
+        terminals = f"phases=1 bus1=n.{_node(net, buses, 'p', d['bus'])} bus2=n.{_node(net, buses, 's', d['bus'])}"
         if d["kind"] == "current":
             magnitude, angle = _polar(net["scaling"] * complex(d["I"]))
             commands.append(
@@ -558,26 +640,22 @@ def solve_opendss(net: dict, frequency: float) -> dict:
     """
     solved_at = frequency or CARRIER_HZ
     voltages = _solve_elements(opendss_commands(net, solved_at), solved_at)
-    buses, branches, phases, shields, sources = _live_parts(net)
-    i_s = dict.fromkeys(net["branches"], 0j)
-    i_p = dict.fromkeys(net["branches"], 0j)
+    buses, branches, _, _, sources = _live_parts(net)
+    currents = {kind: dict.fromkeys(net["branches"], 0j) for kind in ("p", "s")}
+    for k, bundle in enumerate(_bundles(net)):
+        # the currents into the first terminal, those into the second one follow them
+        for (kind, name), current in zip(bundle, currents_into(f"Line.l{k}"), strict=False):
+            currents[kind][name] = current
     fault_bus, i_f = net["fault_bus"], 0j
-    for k, (name, d) in enumerate(branches.items()):
-        if name not in phases and name not in shields:
-            continue
-        currents = currents_into(f"Line.l{k}")
-        if name in phases:
-            i_p[name] = currents[0]
-            i_f += currents[0] * ((d["b"] == fault_bus) - (d["a"] == fault_bus))
-        if name in shields:
-            i_s[name] = currents[1 if name in phases else 0]
+    for name, d in branches.items():
+        i_f += currents["p"][name] * ((d["b"] == fault_bus) - (d["a"] == fault_bus))
     for d in sources.values():  # a source on the fault bus feeds the fault directly
         if d["bus"] == fault_bus:
             own = complex(d["I"]) if d["kind"] == "current" else complex(d["E"]) / complex(d["Zsrc"])
             i_f += net["scaling"] * own
     return {
-        "u": {bus: voltages.get(f"b{k}.2", 0j) for k, bus in enumerate(buses)},
-        "I_s": i_s, "I_p": i_p, "I_F": i_f,
+        "u": {bus: voltages.get(f"n.{_node(net, buses, 's', bus)}", 0j) for bus in buses},
+        "I_s": currents["s"], "I_p": currents["p"], "I_F": i_f,
     }
 
 

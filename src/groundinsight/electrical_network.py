@@ -122,6 +122,7 @@ from groundinsight.utils.impedance_calculator import (
 )
 from groundinsight.diagnostics import InputWarning, ModelAssumptionWarning, emit, note
 from groundinsight.supply import Feeding, feeding
+from groundinsight.trench import ConductorPairs, TrenchGroup, TrenchImpedances, trench_groups
 
 
 logger = logging.getLogger(__name__)
@@ -449,6 +450,7 @@ def assemble_nodal_matrices(
     y_bus: np.ndarray,
     y_grid: np.ndarray,
     y_loop: np.ndarray,
+    y_trench: np.ndarray,
     frequencies: List[float],
 ) -> Dict[float, csc_matrix]:
     """The nodal matrices from the stamp pattern and the stamp admittances.
@@ -457,10 +459,11 @@ def assemble_nodal_matrices(
     exported from ``groundinsight`` and free to change in any release.
 
     The bus admittances are the first ``n`` stamps of the pattern; the four
-    stamps of every grounding branch and of every Thevenin loop closure
-    follow, in the order an element-by-element dense assembly adds them, and
-    every entry is summed in that order (:meth:`_StampPattern.matrix`). The
-    assembly and the study sessions that re-assemble ``Y`` for changed bus
+    stamps of every grounding branch, of every Thevenin loop closure and of
+    every pair of branches in a trench follow, in the order an
+    element-by-element dense assembly adds them, and every entry is summed in
+    that order (:meth:`_StampPattern.matrix`). The assembly and the study
+    sessions that re-assemble ``Y`` for changed bus
     impedances both go through here, so the same admittances give bit for
     bit the same matrices.
 
@@ -474,6 +477,10 @@ def assemble_nodal_matrices(
         Admittance per grounding branch and frequency.
     y_loop : numpy.ndarray
         Admittance per Thevenin loop closure and frequency.
+    y_trench : numpy.ndarray
+        What the trenches change in the admittance of every pair of shields,
+        and frequency (:meth:`~groundinsight.trench.TrenchImpedances.shield_changes`);
+        no row for a network without trenches.
     frequencies : list of float
         The network frequencies, one per column.
 
@@ -484,33 +491,34 @@ def assemble_nodal_matrices(
     """
     matrices: Dict[float, csc_matrix] = {}
     for j, freq in enumerate(frequencies):
-        y_g, y_l = y_grid[:, j], y_loop[:, j]
+        y_g, y_l, y_t = y_grid[:, j], y_loop[:, j], y_trench[:, j]
         values = np.concatenate([
             y_bus[:, j],
             np.stack([-y_g, -y_g, y_g, y_g], axis=1).ravel(),
             np.stack([y_l, y_l, -y_l, -y_l], axis=1).ravel(),
+            np.stack([y_t, y_t, -y_t, -y_t], axis=1).ravel(),
         ])
         matrices[freq] = pattern.matrix(values)
     return matrices
 
 
-def component_labels(matrix) -> np.ndarray:
+def _component_labels(matrix) -> np.ndarray:
     """
     Connected groups of buses of a nodal matrix, from its off-diagonal entries.
 
-    Internal API: also used by :mod:`groundinsight.analysis.response`; not
-    exported from ``groundinsight`` and free to change in any release.
-
     Two buses belong together when the matrix couples them: a shield with a
     non-zero admittance at that frequency, or -- in the solved matrix -- the
-    loop closure of a voltage source. An electrode sits on the diagonal and
-    couples nothing. Whether a group reaches remote earth is then a question
-    of structure, answered without a tolerance: it does if and only if one of
-    its buses has a finite, non-zero electrode admittance. The linear solver
-    cannot be asked instead. The matrix of a floating group of two or more
-    buses is singular only up to rounding -- every row of a shield stamp sums
-    to zero in exact arithmetic, not in floating point -- and ``splu`` then
-    returns potentials of 1e15 Ohm per ampere and more instead of raising.
+    loop closure of a voltage source. The shields of a trench couple buses
+    without joining them; :meth:`ElectricalNetwork.bus_groups` tells which ones
+    a conductor joins. An electrode sits on the diagonal and couples nothing.
+
+    Whether a group reaches remote earth is then a question of structure,
+    answered without a tolerance: it does if and only if one of its buses has
+    a finite, non-zero electrode admittance. The linear solver cannot be asked
+    instead. The matrix of a floating group of two or more buses is singular
+    only up to rounding -- every row of a shield stamp sums to zero in exact
+    arithmetic, not in floating point -- and ``splu`` then returns potentials
+    of 1e15 Ohm per ampere and more instead of raising.
 
     Parameters
     ----------
@@ -536,31 +544,32 @@ def restricted_columns(
     matrix, rows: np.ndarray, units: List[int]
 ) -> Optional[np.ndarray]:
     """
-    Unit-injection columns of ``matrix``, solved on one group of buses only.
+    Unit-injection columns of ``matrix``, solved on some of its buses only.
 
     Internal API: also used by :mod:`groundinsight.analysis.response`; not
     exported from ``groundinsight`` and free to change in any release.
 
-    The buses outside ``rows`` are decoupled from it by construction (see
-    :func:`component_labels`), so the columns inside the group do not
-    depend on them -- and a floating group elsewhere in the matrix cannot
-    make this solve singular.
+    ``rows`` is a group of buses and what is coupled to it
+    (:meth:`ElectricalNetwork.solvable_rows`). The buses outside are decoupled
+    from it, so the columns do not depend on them -- and a floating group
+    elsewhere in the matrix cannot make this solve singular.
 
     Parameters
     ----------
     matrix : scipy.sparse.spmatrix
         Square nodal matrix.
     rows : numpy.ndarray
-        Boolean mask of the group.
+        Boolean mask of the buses to solve for.
     units : list of int
-        Rows (inside the group) at which one ampere is injected, one column
+        Rows (inside the mask) at which one ampere is injected, one column
         each.
 
     Returns
     -------
     numpy.ndarray or None
-        ``(n, len(units))`` voltages, zero outside the group; ``None`` if the
-        group's matrix is numerically singular or the solve is not finite.
+        ``(n, len(units))`` voltages, zero outside the mask; ``None`` if the
+        matrix of these buses is numerically singular or the solve is not
+        finite.
     """
     index = np.flatnonzero(rows)
     sub = csc_matrix(matrix.tocsr()[index][:, index])
@@ -695,6 +704,8 @@ class NodalParts(NamedTuple):
         Admittance per grounding branch and frequency.
     loop_admittance : numpy.ndarray
         Admittance per Thevenin loop closure and frequency.
+    trench_admittance : numpy.ndarray
+        What the trenches add per pair of shields and frequency.
     i_vectors : list of numpy.ndarray
         The injection vector per network frequency, in frequency order.
     dc_substitute : bool
@@ -707,6 +718,7 @@ class NodalParts(NamedTuple):
     bus_present: np.ndarray
     grid_admittance: np.ndarray
     loop_admittance: np.ndarray
+    trench_admittance: np.ndarray
     i_vectors: List[np.ndarray]
     dc_substitute: bool
 
@@ -841,6 +853,67 @@ class _CoupledStamps:
         return coo_matrix((values, (rows, cols)), shape=(size, size)).tocsc()
 
 
+class _CoupledSystem(NamedTuple):
+    """
+    The coupled system of one frequency without electrodes and sources.
+
+    Built by :meth:`ElectricalNetwork._coupled_stamps`.
+
+    Attributes
+    ----------
+    stamps : _CoupledStamps
+        Shields and phase conductors of every branch of the solve.
+    node : numpy.ndarray
+        Phase node per bus: the fault's is its earth node (the fault bond),
+        ``-1`` outside the phase component of the fault bus.
+    in_component : numpy.ndarray
+        Buses of that component.
+    size : int
+        Number of nodes (earth nodes, then phase nodes).
+    phase : numpy.ndarray
+        Per branch of the solve: whether its phase conductor is part of the
+        system.
+    y_pp, y_sp : numpy.ndarray
+        Per branch of the solve: phase admittance and the coupling term
+        ``-k * y_pp``.
+    trench : ConductorPairs
+        What the trenches add, per ordered pair of conductors
+        (:meth:`~groundinsight.trench.TrenchImpedances.conductor_changes`).
+    start, end : numpy.ndarray
+        The nodes between which each of those conductors lies.
+    """
+
+    stamps: _CoupledStamps
+    node: np.ndarray
+    in_component: np.ndarray
+    size: int
+    phase: np.ndarray
+    y_pp: np.ndarray
+    y_sp: np.ndarray
+    trench: ConductorPairs
+    start: np.ndarray
+    end: np.ndarray
+
+    def trench_phase_currents(self, x: np.ndarray) -> np.ndarray:
+        """
+        What the trenches add to the phase current of every branch of the network.
+
+        Parameters
+        ----------
+        x : numpy.ndarray
+            Node potentials.
+
+        Returns
+        -------
+        numpy.ndarray
+            One current per branch, inactive ones included.
+        """
+        conductors = np.zeros(self.start.size, dtype=complex)
+        drop = x[self.start] - x[self.end]
+        np.add.at(conductors, self.trench.first, self.trench.admittance * drop[self.trench.second])
+        return conductors[self.start.size // 2:]
+
+
 class _NetworkTables:
     """Everything one assembly reads from the model, gathered into arrays.
 
@@ -900,6 +973,9 @@ class _NetworkTables:
     bus_extras, self_extras, vs_extras : dict of int to tuple
         Stored entries at frequencies outside the solved ones, see
         :func:`_extra_entries`. Only the fingerprint reads them.
+    trench_places : list of str
+        One text per branch in a trench with every value its coupling depends
+        on. Only the fingerprint reads them.
     bus_z, self_z, phase_z, vs_z : numpy.ndarray
         The same values with the 0 Hz stand-in applied
         (:meth:`ElectricalNetwork.resolved_impedance`, vectorised); filled
@@ -980,6 +1056,7 @@ class _NetworkTables:
             (b.length if b.length and b.length > 0 else 1.0 for b in branches),
             dtype=float, count=count,
         )
+        self.trench_places = _trench_places(branches)
         # Branches of another voltage level than the fault's: earthing
         # conductors only, their phase conductor carries nothing here.
         self.phase_blocked = np.isin(
@@ -1059,6 +1136,24 @@ class _NetworkTables:
             col[shorted] = complex(substitute, 0.0)
         return out
 
+    def shields(self) -> np.ndarray:
+        """Where a shield conducts: per branch and frequency.
+
+        A branch of the solve with a grounding conductor whose self impedance
+        is stored and not open at the frequency.
+
+        Returns
+        -------
+        numpy.ndarray
+            Boolean, ``(m, F)``.
+
+        Notes
+        -----
+        Requires :meth:`resolve` to have run.
+        """
+        in_grid = self.branch_in_net & self.branch_grounding
+        return in_grid[:, None] & self.self_present & ~_open_mask(self.self_z)
+
     def thevenin_loops(
         self, fault_bus_idx: Optional[int]
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -1107,9 +1202,10 @@ class _NetworkTables:
         Covers what :meth:`ElectricalNetwork.state_fingerprint` has always
         covered -- frequencies, active fault, every bus (name, ``active``,
         grounding impedance), every branch (name, ``active``,
-        ``grounding_conductor``, end buses, self impedance) and every voltage
-        source (name, bus, source impedance), including stored values at
-        frequencies outside the solved ones -- with elements ordered by name,
+        ``grounding_conductor``, end buses, self impedance, place in a trench)
+        and every voltage source (name, bus, source impedance), including
+        stored values at frequencies outside the solved ones -- with elements
+        ordered by name,
         so the insertion order of the model does not matter. The values enter
         a BLAKE2 digest as raw bytes instead of a tuple of Python floats with
         one entry per element and frequency. Built from tables the assembly
@@ -1173,7 +1269,29 @@ class _NetworkTables:
             self.vs_z_raw, self.vs_present, self.vs_extras,
             ends=(self.vs_bus_name,),
         )
+        strings(sorted(self.trench_places))
         return (tuple(self.frequencies), active_fault, digest.digest())
+
+
+def _trench_places(branches: List[Branch]) -> List[str]:
+    """What the coupling of every branch in a trench depends on, as one text each.
+
+    Parameters
+    ----------
+    branches : list of Branch
+        The branches of the network.
+
+    Returns
+    -------
+    list of str
+        Empty for a network without trenches.
+    """
+    return [
+        repr((b.name, b.trench, b.trench_position_m, b.trench_start_bus, b.trench_start_km,
+              b.trench_length_km, b.length, b.specific_earth_resistance))
+        for b in branches
+        if b.trench is not None
+    ]
 
 
 class ElectricalNetwork:
@@ -1332,13 +1450,20 @@ class ElectricalNetwork:
         # frequency, ``(n, F)``; see :meth:`grounding_shunts`.
         self._bus_admittance: Optional[np.ndarray] = None
         # Where every stamp of Y lands, and the admittances of the stamps
-        # that are not bus electrodes (grounding branches, Thevenin loop
-        # closures), ``(stamps, F)`` each. Kept so that Y can be re-assembled
+        # that are neither bus electrodes nor trenches (grounding branches,
+        # Thevenin loop closures), ``(stamps, F)`` each. Kept so that Y can be re-assembled
         # for other bus admittances without touching the model (P4); see
         # :meth:`_assemble_nodal`.
         self._stamp_pattern: Optional[_StampPattern] = None
         self._grid_admittance: Optional[np.ndarray] = None
         self._loop_admittance: Optional[np.ndarray] = None
+        # The trenches of the network and what they add to the admittances of
+        # the shields, per ordered pair of branches and frequency (no pair
+        # without a trench); see :mod:`groundinsight.trench`.
+        self._trenches = TrenchImpedances([], [])
+        self._trench_shields = ConductorPairs(
+            np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros((0, 0), dtype=complex)
+        )
         # The electrode currents ``u / Z`` per active bus and frequency as
         # ``solve_network`` reports them in ``ResultBus.ia``, and where a bus
         # has an electrode at all; the earth-return split reads these (P6).
@@ -1863,6 +1988,11 @@ class ElectricalNetwork:
         because their shield path is absent; they only propagate the phase current for the
         mutual coupling term.
 
+        Branches that lie in the same trench couple through their mutual
+        impedance: their shields enter as one admittance matrix
+        ``(diag(Z_self) + M)^-1`` instead of one admittance each
+        (:mod:`groundinsight.trench`).
+
         Thevenin sources (``source_type="voltage"``) contribute an additional
         loop-closing admittance ``Y_src = 1/Z_src`` between the source bus and
         the active fault bus. This represents the non-grounding part of the
@@ -1920,9 +2050,11 @@ class ElectricalNetwork:
         # Stamp positions, in the order of an element-by-element dense
         # assembly: bus diagonals (active buses), then per grounding branch (from, to),
         # (to, from), (from, from), (to, to), then per Thevenin source
-        # (src, src), (fault, fault), (src, fault), (fault, src). Inactive
-        # branches and branches with an inactive end are not stamped at all;
-        # a value missing or open at one frequency stamps zero there.
+        # (src, src), (fault, fault), (src, fault), (fault, src), then what the
+        # trenches change per ordered pair of shields (from, from), (to, to),
+        # (from, to), (to, from). Inactive branches and branches with an
+        # inactive end are not stamped at all; a value missing or open at one
+        # frequency stamps zero there.
         n = self.num_buses
         diagonal = np.arange(n, dtype=np.int64)
         grid = np.flatnonzero(tables.branch_in_net & tables.branch_grounding)
@@ -1932,15 +2064,21 @@ class ElectricalNetwork:
         loops, y_loop, _ = tables.thevenin_loops(fault_bus_idx)
         l_src = tables.vs_bus[loops]
         l_fault = np.full(loops.size, fault_bus_idx or 0, dtype=np.int64)
+        self._trenches = TrenchImpedances(self._trench_groups(), tables.frequencies)
+        self._trench_shields = self._trenches.shield_changes(tables.self_z, tables.shields())
+        i_from, i_to = (end[self._trench_shields.first] for end in (tables.branch_from, tables.branch_to))
+        j_from, j_to = (end[self._trench_shields.second] for end in (tables.branch_from, tables.branch_to))
         rows = np.concatenate([
             diagonal,
             np.stack([g_from, g_to, g_from, g_to], axis=1).ravel(),
             np.stack([l_src, l_fault, l_src, l_fault], axis=1).ravel(),
+            np.stack([i_from, i_to, i_from, i_to], axis=1).ravel(),
         ])
         cols = np.concatenate([
             diagonal,
             np.stack([g_to, g_from, g_from, g_to], axis=1).ravel(),
             np.stack([l_src, l_fault, l_fault, l_src], axis=1).ravel(),
+            np.stack([j_from, j_to, j_to, j_from], axis=1).ravel(),
         ])
         self._stamp_pattern = _StampPattern(rows, cols, n)
 
@@ -1954,13 +2092,17 @@ class ElectricalNetwork:
         self.Y_sparse = self._assemble_nodal(y_bus)
         self.Y_matrices = _DenseYView(self.Y_sparse)
 
+    def _trench_groups(self) -> List[TrenchGroup]:
+        """The trenches of the solve; a subclass that leaves the coupling out returns none."""
+        return trench_groups(self.network)
+
     def _assemble_nodal(self, y_bus: np.ndarray) -> Dict[float, csc_matrix]:
         """
         The nodal matrices for given bus admittances, all other stamps as built.
 
-        See :func:`assemble_nodal_matrices`; the grounding branches and
-        Thevenin loop closures keep the values computed when the network was
-        assembled.
+        See :func:`assemble_nodal_matrices`; the grounding branches, Thevenin
+        loop closures and trenches keep the values computed when the network
+        was assembled.
 
         Parameters
         ----------
@@ -1978,6 +2120,7 @@ class ElectricalNetwork:
             y_bus,
             self._grid_admittance,
             self._loop_admittance,
+            self._trench_shields.admittance,
             self.network.frequencies,
         )
 
@@ -2004,6 +2147,7 @@ class ElectricalNetwork:
             bus_present=tables.bus_present,
             grid_admittance=self._grid_admittance,
             loop_admittance=self._loop_admittance,
+            trench_admittance=self._trench_shields.admittance,
             i_vectors=[self.i_vectors[freq] for freq in self.network.frequencies],
             dc_substitute=bool(self._dc_substitutes),
         )
@@ -2242,6 +2386,7 @@ class ElectricalNetwork:
 
             # Mutual Norton injections on top
             self._add_mutual_currents(i_vector, freq, phase_currents)
+            self._add_trench_currents(i_vector, freq, phase_currents)
 
             self.i_vectors[freq] = i_vector
             self.u_vectors[freq] = u_vector
@@ -2954,7 +3099,9 @@ class ElectricalNetwork:
         documented proxy, :meth:`_phase_admittances`), so the types stay as
         they are. A branch without grounding conductor or with an open shield
         is its phase conductor alone, a branch with an open phase conductor
-        its shield alone.
+        its shield alone. The branches of a trench are one matrix with the
+        mutual impedances between all their conductors
+        (:mod:`groundinsight.trench`).
 
         Why: the phase-only network with ``Z_red`` assumes that every shield
         carries the induced current ``k I_p`` and nothing else. The galvanic
@@ -3002,7 +3149,7 @@ class ElectricalNetwork:
         ``False`` where the coupled phase split equals the one-way one exactly.
 
         Without a mesh in the phase network around the fault bus -- or without
-        any phase-shield coupling in it, as at 0 Hz -- the phase currents do
+        any coupling of its phase conductors, as at 0 Hz -- the phase currents do
         not depend on the shields and electrodes -- unless a Thevenin source
         sits in that network,
         whose loop current depends on the earth potentials. There the split of
@@ -3033,14 +3180,16 @@ class ElectricalNetwork:
         _, labels = connected_components(graph, directed=False)
         in_component = labels == labels[fault_idx]
         # A mesh matters only where a phase conductor in it couples to its
-        # shield (at 0 Hz Z_m is zero: the phase network is then on its own).
+        # shield or to a neighbour in its trench (at 0 Hz neither exists: the
+        # phase network is then on its own).
         z_mutual = tables.mutual[rows, column][phase]
-        coupling = (
+        to_shield = (
             tables.branch_grounding[rows][phase]
             & tables.mutual_present[rows, column][phase]
             & (z_mutual != 0)
-            & in_component[ends_a]
         )
+        to_neighbour = np.isin(rows[phase], self._trench_shields.first) & (freq > 0)
+        coupling = (to_shield | to_neighbour) & in_component[ends_a]
         meshed = coupling.any() and int(in_component[ends_a].sum()) > int(in_component.sum()) - 1
         thevenin = any(
             source.source_type == "voltage"
@@ -3091,7 +3240,7 @@ class ElectricalNetwork:
             return None
         return x
 
-    def _coupled_stamps(self, freq: float):
+    def _coupled_stamps(self, freq: float) -> _CoupledSystem:
         """
         The coupled system of one frequency without electrodes and sources.
 
@@ -3104,19 +3253,9 @@ class ElectricalNetwork:
 
         Returns
         -------
-        stamps : _CoupledStamps
-            Shields and phase conductors of every branch of the solve.
-        node : numpy.ndarray
-            Phase node per bus: the fault's is its earth node (the fault
-            bond), ``-1`` outside the phase component of the fault bus.
-        in_component : numpy.ndarray
-            Buses of that component.
-        size : int
-            Number of nodes (earth nodes, then phase nodes).
-        phase : numpy.ndarray
-            Per branch: whether its phase conductor is part of the system.
-        y_pp, y_sp : numpy.ndarray
-            Per branch: phase admittance and the coupling term ``-k * y_pp``.
+        _CoupledSystem
+            The stamps of shields and phase conductors, and what
+            :meth:`_solve_coupled` needs to read the currents back.
         """
         fault = self.network.faults[self.network.active_fault]
         fault_idx = self.bus_indices[fault.bus]
@@ -3162,7 +3301,19 @@ class ElectricalNetwork:
         stamps.pair(p_a, p_b, p_a, p_b, y_pp)
         stamps.pair(ends_a, ends_b, p_a, p_b, y_sp)
         stamps.pair(p_a, p_b, ends_a, ends_b, y_sp)
-        return stamps, node, in_component, size, phase, y_pp, y_sp
+
+        # What the trenches change, between the conductors of different
+        # branches; its arrays have one entry per branch of the network.
+        count = len(tables.branch_names)
+        per_branch = np.zeros((3, count), dtype=complex)
+        per_branch[:, rows] = np.where(shield, z_self, 0.0), z_mutual, y_pp
+        trench = self._trenches.conductor_changes(column, *per_branch, tables.shields()[:, column])
+        start, end = np.zeros((2, 2 * count), dtype=np.int64)
+        start[rows], end[rows] = ends_a, ends_b
+        start[count + rows], end[count + rows] = p_a, p_b
+        stamps.pair(start[trench.first], end[trench.first],
+                    start[trench.second], end[trench.second], trench.admittance)
+        return _CoupledSystem(stamps, node, in_component, size, phase, y_pp, y_sp, trench, start, end)
 
     def source_locations(
         self, freq: float
@@ -3204,8 +3355,9 @@ class ElectricalNetwork:
         if not currents:
             return []
         fault_idx = self.bus_indices[self.network.faults[self.network.active_fault].bus]
-        stamps, node, in_component, size, _, _, _ = self._coupled_stamps(freq)
-        x = self._unit_fault_response(freq, stamps, size, fault_idx)
+        system = self._coupled_stamps(freq)
+        node, in_component = system.node, system.in_component
+        x = self._unit_fault_response(freq, system.stamps, system.size, fault_idx)
         names_by_index = {index: name for name, index in self.bus_indices.items()}
         locations = []
         for (bus, remote), (names, current) in sorted(currents.items()):
@@ -3329,7 +3481,8 @@ class ElectricalNetwork:
         tables = self._network_tables()
         column = tables.column[float(freq)]
         rows = np.flatnonzero(tables.branch_in_net)
-        stamps, node, in_component, size, phase, y_pp, y_sp = self._coupled_stamps(freq)
+        system = self._coupled_stamps(freq)
+        stamps, node, in_component, size = system[:4]
         ends_a, ends_b = tables.branch_from[rows], tables.branch_to[rows]
 
         rhs = np.zeros(size, dtype=complex)
@@ -3347,9 +3500,11 @@ class ElectricalNetwork:
 
         phase_potential = np.zeros(n, dtype=complex)
         phase_potential[in_component] = x[node[in_component]]
-        i_phase = y_sp * (x[ends_a] - x[ends_b]) + np.where(
-            phase, y_pp * (phase_potential[ends_a] - phase_potential[ends_b]), 0.0
+        i_phase = system.y_sp * (x[ends_a] - x[ends_b]) + np.where(
+            system.phase, system.y_pp * (phase_potential[ends_a] - phase_potential[ends_b]), 0.0
         )
+        if system.trench.first.size:
+            i_phase += system.trench_phase_currents(x)[rows]
         currents = {name: 0.0 + 0.0j for name in self.network.branches}
         for b, value in zip(rows, i_phase.tolist(), strict=True):
             currents[tables.branch_names[b]] = value
@@ -3842,6 +3997,47 @@ class ElectricalNetwork:
                 else:
                     stored[name] = value
 
+    def _add_trench_currents(self, i_vector: np.ndarray, freq: float, phase_currents: Dict[str, complex]) -> None:
+        """
+        Inject what the trenches add to the currents of :meth:`_add_mutual_currents`.
+
+        The shields of a trench carry ``Y (u_to - u_from) - Y (Z_m I_p + M I_p)``
+        with ``Y = (diag(Z_s) + M)^-1``: the phase currents of the neighbours
+        induce a voltage as well, and every voltage drives a current in every
+        shield. The part ``Z_m I_p / Z_s`` of a branch on its own is
+        injected already; this adds the rest, in the same form.
+
+        Parameters
+        ----------
+        i_vector : numpy.ndarray
+            Current vector to update in place.
+        freq : float
+            Frequency in Hz.
+        phase_currents : dict of str to complex
+            Signed phase current per branch.
+        """
+        shields = self._trench_shields
+        if not shields.first.size:
+            return
+        tables = self._network_tables()
+        column = tables.column[float(freq)]
+        present = tables.shields()[:, column]
+        names = tables.branch_names
+        i_phase = np.fromiter((phase_currents.get(name, 0j) for name in names), dtype=complex, count=len(names))
+        coupled = present & tables.mutual_present[:, column]
+        own = np.where(coupled, tables.mutual[:, column], 0.0) * i_phase
+        induced = self._trenches.induced(column, i_phase)
+        i_mut = _reciprocal(tables.self_z[:, column], present) * induced
+        np.add.at(i_mut, shields.first, shields.admittance[:, column] * (own + induced)[shields.second])
+
+        rows = np.unique(shields.first)
+        rows = rows[present[rows]]
+        np.add.at(i_vector, tables.branch_from[rows], -i_mut[rows])
+        np.add.at(i_vector, tables.branch_to[rows], i_mut[rows])
+        stored = self.i_mutuals[freq]
+        for row, value in zip(rows.tolist(), (-i_mut[rows]).tolist(), strict=True):
+            stored[names[row]] = stored.get(names[row], 0j) + value
+
     def _assert_finite_system(self, freq, Y_matrix, i_vector):
         """Reject a nodal system that contains NaN, naming the source.
 
@@ -3986,15 +4182,94 @@ class ElectricalNetwork:
                 grouped["referenced"].append(bus_name)
         return grouped
 
+    def bus_groups(self, freq: float, matrix, *, loops: bool = True) -> np.ndarray:
+        """
+        The groups of buses that conductors join in a nodal matrix of this network.
+
+        Internal API: also used by :mod:`groundinsight.analysis.response`; not
+        exported from ``groundinsight`` and free to change in any release.
+
+        The groups of :func:`_component_labels`, except in a network with
+        trenches: there the matrix couples the shields of a trench by
+        induction. That joins no buses -- a group whose only tie to an
+        earthed one is a shield next to it still floats -- so the groups are
+        read from the same matrix without the trenches.
+
+        Parameters
+        ----------
+        freq : float
+            Frequency in Hz.
+        matrix : scipy.sparse.spmatrix
+            The nodal matrix at ``freq``; other electrodes than those of the
+            network may be on its diagonal, they join nothing.
+        loops : bool, default True
+            Whether ``matrix`` carries the loop closures of the voltage
+            sources.
+
+        Returns
+        -------
+        numpy.ndarray
+            Integer group label per row.
+        """
+        if not self._trench_shields.first.size:
+            return _component_labels(matrix)
+        column = [self._network_tables().column[float(freq)]]
+        return _component_labels(assemble_nodal_matrices(
+            self._stamp_pattern,
+            self._bus_admittance[:, column],
+            self._grid_admittance[:, column],
+            self._loop_admittance[:, column] * loops,
+            self._trench_shields.admittance[:, column] * 0.0,
+            [freq],
+        )[freq])
+
+    def solvable_rows(self, matrix, groups: np.ndarray, bus_idx: int, earthed: np.ndarray) -> np.ndarray:
+        """
+        The buses a unit injection at one bus has to be solved for.
+
+        Internal API: also used by :mod:`groundinsight.analysis.response`; not
+        exported from ``groundinsight`` and free to change in any release.
+
+        Without trenches that is the group itself. With them, currents also
+        flow in every group that shares a trench with it, directly or through
+        a third, and act back. Such a group may float: the current in its
+        shields is defined, its potential is not. One of its buses is left out
+        of the solve, which takes it as the reference of the group.
+
+        Parameters
+        ----------
+        matrix : scipy.sparse.spmatrix
+            The nodal matrix.
+        groups : numpy.ndarray
+            Its :meth:`bus_groups`.
+        bus_idx : int
+            Row of the bus. Whether its own group is earthed is up to the
+            caller.
+        earthed : numpy.ndarray
+            Boolean mask of the buses whose electrode is in ``matrix``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Boolean mask for :func:`restricted_columns`, a new array.
+        """
+        if not self._trench_shields.first.size:
+            return groups == groups[bus_idx]
+        coupled = _component_labels(matrix)
+        rows = coupled == coupled[bus_idx]
+        labels, first = np.unique(groups, return_index=True)
+        floating = ~np.isin(labels, groups[earthed]) & (labels != groups[bus_idx])
+        rows[first[floating]] = False
+        return rows
+
     def _floating_buses(self, freq: float, matrix) -> List[str]:
         """
         Buses whose group in the solved matrix has no path to remote earth.
 
-        A group is the set of buses coupled by the off-diagonal entries of
-        ``matrix`` -- shields with a non-zero admittance and the loop closures
-        of voltage sources (:func:`component_labels`); it reaches remote
-        earth if one of its buses has a finite, non-zero electrode admittance
-        (:meth:`earthed_buses`).
+        A group is the set of buses joined by shields with a non-zero
+        admittance and the loop closures of voltage sources
+        (:meth:`bus_groups`); it reaches remote earth if one of its buses has
+        a finite, non-zero electrode admittance (:meth:`earthed_buses`).
 
         Parameters
         ----------
@@ -4009,7 +4284,7 @@ class ElectricalNetwork:
             The buses of every group without an electrode, in
             :attr:`bus_indices` order; empty when every group is earthed.
         """
-        labels = component_labels(matrix)
+        labels = self.bus_groups(freq, matrix)
         earthed_groups = np.zeros(int(labels.max()) + 1, dtype=bool)
         earthed_groups[labels[self.earthed_buses(freq)]] = True
         names = list(self.bus_indices)
@@ -4189,7 +4464,7 @@ class ElectricalNetwork:
             # The same question for every group of buses the matrix couples:
             # one group without an electrode is enough to make Y singular, and
             # once it holds two or more buses only up to rounding -- splu then
-            # returns 1e18 V for it instead of raising (see component_labels).
+            # returns 1e18 V for it instead of raising (see _component_labels).
             floating = self._floating_buses(freq, Y_matrix)
             if floating:
                 raise ValueError(self._floating_group_message(freq, floating))
@@ -4367,12 +4642,9 @@ class ElectricalNetwork:
         # is that of a branch without grounding conductor and of a frequency
         # whose self impedance is missing or open. Everything else carries
         # (u_to - u_from) * Y_self plus the stored mutual term, whose sign
-        # already combines with that difference (see _add_mutual_currents).
-        conducting = (
-            (tables.branch_in_net & tables.branch_grounding)[:, None]
-            & tables.self_present
-            & ~_open_mask(tables.self_z)
-        )
+        # already combines with that difference (see _add_mutual_currents),
+        # plus what the trenches change in Y_self.
+        conducting = tables.shields()
         admittance = _reciprocal(tables.self_z, conducting)
         potentials = self._stacked(self.u_vectors)
         from_idx = np.where(tables.branch_from >= 0, tables.branch_from, 0)
@@ -4390,6 +4662,9 @@ class ElectricalNetwork:
         with np.errstate(over="ignore", invalid="ignore"):
             delta = potentials[to_idx] - potentials[from_idx]
             current[conducting] = (delta * admittance + mutual)[conducting]
+            # The voltage along one shield of a trench drives a current in all.
+            shields = self._trench_shields
+            np.add.at(current, shields.first, shields.admittance * delta[shields.second])
         result.branches.extend(
             self._result_rows(ResultBranch, names, frequencies, {"i_s": current})
         )
@@ -4663,13 +4938,14 @@ class ElectricalNetwork:
 
         ``Z_dp = (Y_E^-1)_bb`` with ``Y_E`` the earthing network alone: every
         electrode and shield as assembled (0 Hz substitutes included), no
-        coupling, no Thevenin loop closure. Without a voltage source ``Y_E``
+        phase conductor, no Thevenin loop closure. Without a voltage source ``Y_E``
         *is* the solved matrix and the value costs one triangular solve on
         the factorisation ``solve_network`` kept. With one, the loop closures
         are taken out (:meth:`_earthing_admittance_sparse`), and whether the
         bus still reaches remote earth is decided by structure: the group of
         buses connected to it through shields must hold an electrode
-        (:func:`component_labels`). If it does, only that group is
+        (:meth:`bus_groups`). If it does, only that group and what a trench
+        couples to it (:meth:`solvable_rows`) is
         factorised, so a floating group elsewhere -- the bus of a voltage
         source without electrode, say -- does not make the value undefined.
         If it does not, the value is ``None``: the matrix of such a group is
@@ -4701,13 +4977,14 @@ class ElectricalNetwork:
                 values[freq] = self._solved_driving_point(freq, bus_idx)
                 continue
             earthing = self._earthing_admittance_sparse(freq)
-            labels = component_labels(earthing)
+            labels = self.bus_groups(freq, earthing, loops=False)
             group = labels == labels[bus_idx]
-            if not np.any(group & self.earthed_buses(freq)):
+            earthed = self.earthed_buses(freq)
+            if not np.any(group & earthed):
                 values[freq] = None
                 undefined[freq] = [names[i] for i in np.flatnonzero(group)]
                 continue
-            columns = restricted_columns(earthing, group, [bus_idx])
+            columns = restricted_columns(earthing, self.solvable_rows(earthing, labels, bus_idx, earthed), [bus_idx])
             if columns is None:
                 values[freq] = None
                 undefined[freq] = []

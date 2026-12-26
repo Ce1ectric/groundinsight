@@ -52,6 +52,8 @@ public name with its page.
   low-impedance neutrals, the charging currents of cables and lines
   (`supply_areas`) and the earth current by source location
   (`earth_current_contributions`).
+- [Cables in one trench](trench.md) — the coupled pairs of branches
+  (`trench_couplings`).
 - [Reference cases](reference.md) — the closed-form cases the solver is
   checked against (`run_reference_cases`).
 - [Standard library of types](library.md) — cables and earth electrodes
@@ -89,8 +91,10 @@ diagnostic; see [Diagnostics, logging and warnings](../howto/diagnostics.md).
 Some functions and methods are shared between modules of the package but are
 not meant for application code: the matrix helpers of `ElectricalNetwork`
 that the response and decomposition analyses reuse (`resolved_impedance`,
-`grounding_shunts`, `earthed_buses`, `remove_loop_closures`,
-`compute_phase_currents`, `coupled_solution` for the study sessions), the
+`grounding_shunts`, `earthed_buses`, `remove_loop_closures`, `bus_groups`,
+`solvable_rows`, `compute_phase_currents`, `coupled_solution` for the study
+sessions), the trenches as the solver reads them (`trench_groups`,
+`TrenchImpedances`), the
 window statistics of a transient frame (`window_statistics`), the frequency rules that `gi.check_network`
 applies again (`validate_frequencies`), the bookkeeping of a network
 (`Fault.mark_active`, `Network.needs_path_rebuild`, `Network.input_digest`,

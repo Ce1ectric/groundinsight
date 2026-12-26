@@ -580,6 +580,11 @@ class BranchDB(Base):
     specific_earth_resistance = Column(Float, default=100.0)
     parallel_coefficient = Column(Float, nullable=True)
     active = Column(Boolean, nullable=False, default=True)
+    trench = Column(String, nullable=True)
+    trench_position_m = Column(Float, nullable=True)
+    trench_start_bus = Column(String, nullable=True)
+    trench_start_km = Column(Float, nullable=True)
+    trench_length_km = Column(Float, nullable=True)
     R_self = Column(JSON, nullable=True)
     L_self = Column(JSON, nullable=True)
     C_self = Column(JSON, nullable=True)
@@ -657,6 +662,11 @@ class BranchDB(Base):
             specific_earth_resistance=self.specific_earth_resistance,
             parallel_coefficient=self.parallel_coefficient,
             active=True if self.active is None else bool(self.active),
+            trench=self.trench,
+            trench_position_m=self.trench_position_m,
+            trench_start_bus=self.trench_start_bus,
+            trench_start_km=self.trench_start_km,
+            trench_length_km=self.trench_length_km,
             R_self=_real_dict_from_json(self.R_self),
             L_self=_real_dict_from_json(self.L_self),
             C_self=_real_dict_from_json(self.C_self),
@@ -735,6 +745,11 @@ class BranchDB(Base):
             specific_earth_resistance=branch.specific_earth_resistance,
             parallel_coefficient=branch.parallel_coefficient,
             active=branch.active,
+            trench=branch.trench,
+            trench_position_m=branch.trench_position_m,
+            trench_start_bus=branch.trench_start_bus,
+            trench_start_km=branch.trench_start_km,
+            trench_length_km=branch.trench_length_km,
             R_self=_real_dict_to_json(branch.R_self),
             L_self=_real_dict_to_json(branch.L_self),
             C_self=_real_dict_to_json(branch.C_self),
