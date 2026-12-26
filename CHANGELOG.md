@@ -119,17 +119,20 @@ version section when a release is cut.
 - **Both transient solvers calculate the network of `run_fault`**, with the phase
   conductors, their coupling to the shields and the coupling between the cables
   of a trench. The FFT solver had left the coupling out; on the networks compared
-  its peaks were 1.5 to 3.0 times too high. The state-space solver had it for
-  current sources, but divided the current of a ring at every instant as at 50 Hz,
-  which cost up to 2 % of the peak. For a voltage source it left out the coupling
-  and the phase conductors in the loop, and the peaks were 1.5 to 3.7 times too
-  high. The currents of the phase conductors are now part of the equations. They
-  follow the current of a source to the fault, divide in a mesh as the impedances
-  have it, at every frequency or every instant anew, and for a voltage source they
-  result from its whole loop. In steady state a sinusoid gives the phasors of
-  `run_fault`; against ngspice the state-space solver agrees to 1e-5 of the peak
-  and the FFT solver to 2e-4. The FFT solver takes longer for it: 0.19 s instead
-  of 0.15 s for 25 stations in a line and 20 000 samples, 0.24 s in a ring.
+  its peaks were 1.5 to 3.0 times the right value. The state-space solver had it
+  for current sources, but divided the current of a ring at every instant as at
+  50 Hz, with an error of up to 7 % of the peak. For a voltage source it left out
+  the coupling and the phase conductors in the loop, and the peaks were 1.5 to 3.7
+  times the right value. At a station whose cable shares the trench with the
+  faulted one the potential was too low in both solvers: behind 2 km of trench
+  64 V instead of 229 V with the state-space solver. The currents of the phase
+  conductors are now part of the equations. They follow the current of a source to
+  the fault, divide in a mesh as the impedances have it, at every frequency or
+  every instant anew, and for a voltage source they result from its whole loop. In
+  steady state a sinusoid gives the phasors of `run_fault`; against ngspice the
+  state-space solver agrees to 1e-5 of the peak and the FFT solver to 2e-4. The FFT
+  solver takes longer for it: 0.19 s instead of 0.15 s for 25 stations in a line
+  and 20 000 samples, 0.24 s in a ring.
 
 ### Docs
 
