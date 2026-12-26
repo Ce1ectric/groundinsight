@@ -1082,22 +1082,26 @@ def _resolved_bus_impedance(net, name, freq, ref):
 
 
 def _dense_without_electrode(net, target):
-    """Potentials without the electrode at ``target`` and per ampere injected
-    there, from two dense solves of the independently assembled system: with
-    no electrode, and with one of 1 Ohm, which takes a known current. Their
-    difference holds the second by superposition -- also where the phase
-    currents follow the electrode (a Thevenin source), so that the injection
-    vector of one solve does not hold for another electrode. Refined, because
-    the difference cancels."""
-    bus = net.buses[target]
-    installed = bus.impedance
-    solved = []
-    for ohm in (math.inf, 1.0):
-        bus.impedance = {f: gi.ComplexNumber(real=ohm, imag=0.0) for f in installed}
-        solved.append(oracle.solve(net, "F", refine=2))
-    bus.impedance = installed
-    without, with_one_ohm = (solution.u for solution in solved)
-    return without, (without - with_one_ohm) / with_one_ohm[solved[0].bus_names.index(target)]
+    """Potentials without the electrode at ``target``, and per ampere injected
+    there, from dense solves of the independently assembled system.
+
+    The second follows by superposition from two solves that differ in the
+    electrode only: none, and one of 1 Ohm, which takes a known current. That
+    holds where the phase currents follow the electrode (a Thevenin source)
+    too. What feeds the fault does not matter for it, so a source at
+    ``target`` itself is added: with the sources far away the potential there
+    is small against the others, and the difference loses digits that only
+    extended precision brings back -- 1e-10 relative on the ring in float64
+    alone, which is what macOS and Windows have."""
+    def solved(network, ohm):
+        network.buses[target].impedance = {f: gi.ComplexNumber(real=ohm, imag=0.0) for f in network.frequencies}
+        return oracle.solve(network, "F", refine=2)
+
+    fed_here = net.model_copy(deep=True)
+    gi.create_source(name="here", bus=target, values=dict.fromkeys(net.frequencies, 1000.0), network=fed_here)
+    without, one_ohm = solved(fed_here, math.inf), solved(fed_here, 1.0)
+    per_ampere = (without.u - one_ohm.u) / one_ohm.u[one_ohm.bus_names.index(target)]
+    return solved(net.model_copy(deep=True), math.inf).u, per_ampere
 
 
 @pytest.mark.parametrize(
