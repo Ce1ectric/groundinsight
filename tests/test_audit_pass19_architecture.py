@@ -635,6 +635,7 @@ INTERNAL_API = (
     ("groundinsight.electrical_network", "ElectricalNetwork.grounding_shunts"),
     ("groundinsight.electrical_network", "ElectricalNetwork.earthed_buses"),
     ("groundinsight.electrical_network", "ElectricalNetwork.remove_loop_closures"),
+    ("groundinsight.electrical_network", "ElectricalNetwork.coupled_open_response"),
     ("groundinsight.electrical_network", "ElectricalNetwork.compute_phase_currents"),
     ("groundinsight.electrical_network", "component_labels"),
     ("groundinsight.electrical_network", "restricted_columns"),

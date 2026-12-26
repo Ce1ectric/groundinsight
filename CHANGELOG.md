@@ -42,7 +42,49 @@ version section when a release is cut.
 
 ## [Unreleased]
 
-_No changes yet._
+### Added
+
+- **`BusResponse.fault_current(z_bus, frequency)`** gives the fault current for
+  any electrode at the studied bus, from the new fields `i_fault_open` (without
+  the electrode) and `i_fault_column` (per ampere injected at the bus). Only the
+  current of a voltage source depends on the electrode; with current sources it
+  is `i_fault`.
+
+### Fixed
+
+- **`bus_response` where the phase currents follow the electrode.** The closed
+  form kept the phase currents, and the loop currents of voltage sources, as
+  they were for the electrode that was installed when the response was built.
+  Every *other* electrode came out wrong with a voltage source, and with current
+  sources in a mesh of different cables. A feeder of 2 km cable sections behind a
+  20 kV infeed, built with 5 Ω at the fault, gave 330 V instead of 207 V for
+  0.2 Ω and 1931 V instead of 2197 V for 50 Ω; a ring with current sources was
+  off by up to 0.4 % with 16, 25 and 35 mm² screens and by up to 44 % with an
+  overhead section. The electrode is now a shunt in the coupled system
+  `run_fault` solves, and the response equals a new solve with that electrode.
+  In these networks `z_network`, `u_open` and `z_column` change, and with them
+  `Z_network_Ohm`, `Z_driving_point_Ohm` and the EPR columns: they include the
+  way through phase conductors and sources. The earthing network alone is
+  `z_bus_open`, and `Z_G_Ohm` keeps its meaning. `r` at the fault bus is evaluated
+  for the electrode in hand; it is constant only where the electrode does not
+  shift the division of the phase currents. Radial networks with current sources
+  and meshes of one cable type give the numbers they gave.
+- **`bus_response` for an infeed whose electrode is its only earth return**, for
+  example behind a line without earth wire. `r` was missing and `Z_G_Ohm` not a
+  number, although that electrode does not enter the earthing impedance of the
+  fault bus.
+- **Several voltage sources on one bus.** Taken out of the nodal matrix one by
+  one, their loop closures left 1e-17 S between the source bus and the fault bus,
+  which counted as a shield. `run_fault` then reported `Z_E` = 1e17 Ω and a
+  meaningless `r` for a fault side without electrode instead of `None` with
+  `EARTHING_IMPEDANCE_UNDEFINED`, and `Z_G_Ohm` of `bus_response` was wrong behind
+  a line without earth wire.
+
+### Docs
+
+- Where the phase currents follow the electrode, and what that means for `Z_net`,
+  the fault current and `r`: new section of the page on the location response,
+  with a voltage source in its example notebook.
 
 ---
 

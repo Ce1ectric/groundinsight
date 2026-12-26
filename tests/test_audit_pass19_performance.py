@@ -1081,6 +1081,25 @@ def _resolved_bus_impedance(net, name, freq, ref):
     return value
 
 
+def _dense_without_electrode(net, target):
+    """Potentials without the electrode at ``target`` and per ampere injected
+    there, from two dense solves of the independently assembled system: with
+    no electrode, and with one of 1 Ohm, which takes a known current. Their
+    difference holds the second by superposition -- also where the phase
+    currents follow the electrode (a Thevenin source), so that the injection
+    vector of one solve does not hold for another electrode. Refined, because
+    the difference cancels."""
+    bus = net.buses[target]
+    installed = bus.impedance
+    solved = []
+    for ohm in (math.inf, 1.0):
+        bus.impedance = {f: gi.ComplexNumber(real=ohm, imag=0.0) for f in installed}
+        solved.append(oracle.solve(net, "F", refine=2))
+    bus.impedance = installed
+    without, with_one_ohm = (solution.u for solution in solved)
+    return without, (without - with_one_ohm) / with_one_ohm[solved[0].bus_names.index(target)]
+
+
 @pytest.mark.parametrize(
     "name,builder,bus",
     [
@@ -1091,8 +1110,8 @@ def _resolved_bus_impedance(net, name, freq, ref):
     ],
 )
 def test_bus_response_matches_a_dense_solve(name, builder, bus):
-    """P7: the closed-form response from the sparse factorisation equals a
-    dense solve of the independently assembled system without the shunt --
+    """P7: the closed-form response from the sparse factorisation equals
+    dense solves of the independently assembled system without the shunt --
     and the earthing columns behind ``fault_driving_point`` (PH4) equal a
     dense solve of the independently assembled earthing network (no Thevenin
     loop closures) without the shunt."""
@@ -1105,29 +1124,25 @@ def test_bus_response_matches_a_dense_solve(name, builder, bus):
     k = reference.bus_names.index(target)
     k_fault = reference.bus_names.index(net.faults["F"].bus)
     model = oracle._Model(net, "F")
+    open_potentials, per_ampere = _dense_without_electrode(net, target)
     for j, f in enumerate(reference.frequencies):
-        Y = reference.Y[f].copy()
         z = _resolved_bus_impedance(net, target, f, reference)
-        if z is not None and np.isfinite(z) and z != 0:
-            Y[k, k] -= 1.0 / z
-        unit = np.zeros(len(reference.bus_names), dtype=complex)
-        unit[k] = 1.0
-        rhs = np.column_stack([reference.i_vector[:, j], unit])
-        solved = np.linalg.solve(Y, rhs)
+        shunt = 1.0 / z if z is not None and np.isfinite(z) and z != 0 else 0.0
         # 1e-12, or the forward-error bound where the system is condition-
         # limited (the 0 Hz bin with a DC stand-in, kappa ~ 1e10, see P13)
-        tol = max(TOL, float(np.linalg.cond(Y)) * np.finfo(float).eps)
-        u_scale = np.abs(solved[:, 0]).max()
-        z_scale = np.abs(solved[:, 1]).max()
-        got_u = np.array([response.u_open[f][b] for b in reference.bus_names])
-        got_z = np.array([response.z_column[f][b] for b in reference.bus_names])
-        assert np.abs(got_u - solved[:, 0]).max() <= tol * u_scale, (f, tol)
-        assert np.abs(got_z - solved[:, 1]).max() <= tol * z_scale, (f, tol)
-        assert abs(response.z_network[f] - solved[k, 1]) <= tol * abs(solved[k, 1])
+        without = reference.Y[f].copy()
+        without[k, k] -= shunt
+        tol = max(TOL, float(np.linalg.cond(without)) * np.finfo(float).eps)
+        for got, want in (
+            (response.u_open[f], open_potentials[:, j]),
+            (response.z_column[f], per_ampere[:, j]),
+        ):
+            deviation = np.array([got[b] for b in reference.bus_names]) - want
+            assert np.abs(deviation).max() <= tol * np.abs(want).max(), (f, tol)
+        assert abs(response.z_network[f] - per_ampere[k, j]) <= tol * abs(per_ampere[k, j])
 
         earthing = model.nodal(f, "python")[3].dense()
-        if z is not None and np.isfinite(z) and z != 0:
-            earthing[k, k] -= 1.0 / z
+        earthing[k, k] -= shunt
         units = np.zeros((len(reference.bus_names), 2), dtype=complex)
         units[k, 0] = 1.0
         units[k_fault, 1] = 1.0
