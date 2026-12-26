@@ -6,8 +6,9 @@ Audit pass 18 -- the two transient solver paths against their own promises.
 Eight findings, all of them cases where a transient result differed from what
 the same network yields elsewhere, without the difference being visible:
 
-* **S1** -- the FFT solver ignores mutual coupling (the stationary and the
-  state-space solvers do not) and said nothing about it.
+* **S1** -- the FFT solver ignored mutual coupling (the stationary and the
+  state-space solvers do not) and said nothing about it. It first got a
+  warning; by now it evaluates the coupling.
 * **S3** -- the FFT solver injected sources with no galvanic connection to the
   fault; the stationary solver filters them out through the paths.
 * **S4** -- the state-space solver read its lumped R/L/C at
@@ -20,8 +21,8 @@ the same network yields elsewhere, without the difference being visible:
 * **S10** -- negative lumped R/L/C were dropped by the positivity guards, i.e.
   a sign error came back as a lossless network.
 * **S11** -- the two solvers used different time grids for the same arguments.
-* **S20** -- ``__vsrc__`` is an internal sentinel that a real branch name could
-  collide with.
+* **S20** -- ``__vsrc__`` was an internal sentinel that a real branch name could
+  collide with. It is gone, and with it the reserved name.
 
 Each test fails on the pre-fix code and passes after it.
 """
@@ -145,7 +146,7 @@ def _study(
 
 
 # ---------------------------------------------------------------------------
-# S1 -- the FFT solver says that it drops the mutual coupling
+# S1 -- the FFT solver evaluates the mutual coupling
 # ---------------------------------------------------------------------------
 
 
@@ -165,24 +166,18 @@ def _coupled_network(name: str):
     return net
 
 
-def test_fft_warns_when_it_drops_mutual_coupling():
-    """S1: a coupled branch must not be dropped silently by the FFT solver."""
-    net = _coupled_network("net_s1")
-    study = _study(net)
-    with pytest.warns(TransientModelWarning, match="mutual coupling"):
-        study.solve(t_end=0.05, dt=1e-4, solver="fft")
-
-
-def test_fft_is_silent_about_mutual_coupling_when_there_is_none():
-    """The S1 warning must not fire on an uncoupled network."""
-    net = _rl_network("net_s1_clean")
-    study = _study(net, t_on=0.1, t_off=0.2)
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        study.solve(t_end=1.0, dt=1e-4, solver="fft")
-    assert not [
-        w for w in caught if "mutual coupling" in str(w.message)
-    ]
+def test_fft_evaluates_mutual_coupling():
+    """S1: the ratio of response to source at 50 Hz is that of ``run_fault``,
+    and half of what the same network gives without the coupling."""
+    responses = {}
+    for coupled in (True, False):
+        net = _coupled_network("net_s1") if coupled else _rl_network("net_s1_clean")
+        result = _study(net, t_on=0.0, t_off=0.03).solve(t_end=1.0, dt=1e-4, solver="fft")
+        at_50 = [np.fft.rfft(series)[50] for series in (result.epr_t["bus2"], result.source_t["src"])]
+        responses[coupled] = at_50[0] / at_50[1] * 100.0
+        epr = gi.run_fault(net, fault="F1").buses[1].uepr_freq[50.0]
+        assert responses[coupled] == pytest.approx(complex(epr.real, epr.imag), rel=1e-9)
+    assert abs(responses[True] / responses[False]) == pytest.approx(0.5, abs=1e-6)
 
 
 # ---------------------------------------------------------------------------
@@ -244,6 +239,11 @@ def _voltage_source_network(name: str, frequencies):
     return net
 
 
+#: The impedance of the phase conductor in the loop of the source is the proxy
+#: here; the tests are about the source.
+PROXY_LOOP = acknowledge("PHASE_PROXY_VOLTAGE_SOURCE")
+
+
 def _state_space_peak(frequencies, **kwargs):
     net = _voltage_source_network("net_s4", frequencies)
     study = _study(net, buses=("bus1",))
@@ -251,6 +251,7 @@ def _state_space_peak(frequencies, **kwargs):
     return float(np.max(np.abs(result.epr_t["bus1"])))
 
 
+@PROXY_LOOP
 def test_frequency_list_order_does_not_change_the_state_space_result():
     """S4: [50] and [0, 50] must give the same answer -- the second one used
     to read L_src at 0 Hz and silently produce a purely resistive source."""
@@ -259,6 +260,7 @@ def test_frequency_list_order_does_not_change_the_state_space_result():
     )
 
 
+@PROXY_LOOP
 def test_f_eval_argument_selects_the_operating_point():
     """An explicit f_eval overrides the default (smallest positive)."""
     at_50 = _state_space_peak([50.0, 250.0])
@@ -275,6 +277,7 @@ def test_f_eval_must_be_one_of_the_network_frequencies():
         )
 
 
+@PROXY_LOOP
 def test_reactive_source_impedance_at_dc_is_rejected():
     """S4: Im(Z_src) != 0 at omega = 0 has no L_src; it must not be 0.0."""
     net = _voltage_source_network("net_s4_dc", [0.0])
@@ -425,16 +428,19 @@ def test_time_grid_is_even_and_covers_the_requested_window():
 
 
 # ---------------------------------------------------------------------------
-# S20 -- the __vsrc__ sentinel is reserved
+# S20 -- no branch name is reserved
 # ---------------------------------------------------------------------------
 
 
-def test_branch_named_like_the_voltage_source_sentinel_is_rejected():
-    net = _rl_network("net_s20")
-    branch = net.branches.pop("branch1")
-    branch.name = "__vsrc__src"
-    net.branches["__vsrc__src"] = branch
-    with pytest.raises(ValueError, match="reserves"):
-        _study(net, buses=("bus1",)).solve(
-            t_end=0.05, dt=1e-4, solver="state_space"
-        )
+def test_a_branch_may_be_named_like_the_former_sentinel():
+    """``__vsrc__src`` used to stand for the loop of a voltage source; a branch
+    of that name was refused, and before that taken for the source."""
+    peaks = []
+    for name in ("branch1", "__vsrc__src"):
+        net = _rl_network("net_s20")
+        branch = net.branches.pop("branch1")
+        branch.name = name
+        net.branches[name] = branch
+        result = _study(net, buses=("bus1",), branches=(name,)).solve(t_end=0.05, dt=1e-4, solver="state_space")
+        peaks.append((max(result.epr_t["bus1"]), min(result.i_branch_t[name])))
+    assert peaks[0] == peaks[1] and peaks[0][0] > 1.0 and peaks[0][1] < -1.0

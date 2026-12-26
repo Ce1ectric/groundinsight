@@ -186,8 +186,26 @@ def _of_level(branch: Branch, level: Optional[float]) -> bool:
     return level is None or own is None or math.isclose(own, level, rel_tol=1e-9)
 
 
-def _phase_adjacency(network: Network, level: Optional[float]) -> Dict[str, List[Tuple[str, str]]]:
-    """Per bus the ``(neighbour, branch)`` pairs its closed phase conductors of ``level`` lead to."""
+def phase_adjacency(network: Network, level: Optional[float]) -> Dict[str, List[Tuple[str, str]]]:
+    """
+    Where the closed phase conductors of one voltage level lead to.
+
+    Internal API: also used by :mod:`groundinsight.simulation._phase_network`;
+    not exported from ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    level : float or None
+        Voltage level in kV; ``None`` takes every branch.
+
+    Returns
+    -------
+    dict of str to list of (str, str)
+        Per bus the ``(neighbour, branch)`` pairs, in the order of the
+        network.
+    """
     adjacency: Dict[str, List[Tuple[str, str]]] = {}
     for name, branch in network.branches.items():
         ends = (branch.from_bus, branch.to_bus)
@@ -219,7 +237,7 @@ def _phase_component(network: Network, start: str, level: Optional[float]) -> Tu
     branches : list of str
         The branches between them, in the order of the network.
     """
-    adjacency = _phase_adjacency(network, level)
+    adjacency = phase_adjacency(network, level)
     reached, frontier, members = {start}, [start], set()
     while frontier:
         here = frontier.pop()
@@ -509,6 +527,59 @@ def fault_level(network: Network, fault: str) -> Optional[float]:
     return candidates[0] if candidates else None
 
 
+def feeds_level(source: Source, level: Optional[float]) -> bool:
+    """
+    Whether a source feeds the faults of a voltage level.
+
+    Internal API: also used by :mod:`groundinsight.simulation.transient`; not
+    exported from ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    source : Source
+        The source.
+    level : float or None
+        Voltage level in kV.
+
+    Returns
+    -------
+    bool
+        ``None`` on either side matches every level.
+    """
+    own = source.voltage_level
+    return level is None or own is None or math.isclose(own, level, rel_tol=1e-9)
+
+
+def carrying_level(network: Network, fault: str) -> Optional[float]:
+    """
+    The voltage level whose phase conductors carry the current of a fault.
+
+    Internal API: used by the transient solvers, which take the sources of
+    the network without the derived ones of :func:`feeding`; not exported
+    from ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    fault : str
+        Name of a fault of the network.
+
+    Returns
+    -------
+    float or None
+        :func:`fault_level`, and ``None`` -- every branch and every source
+        takes part -- for a network in which no feeding element carries a
+        level.
+
+    Raises
+    ------
+    ValueError
+        As :func:`fault_level`.
+    """
+    return fault_level(network, fault) if _levels_in_use(network) else None
+
+
 class _Collector:
     """Currents per (kind, bus) and frequency, turned into derived sources at the end."""
 
@@ -592,9 +663,7 @@ def feeding(network: Network, fault: str) -> Feeding:
     if not _levels_in_use(network):
         return Feeding(active=False, level=None, sources=network.sources)
     level = fault_level(network, fault)
-    sources = {name: source for name, source in network.sources.items()
-               if level is None or source.voltage_level is None
-               or math.isclose(source.voltage_level, level, rel_tol=1e-9)}
+    sources = {name: source for name, source in network.sources.items() if feeds_level(source, level)}
     blocked = frozenset(name for name, branch in network.branches.items() if not _of_level(branch, level))
     result = Feeding(active=True, level=level, sources=sources, blocked=blocked)
     if level is not None:

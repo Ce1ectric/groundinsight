@@ -403,7 +403,7 @@ def solve_ngspice(net: dict, frequency: float) -> dict:
 
 def ngspice_transient(
     electrodes: Dict[str, float], sections: Sequence[Tuple[str, str, Dict[str, complex]]],
-    infeed: str, fault: str, current: str, t_end: float, dt: float,
+    infeed: str, fault: str, wave: str, t_end: float, dt: float, source_impedance: Optional[complex] = None,
 ) -> Tuple[np.ndarray, Dict[str, np.ndarray]]:
     """
     An earth fault in the time domain, integrated by ngspice.
@@ -421,10 +421,14 @@ def ngspice_transient(
         the coupling ``"ps"``.
     infeed, fault : str
         Station of the source and the faulted station.
-    current : str
-        Current of the source in A, a SPICE expression in ``time``.
+    wave : str
+        Current of the source in A, or its EMF in V where it has an
+        impedance: a SPICE expression in ``time``.
     t_end, dt : float
         End of the calculation and largest output step in s.
+    source_impedance : complex, optional
+        Impedance of a voltage source at 50 Hz in Ohm; without it the source
+        prescribes its current.
 
     Returns
     -------
@@ -442,8 +446,13 @@ def ngspice_transient(
             loops[f"s{k}"] = (f"e{a}", f"e{b}", z["ss"])
             mutual[f"p{k}", f"s{k}"] = z["ps"]
         lines += _coupled_loops(loops, mutual, omega)
+    earthing, phase = f"e{number[infeed]}", f"p{number[infeed]}"
+    if source_impedance is None:
+        lines.append(f"Bq {earthing} {phase} I = {wave}")
+    else:
+        lines += [f"Bq q {earthing} V = {wave}", *_series("q", "q", phase, source_impedance, omega)]
     lines += [
-        f"Bq e{number[infeed]} p{number[infeed]} I = {current}", f"Vf p{number[fault]} e{number[fault]} 0",
+        f"Vf p{number[fault]} e{number[fault]} 0",
         ".options reltol=1e-7 abstol=1e-9 vntol=1e-9 method=trap",
         ".control", "set filetype=ascii", "set numdgt=12",
         f"tran {_number(dt)} {_number(t_end)} 0 {_number(dt / 2)} uic",

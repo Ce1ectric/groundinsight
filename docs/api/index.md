@@ -92,7 +92,7 @@ Some functions and methods are shared between modules of the package but are
 not meant for application code: the matrix helpers of `ElectricalNetwork`
 that the response and decomposition analyses reuse (`resolved_impedance`,
 `grounding_shunts`, `earthed_buses`, `remove_loop_closures`, `bus_groups`,
-`solvable_rows`, `compute_phase_currents`, `coupled_solution` for the study
+`solvable_rows`, `coupled_solution` for the study
 sessions), the trenches as the solver reads them (`trench_groups`,
 `TrenchImpedances`), the
 window statistics of a transient frame (`window_statistics`), the frequency rules that `gi.check_network`

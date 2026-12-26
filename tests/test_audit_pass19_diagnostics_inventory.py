@@ -109,7 +109,7 @@ OPERATIONAL: Dict[Tuple[str, str], Tuple[int, str]] = {
         2, "summary of the failures map of the returned study"),
     ("simulation/sweep.py", "run_sweep"): (
         2, "summary of the failures map of the returned study"),
-    ("simulation/transient.py", "TransientStudy._solve_fft"): (
+    ("simulation/transient.py", "TransientStudy._planned_block"): (
         1, "memory budget: a cost notice, the result does not depend on it"),
 }
 
@@ -133,7 +133,6 @@ CONVERTED: Dict[str, Tuple[type, str]] = {
     "IMPORT_VOLTAGE_LEVEL_MISMATCH": (InputWarning, "io/pandapower_import.py"),
     "IMPORT_EMPTY": (InputWarning, "io/pandapower_import.py"),
     "TRANSIENT_SOURCE_NOT_CONNECTED": (InputWarning, "simulation/transient.py"),
-    "TRANSIENT_COUPLING_SKIPPED": (TransientModelWarning, "simulation/transient.py"),
     "TRANSIENT_BRANCH_SKIPPED": (InputWarning, "simulation/transient.py"),
     "TRANSIENT_RESISTIVE_COUPLING_IGNORED": (TransientModelWarning, "simulation/transient.py"),
 }
@@ -212,7 +211,9 @@ def test_the_inventory_counts_sixty_two_sites_before_and_thirty_eight_after():
     """62 sites were inventoried; 24 became structured warnings. Two of them
     -- EARTH_GROUP_SPREAD and the failed solve without coupling of
     REDUCTION_FACTOR_UNDEFINED -- went with the reduction factors they
-    qualified, when there became one reduction factor, U_E / (Z_E * I_F).
+    qualified, when there became one reduction factor, U_E / (Z_E * I_F). A
+    third, TRANSIENT_COUPLING_SKIPPED, went when the state-space solver took
+    the phase conductors into the loop of a voltage source.
     One operational site came later: the overwrite notice of
     ``Network.add_neutral``, the one every ``add_*`` method has."""
     assert sum(count for count, _ in OPERATIONAL.values()) == 38 + 1
@@ -221,7 +222,7 @@ def test_the_inventory_counts_sixty_two_sites_before_and_thirty_eight_after():
         for code, sites in _emitted_codes().items()
         if code in CONVERTED
     )
-    assert converted_sites + 2 == 24
+    assert converted_sites + 3 == 24
 
 
 @pytest.mark.parametrize("code", sorted(CONVERTED))
@@ -621,13 +622,15 @@ def test_state_space_reports_skipped_branches_and_ignored_coupling():
     assert ignored[0].category == "TransientModelWarning"
 
 
-def test_state_space_reports_the_coupling_it_skips_for_voltage_sources():
+def test_state_space_reports_the_proxy_in_the_loop_of_a_voltage_source():
+    """The coupling was skipped there (``TRANSIENT_COUPLING_SKIPPED``); now
+    only what the current of the loop rests on is reported, as by run_fault."""
     net = _transient_network(voltage_source=True)
     with collecting() as records, warnings.catch_warnings():
         warnings.simplefilter("ignore")
         _study(net, ["Q", "V"]).solve(t_end=0.02, dt=1e-4, solver="state_space")
-    skipped = _records("TRANSIENT_COUPLING_SKIPPED", records)
-    assert [r.elements for r in skipped] == [[("source", "V")]]
+    assert [record.code for record in records] == ["PHASE_PROXY"]
+    assert records[0].elements == [("branch", "AF"), ("branch", "SA"), ("source", "V"), ("fault", "F1")]
 
 
 def test_the_service_page_lists_every_code_the_package_raises():

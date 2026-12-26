@@ -51,6 +51,22 @@ version section when a release is cut.
   the direction. `Z_driving_point_Ohm` is the earthing impedance `Z_E` of the
   fault bus, with voltage sources as with current sources. The name is free for
   a cut of your own.
+- **The transient solvers count the phase conductors themselves**, see *Fixed*.
+  *Migration:* declare `phase_impedance_formula` on the branch types of a ring
+  or mesh, and wherever a voltage source feeds the fault, as for `run_fault`. If
+  you added the impedance of the phase conductors to `source_impedance` by hand,
+  take it out again; it would count twice.
+- **The state-space solver refuses input with which currents would grow without
+  a source**: a `phase_impedance_formula` that is too small for the shield next to
+  it, and a capacitive `source_impedance`. *Migration:* the formula describes the
+  loop with earth return and the shield bonded at both ends; a positive-sequence
+  impedance from a data sheet can be too small.
+- **Warnings of the transient solvers.** `TRANSIENT_COUPLING_SKIPPED`,
+  `TRANSIENT_PHASE_SPLIT`, `TRANSIENT_WITHOUT_TRENCH` and the `TRANSIENT_MODEL` of
+  the FFT solver about mutual coupling are gone. `PHASE_PROXY` and
+  `SOURCE_WITHOUT_PHASE_PATH` come from a transient study as from `run_fault`,
+  and `TRANSIENT_SOURCE_NOT_CONNECTED` from both solvers. *Migration:* drop filters
+  for the codes that are gone.
 - **`run_fault` refuses stations without a path to earth** that only a voltage
   source without connection to the fault seemed to earth, see *Fixed*.
   *Migration:* give them an electrode, or set them inactive.
@@ -100,6 +116,20 @@ version section when a release is cut.
   1344 V instead of 1822 V, 26 % too low, and the substation beyond that section
   rose to 149 V. Such a source takes no part now, as a current source in its
   place never did. Outage studies, `bus_response` and `analyze_cuts` follow.
+- **Both transient solvers calculate the network of `run_fault`**, with the phase
+  conductors, their coupling to the shields and the coupling between the cables
+  of a trench. The FFT solver had left the coupling out; on the networks compared
+  its peaks were 1.5 to 3.0 times too high. The state-space solver had it for
+  current sources, but divided the current of a ring at every instant as at 50 Hz,
+  which cost up to 2 % of the peak. For a voltage source it left out the coupling
+  and the phase conductors in the loop, and the peaks were 1.5 to 3.7 times too
+  high. The currents of the phase conductors are now part of the equations. They
+  follow the current of a source to the fault, divide in a mesh as the impedances
+  have it, at every frequency or every instant anew, and for a voltage source they
+  result from its whole loop. In steady state a sinusoid gives the phasors of
+  `run_fault`; against ngspice the state-space solver agrees to 1e-5 of the peak
+  and the FFT solver to 2e-4. The FFT solver takes longer for it: 0.19 s instead
+  of 0.15 s for 25 stations in a line and 20 000 samples, 0.24 s in a ring.
 
 ### Docs
 
@@ -108,10 +138,10 @@ version section when a release is cut.
   left them out of the check by hand and showed a difference of 64 % where the
   text promises agreement; *MV ring (transient)* compared a transient without
   them with a stationary solve that has them (539 V against 505 V). Both declare
-  the impedance now and agree. The state-space solver closes the loop of a
-  voltage source through `source_impedance` alone; the page on transient
-  simulation and the how-to now say that the phase conductors have to be added
-  there.
+  the impedance now and agree.
+- **The page on transient simulation** derives both solvers with the phase
+  conductors, and *MV ring (transient)* shows them on the coupled ring, with a
+  voltage source as well.
 
 ### Internal
 
@@ -128,6 +158,11 @@ version section when a release is cut.
   every proposal for ruff red. mkdocs-redirects, held at 1.2.2 on purpose, is
   left out, and in `gui/` a range that already allows a new release no longer
   leads to a pull request.
+- **A stricter second opinion for the transient solvers.** The reference solver
+  of the test suite keeps the current of every single conductor as an unknown and
+  reduces nothing; the comparison with ngspice covers both solvers and voltage
+  sources. `ElectricalNetwork.compute_phase_currents`, internal API without a user
+  outside its module any more, is private.
 
 ---
 
@@ -4284,10 +4319,6 @@ Carried forward:
   currents are impressed, and the current spectrum of a neutral-point
   element is an input), with the zero-sequence data of transformer and coil
   that this needs. Neutral-point elements in the transient solvers.
-- Phase-conductor dynamics as states of the state-space transient (the split
-  taken from the fundamental leaves about 1 % in rings of mixed
-  construction, `TRANSIENT_PHASE_SPLIT`), and an FFT path that couples per
-  spectral line.
 
 **Scale.**
 

@@ -49,8 +49,7 @@ A list of coupled pairs with a distance each was rejected: it grows with the
 square of the number of cables, and it can contradict itself.
 
 **Limits.** The branches of a trench are parallel straight conductors; what
-lies outside the common section does not couple. The transient solvers leave
-the coupling between branches out and say so (``TRANSIENT_WITHOUT_TRENCH``).
+lies outside the common section does not couple.
 
 :func:`trench_couplings` is the public table; :func:`trench_groups` and
 :class:`TrenchImpedances` are what the solver reads.

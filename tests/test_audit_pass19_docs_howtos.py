@@ -572,12 +572,11 @@ def transient():
 def test_transient_output_is_the_stated_one(transient):
     _ns, stdout, records = transient
     assert_output_matches("howto/transient.md", "transient.py", stdout)
-    assert_codes_explained("howto/transient.md", records)
-    assert "TRANSIENT_MODEL" in {r.code for r in records}
+    assert not records  # both solvers take the whole network
 
 
 def test_transient_steady_state_by_closed_form(transient):
-    """Steady-state RMS of both solvers against the two-bus closed form with and without coupling."""
+    """Steady-state RMS of both solvers against the closed form of the two-bus line, and what the page says beside it."""
     ns, _stdout, _records = transient
     w = 2 * math.pi * 50.0
     length = ns["LENGTH_KM"]
@@ -587,14 +586,16 @@ def test_transient_steady_state_by_closed_form(transient):
     with_coupling = abs(z_s * current * (zs - zm) / (z_uw + z_s + zs))
     without = abs(z_s * current * zs / (z_uw + z_s + zs))
     assert ns["stationary_epr"] == pytest.approx(with_coupling, rel=1e-9)
-    assert ns["rms_fft"] == pytest.approx(without, rel=1e-3)
+    assert ns["rms_fft"] == pytest.approx(with_coupling, rel=1e-3)
     assert ns["rms_state_space"] == pytest.approx(with_coupling, rel=1e-3)
+    text = _flat(_page("howto/transient.md"))
+    assert f"= {with_coupling:.1f}$ V" in text and f"= {without:.1f}$ V, twice as much" in text
 
 
 def test_transient_page_states_the_solver_choice():
     text = _flat(_page("howto/transient.md"))
     for phrase in ('`solver="fft"`', '`solver="state_space"`', "`fft_block_bytes`", "√2",
-                   "`TRANSIENT_PHASE_SPLIT`", "`TRANSIENT_MODEL`", "`R_self_formula`", "`f_eval`"):
+                   "`PHASE_PROXY`", "`TRANSIENT_MODEL`", "`R_self_formula`", "`f_eval`"):
         assert phrase in text, phrase
 
 

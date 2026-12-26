@@ -79,12 +79,11 @@ ACKNOWLEDGEABLE: Dict[str, Tuple[str, str]] = {
     "SOURCE_FREQUENCY_OUTSIDE_NETWORK": (
         "InputWarning", r"Source .* carries values at .* which are not among the network frequencies"),
     "THERMAL_DATA_INCOMPLETE": ("InputWarning", r".* carry only half of their thermal data"),
-    "TRANSIENT_SOURCE_NOT_CONNECTED": ("InputWarning", r"Transient FFT solve.* have no galvanic connection"),
+    "TRANSIENT_SOURCE_NOT_CONNECTED": (
+        "InputWarning", r"Transient solve.* (have no galvanic connection|belong to another voltage level)"),
     # DCLimitWarning (code DC_LIMIT for every message)
     "DC_LIMIT": ("DCLimitWarning", r""),
     # TransientModelWarning (code TRANSIENT_MODEL for every message)
-    "TRANSIENT_COUPLING_IGNORED": (
-        "TransientModelWarning", r"The FFT transient solver does not evaluate mutual coupling"),
     "TRANSIENT_RINGING": (
         "TransientModelWarning", r"The FFT window ends while the response is still ringing"),
     "TRANSIENT_SCALINGS_IGNORED": ("TransientModelWarning", r"Fault .* carries scalings other than 1"),

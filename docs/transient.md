@@ -42,6 +42,57 @@ convolution numerically; both, when applied to the same physical model
 with the same input and zero initial conditions, return the same
 $y(t)$ to numerical precision.
 
+## Phase currents
+
+Both solvers calculate the network of the stationary solve
+([One coupled solve](explanation/phase-currents.md#one-coupled-solve)):
+electrodes, shields and the phase conductors next to them. A shield couples to
+the phase conductor of its branch, so its current depends on where the phase
+currents flow:
+
+- with a **current source on a radial network**, every branch between source
+  and fault carries the source current;
+- in a **ring or mesh** that current divides between the routes, at every
+  instant as the resistances and inductances of all conductors have it. A DC
+  offset divides differently from the 50 Hz current it comes with;
+- the current of a **voltage source** follows from its whole loop: the source,
+  the phase conductors to the fault, and the earthing system through which it
+  returns.
+
+Both solvers write the phase currents of the branches as
+
+$$
+\underline{i}_p \;=\; P\,\underline{i}_{\text{source}} + T\,\underline{i}_{\text{loop}}
+$$
+
+with entries 0 and ±1. A spanning tree of the phase conductors around the
+fault bus holds one way from every bus to the fault. A current source sends
+its current along the tree ($P$). Every branch outside the tree closes a mesh,
+and every voltage source closes a loop over the tree and the earthing system
+($T$). Kirchhoff's voltage law around each loop gives one equation per loop
+current. A radial network with current sources has no loop; there the phase
+currents are prescribed, and the impedance of the phase conductors is not
+needed.
+
+In a loop it is: `phase_impedance_formula` describes a phase conductor as in the
+stationary solve, and without it the same
+[proxy](explanation/phase-currents.md#without-the-formula-the-proxy) takes its
+place, with the same warning (`PHASE_PROXY`). Branches that lie in one
+[trench](explanation/trench.md) couple with all their conductors.
+
+**Which sources take part.** A source with a waveform injects if it feeds the
+fault in the stationary solve as well: active branches connect it to the fault
+bus, and it belongs to the voltage level that carries the fault. Any other one
+injects nothing and is named in a warning (`TRANSIENT_SOURCE_NOT_CONNECTED`).
+A source without a waveform is not part of the study.
+
+**The steady state** of a sinusoid is the phasor solution of `gi.run_fault`: at
+every frequency in the FFT solver, at $f_{\text{eval}}$ in the state-space
+solver. The test suite checks that on random networks to ten digits, and the
+way there against a solver of its own that keeps the current of every single
+conductor as an unknown, and against
+[ngspice](explanation/program-comparison.md#in-the-time-domain).
+
 ## FFT solver
 
 ### Derivation
@@ -80,10 +131,32 @@ $$
 Y(f_m)\,\underline{v}(f_m) \;=\; \underline{i}(f_m)
 $$
 
-with the right-hand side derived from the source spectrum:
-$\underline{i}(f_m)$ has $+U_m$ at the source bus and $-U_m$ at the
-fault bus (current-source convention; see notes below for voltage
-sources). For each observation bus $b$ the resulting spectrum
+with $+U_m$ at the source bus and $-U_m$ at the fault bus on the right-hand
+side, and with what the phase currents induce. In the shield of a branch they
+drive the current $-k\,\underline{i}_p$, $k = Z_m/Z_{\text{self}}$, which enters
+$\underline{i}$ at the two ends of the branch. With the
+[phase currents](#phase-currents) from above,
+
+$$
+Y\,\underline{v} \;=\; \underline{J}_0 + J_T\,\underline{i}_{\text{loop}},
+$$
+
+$\underline{J}_0$ the injection of the sources and of the shield currents they
+induce, $J_T$ the same for one ampere in every loop. The voltage along a phase
+conductor is $Z_{\text{red}}\,i_p + k\,(v_{\text{to}} - v_{\text{from}})$ with
+$Z_{\text{red}}$ from `phase_impedance_formula`, so Kirchhoff's voltage law
+around the loops reads
+
+$$
+\left[T^{\mathsf T} Z_{\text{red}}\,T + J_T^{\mathsf T}\,Y^{-1} J_T\right] \underline{i}_{\text{loop}}
+\;=\; -\left[T^{\mathsf T} Z_{\text{red}}\,P\,\underline{i}_{\text{source}}
+      + J_T^{\mathsf T}\,Y^{-1} \underline{J}_0\right].
+$$
+
+One factorisation of $Y(f_m)$ serves all right-hand sides, and without a loop
+there is a single one.
+
+For each observation bus $b$ the resulting spectrum
 $\underline{v}_b(f_m)$ is transformed back into the time domain via the
 inverse real FFT:
 
@@ -92,9 +165,9 @@ y_b(t_k) \;=\; \frac{1}{N}\sum_{m=0}^{N/2} \underline{v}_b(f_m)\,
               e^{+2\pi\mathrm{i}\,km / N}\,(\text{conjugate-symmetric reconstruction}).
 $$
 
-Branch currents are computed analogously: each branch's frequency-domain
-current is $(\underline{v}_{\text{to}} - \underline{v}_{\text{from}})/Z_{\text{self}}$,
-inverse-FFTed sample-by-sample.
+Branch currents are computed analogously: each shield's frequency-domain
+current is $(\underline{v}_{\text{to}} - \underline{v}_{\text{from}})/Z_{\text{self}} - k\,\underline{i}_p$,
+transformed back in the same way.
 
 ### Implementation notes
 
@@ -102,28 +175,15 @@ inverse-FFTed sample-by-sample.
 formula are cached, so even at $\sim 2000$ FFT bins each unique formula
 is parsed exactly once.
 
-*Mutual coupling — not modelled.* The FFT solver builds $Y(f_m)$ from the
-bus grounding impedances and the branch **self** impedances only.
-`BranchType.mutual_impedance_formula` and the lumped `R_mutual` / `M_mutual`
-never enter it, so the Norton-equivalent mutual injection the stationary
-solver adds is missing. Without it no induced share of the fault current
-returns through the shields, and the EPR comes out *higher* at the fault bus
-and as the maximum over the network — the FFT answer is conservative there:
-77.6 V against 49.2 V in the steady state of a coupled two-bus cable link,
-i.e. $1/|1 - Z_m/Z_s|$ for one coupled branch, and +44 % on the peak of a
-fully offset fault current. A bus away from the fault can come out lower.
-The solver raises a `TransientModelWarning` (code `TRANSIENT_MODEL`, the
-coupled branches as elements) as soon as it meets a coupled branch, so the difference is visible rather than inferred from this
-page. Use `solver="state_space"`, which does model the coupling for current
-sources (see [Mutual coupling](#mutual-coupling) below), or accept the FFT
-answer as a self-impedance-only result.
-
-*Source filtering.* Only sources with a galvanic connection to the fault bus
-inject. The stationary solver applies the same rule through its
-source-to-fault paths; the FFT solver recomputes the reachability with a
-breadth-first search over the active branches, so a transient study does not
-depend on a path set having been built first. A source on an isolated bus
-therefore contributes $0\,\mathrm{V}$ in both solvers.
+*Every formula at every bin.* The grid reaches up to
+$1/(2\,\Delta t)$, 25 kHz at $\Delta t = 20\,\text{µs}$, and the formulas are
+evaluated there as well. An impedance has to be passive at all of these
+frequencies. In a [trench](explanation/trench.md) the mutual resistance of the
+earth return grows with the frequency, so a cable whose self impedance has a
+constant earth-return resistance, fitted at 50 Hz, is refused with an error that
+names the frequency. Write that part as a term in `f`, as the types of the
+library have it, or use the state-space solver, which reads all values at one
+frequency.
 
 *Time grid.* Both solvers use the same grid: $N = \operatorname{round}(t_{\text{end}}/\Delta t)$
 samples over $t = 0 \dots (N-1)\Delta t$, rounded *up* to an even $N$ so that
@@ -182,8 +242,6 @@ reconstruction.
   network whose response is still significant at $f_{\max}$, which is the
   same condition that makes the aliasing above unacceptable — halve
   $\Delta t$ and both go away.
-- **Mutual coupling is not evaluated.** See the implementation note above:
-  the FFT result is a self-impedance-only answer and warns about it.
 - **Fault scalings are not applied.** `Fault.scalings` weights the source
   phasors per frequency in the stationary solve. Both transient solvers take
   the source *waveform* as the literal injection instead — the waveform
@@ -206,131 +264,112 @@ reconstruction.
   *negative* EPR at the fault bus in the time series. The stationary result
   reports magnitudes and hides this. Take $|u(t)|$, or compare the two
   solvers' traces rather than their signs.
-- **Voltage sources.** Voltage-mode sources are rejected by the FFT
-  solver at `solve()` time with a clear pointer to the state-space
-  alternative. The reason: a voltage source's loop current depends on
-  the network state, which means $\underline{i}(f_m)$ is no longer a
-  pure function of the source spectrum.
+- **Voltage sources.** The FFT solver takes current sources only. A voltage
+  source with a waveform is rejected at `solve()` time, with a pointer to the
+  state-space solver.
 
 ## State-space solver
 
-### Modified nodal analysis
+### Elements and unknowns
 
-The state-space path builds an explicit ODE system from the lumped RLC
-formulas on `BusType` and `BranchType`. Each active bus contributes up
-to three parallel paths to remote earth:
+The state-space path reads the lumped values of the types at one frequency
+$f_{\text{eval}}$ and builds an explicit ODE system from them. Every active bus
+has up to three parallel paths to remote earth: a resistance $R_k$
+(mandatory), an inductance $L_k$ and a capacitance $C_k$ (both optional). The
+shield of a branch is a resistance and an inductance in series, coupled to its
+phase conductor by a mutual resistance and inductance. The unknowns are
 
-- a resistive shunt with conductance $G_k = 1 / R_k$ (mandatory),
-- an inductive shunt $L_k$ (optional, contributes one state),
-- a capacitive shunt $C_k$ (optional, contributes one state).
+- the potentials $\underline{v}$ of the buses, and
+- the currents $\underline{i}$ of everything that has an inductance: the
+  inductances of the electrodes, the shields (positive from `from_bus` to
+  `to_bus`), and the loops of the [phase currents](#phase-currents).
 
-Each grounding branch with $L_{\text{self}} > 0$ contributes one inductor
-state $i_{\text{br}}$ with the convention that $i_{\text{br}} > 0$ when
-current flows from the *to* bus to the *from* bus internally — matching
-the project-wide branch-current convention `i_branch = (v_to - v_from)
-* Y_self`.
+A shield without an inductance is part of the conductance matrix $G$ of the
+electrodes.
 
-### State-vector layout
+### Equations
 
-The full state vector $\underline{x} = [\underline{x}_L;\,\underline{v}_C]$ stacks
-
-$$
-\underline{x}_L \;=\;
-\begin{bmatrix}
-\text{bus inductor currents } i_{L,k} \\[2pt]
-\text{branch inductor currents } i_{\text{br},j} \\[2pt]
-\text{voltage-source loop currents } i_{\text{loop},s}
-\end{bmatrix},
-\qquad
-\underline{v}_C \;=\;
-\begin{bmatrix} v_C \text{ at every capacitive bus} \end{bmatrix}.
-$$
-
-### Algebraic constraint
-
-Bus voltages without a capacitive shunt are determined algebraically by
-KCL. Collect the bus voltages into a single vector $\underline{v}$ and
-partition it into $\underline{v}_R$ (non-capacitive buses) and
-$\underline{v}_C$ (capacitive buses, which are also state variables).
-Then the nodal equation reads
+Kirchhoff's voltage law along the shields and around the loops, and his current
+law at the buses, read
 
 $$
-G_a\,\underline{v} + B_L\,\underline{x}_L \;=\; \underline{u}_{\text{kcl}},
+\begin{aligned}
+L\,\dot{\underline{i}} + L_w\,\dot{\underline{w}} + R\,\underline{i} + R_w\,\underline{w}
+  &= C_u\,\underline{v} + E\,\underline{w}, \\
+C\,\dot{\underline{v}} + G\,\underline{v} + C_u^{\mathsf T}\,\underline{i} &= J\,\underline{w}
+\end{aligned}
 $$
 
-where $G_a$ is the conductance matrix from all resistive elements (bus
-shunts, resistive branches, and Norton-equivalent admittances of any
-voltage sources with purely resistive $Z_{\text{src}}$), $B_L$ maps
-inductor currents to KCL contributions, and $\underline{u}_{\text{kcl}}$
-collects the source injections. Partitioned by capacitive vs.
-non-capacitive buses,
+with the waveforms $\underline{w}$ of the sources. $C_u$ holds the ends of every
+shield and of every loop, $E$ the voltage source of a loop, and $J$ the current
+sources, $+1$ at their bus and $-1$ at the fault bus.
+
+$L$ and $R$ follow from the conductors. Let $\mathcal{L}$ and $\mathcal{R}$ be the
+symmetric matrices of all shields and phase conductors that carry a current,
+with the coupling between them. The shield currents are unknowns themselves, the
+phase currents are $P\,\underline{i}_{\text{source}} + T\,\underline{i}_{\text{loop}}$, so a
+matrix $S$ with the entries of $T$ gives all conductor currents by the unknown
+ones and a matrix $S_w$ with those of $P$ by the waveforms:
 
 $$
-\begin{bmatrix} G_{RR} & G_{RC} \\ G_{CR} & G_{CC} \end{bmatrix}
-\begin{bmatrix} \underline{v}_R \\ \underline{v}_C \end{bmatrix}
-+
-\begin{bmatrix} B_{L,R} \\ B_{L,C} \end{bmatrix}
-\underline{x}_L
-\;=\;
-\begin{bmatrix} \underline{u}_R \\ \underline{u}_C \end{bmatrix}.
+L = S^{\mathsf T} \mathcal{L}\,S,\quad R = S^{\mathsf T} \mathcal{R}\,S,\quad
+L_w = S^{\mathsf T} \mathcal{L}\,S_w,\quad R_w = S^{\mathsf T} \mathcal{R}\,S_w .
 $$
 
-The non-capacitive sub-system is purely algebraic and is solved for
-$\underline{v}_R$ once, in closed form:
+The coupling between shield and phase conductor needs no separate treatment.
+It is part of both matrices, for a current source, for a mesh and for a voltage
+source alike, and so is the coupling between the branches of a trench.
 
-$$
-\underline{v}_R \;=\; G_{RR}^{-1}\!\left(
-\underline{u}_R - G_{RC}\,\underline{v}_C - B_{L,R}\,\underline{x}_L
-\right).
-$$
-
-Substituting back into the capacitive KCL gives an ODE for
-$\underline{v}_C$, and substituting the same expression into the
-voltage-driven inductor equations gives an ODE for $\underline{x}_L$.
+**The phase conductor.** The package gets it as
+$Z_{\text{red}} = Z_{pp} - Z_m^2/Z_s$ (`phase_impedance_formula`). At
+$f_{\text{eval}}$ that is taken apart into the resistance and inductance of the
+conductor itself, $Z_{pp} = Z_{\text{red}} + Z_m^2/Z_s$. If those are constants,
+the result is exact at all frequencies, although $Z_{\text{red}}$ is not
+proportional to anything simple. A $Z_{\text{red}}$ that is too small makes
+$\mathcal{L}$ or $\mathcal{R}$ the matrix of a system that gives off energy; a
+positive-sequence impedance from a data sheet, which leaves out the earth return
+and the losses in the shield, can be that. Where currents would grow without a
+source, the solver raises a `ValueError` that names the branches.
 
 ### State-space form
 
-Let $M$ be the matrix that maps bus voltages to inductor-current
-derivatives ($M$ has $1/L$ entries that pick out the relevant bus
-voltages per inductor) and $N$ be the diagonal of $-R/L$ entries that
-captures any series resistance in inductive branches. Define the helper
-products
+The derivative of the waveforms does not have to be formed. The substitution
 
 $$
-\tilde{M} \;=\; M_R\,G_{RR}^{-1},
-\qquad
-\tilde{G} \;=\; G_{CR}\,G_{RR}^{-1}.
+\underline{z} \;=\; \underline{i} + L^{-1} L_w\,\underline{w}
 $$
 
-The full state derivative reads
+removes it, and $\underline{w}$ enters as an ordinary linear input. What has no
+derivative of its own is a linear function of the other unknowns and of
+$\underline{w}$: the potential of a bus without capacitance, and the current of a
+loop in which every impedance is a resistance. With $\underline{x}$ for the
+unknowns that have a derivative and $\underline{y}$ for those that do not, the
+system is
 
 $$
-\dot{\underline{x}} =
-\underbrace{\begin{bmatrix}
-N - \tilde{M}\,B_{L,R} & M_C - \tilde{M}\,G_{RC} \\
-C^{-1}(\tilde{G}\,B_{L,R} - B_{L,C}) & C^{-1}(\tilde{G}\,G_{RC} - G_{CC})
-\end{bmatrix}}_{A}
-\underline{x}
+\begin{bmatrix} D\,\dot{\underline{x}} \\ 0 \end{bmatrix}
+=
+\begin{bmatrix} K_{xx} & K_{xy} \\ K_{yx} & K_{yy} \end{bmatrix}
+\begin{bmatrix} \underline{x} \\ \underline{y} \end{bmatrix}
 +
-\underbrace{\begin{bmatrix}
-\tilde{M}\,B_{\text{kcl},R} + B_{\text{emf}} \\
-C^{-1}(B_{\text{kcl},C} - \tilde{G}\,B_{\text{kcl},R})
-\end{bmatrix}}_{B}
-\underline{u},
+\begin{bmatrix} F_x \\ F_y \end{bmatrix} \underline{w},
 $$
 
-where $C^{-1}$ is the diagonal $\mathrm{diag}(1/C_k)$ over the
-capacitive buses, $B_{\text{kcl}}$ encodes how source waveforms map onto
-KCL injections, and $B_{\text{emf}}$ encodes the EMF input of any
-voltage source (see below). Output bus voltages and branch currents are
-recovered with a separate $C\,\underline{x} + D\,\underline{u}$ pair
-that simply re-applies the algebraic substitution of $\underline{v}_R$.
+$D$ made of the inductances and capacitances. The second row is solved once for
+$\underline{y}$, and the first becomes
+
+$$
+\dot{\underline{x}} \;=\;
+\underbrace{D^{-1}\!\left(K_{xx} - K_{xy} K_{yy}^{-1} K_{yx}\right)}_{A}\,\underline{x}
++ \underbrace{D^{-1}\!\left(F_x - K_{xy} K_{yy}^{-1} F_y\right)}_{B}\,\underline{w}.
+$$
+
+Potentials and shield currents are recovered from $\underline{x}$ and
+$\underline{w}$ by the same substitutions.
 
 ### Voltage sources
 
-A Thevenin source between source bus $a$ and active fault bus $b$ with
-EMF $u(t)$ and internal impedance $Z_{\text{src}}(f_{\text{eval}})$ is
-decomposed at $f_{\text{eval}}$ into
+A Thévenin source is its EMF $u(t)$ in series with
 
 $$
 R_{\text{src}} \;=\; \mathrm{Re}\,Z_{\text{src}},
@@ -338,26 +377,15 @@ R_{\text{src}} \;=\; \mathrm{Re}\,Z_{\text{src}},
 L_{\text{src}} \;=\; \mathrm{Im}\,Z_{\text{src}}\,/\,(2\pi f_{\text{eval}}).
 $$
 
-Two cases:
+Its loop runs through the phase conductors to the fault and back through the
+earthing system, so the rise of the fault current, its DC offset and its final
+value follow from the whole circuit. `source_impedance` is the impedance of the
+infeed alone, as for `gi.run_fault`. Up to version 2026.12.1 the loop left the
+phase conductors out; where their impedance was added to `source_impedance` by
+hand, take it out again. A capacitive `source_impedance` is refused.
 
-1. **$L_{\text{src}} = 0$** — the source reduces to its Norton
-   equivalent: a current $u(t)/R_{\text{src}}$ injected at $a$ and
-   $-u(t)/R_{\text{src}}$ at $b$, plus a loop conductance $1/R_{\text{src}}$
-   added between $a$ and $b$ in $G_a$. The state vector grows by
-   nothing; only $B_{\text{kcl}}$ and $G_a$ are augmented.
-2. **$L_{\text{src}} > 0$** — a synthetic loop branch with series
-   $R_{\text{src}}$ and $L_{\text{src}}$ is added between $a$ and $b$
-   exactly like a regular grounding branch with an inductor state. The
-   EMF enters the loop's KVL via $B_{\text{emf}}$, contributing
-   $1/L_{\text{src}}$ at the source's input column. The user sees the
-   loop dynamics — including the L/R rise time of the fault current —
-   without doing any Norton math by hand.
-
-In both cases the loop holds $Z_{\text{src}}$ and the earthing network, but not
-the phase conductors between $a$ and $b$, which `run_fault` includes. Add their
-impedance to `source_impedance`; without it the fault current comes out too
-high. The notebook [MV ring (transient)](examples/mv_ring_transient.ipynb)
-does so and meets the stationary solve in steady state.
+A voltage source at the fault bus itself drives its current through the station
+and none through the earthing network, as in the stationary solve.
 
 #### Which frequency is $f_{\text{eval}}$?
 
@@ -373,65 +401,12 @@ $L_{\text{src}} = \mathrm{Im}\,Z_{\text{src}} / \omega$ is not defined. A reacti
 $f_{\text{eval}} = 0$ is rejected with a `ValueError` rather than turned
 into a purely resistive source.
 
-### Mutual coupling
-
-When `R_mutual_formula` and `M_mutual_formula` are populated on the
-branch type, the shield's KVL gains two additional terms:
-
-$$
-v_{\text{to}} - v_{\text{from}} \;=\;
-R_{\text{self}}\,i_s + L_{\text{self}}\,\dot{i}_s
-\;+\; R_{\text{mut}}\,I_p + M\,\dot{I}_p,
-$$
-
-with $I_p$ the phase current of this branch. The $\dot{I}_p$ term is
-awkward because $I_p$ is a function
-of the source waveform, not a state — we would have to numerically
-differentiate the input. The state-space solver avoids this with the
-substitution
-
-$$
-z \;=\; i_s + \frac{M}{L_{\text{self}}}\,I_p,
-$$
-
-after which
-
-$$
-\dot{z} \;=\; \frac{v_{\text{to}} - v_{\text{from}}}{L_{\text{self}}}
-- \frac{R_{\text{self}}}{L_{\text{self}}}\,z
-+ \underbrace{\frac{R_{\text{self}}\,M - R_{\text{mut}}\,L_{\text{self}}}{L_{\text{self}}^2}}_{K_{\text{mut}}}
-\,I_p,
-$$
-
-a clean ODE in $z$ with $I_p$ entering as a regular linear input. The
-phase current is $I_p = \alpha\,I_{\text{src}}$, with $\alpha$ the per-unit
-split of the phase-conductor network at $f_{\text{eval}}$ — the same solve
-`run_fault(..., phase_current_mode="auto")` uses (fault bus as reference,
-`phase_impedance_formula` or its proxy per branch), so a ring divides the
-source current between its routes; `parallel_coefficient` is not read. A
-complex $\alpha$ (routes of different R/L ratio) is folded into the
-coupling, $R'_{\text{mut}} + j\omega M' = (R_{\text{mut}} + j\omega M)\,\alpha$,
-which is exact in the $f_{\text{eval}}$ steady state; a DC offset and
-harmonics then see the $f_{\text{eval}}$ split, and the solver says so with
-a `ModelAssumptionWarning` (code `TRANSIENT_PHASE_SPLIT`). Against ngspice,
-which integrates the phase conductors as well, a fully offset fault current
-gave a difference of 0.1 % of the peak EPR on a ring of two cable types and
-1.5 % on a ring with an overhead section
-([Comparison with ngspice](explanation/program-comparison.md#in-the-time-domain)).
-The actually observed shield current is recovered at output time via
-$i_s = z - (M'/L_{\text{self}})\,I_{\text{src}}$.
-
-The mutual coupling for state-space sources is currently restricted to
-current sources; voltage sources are skipped with a one-time warning
-because their loop current is itself a state and feeding it into the
-mutual feedforward needs an additional substitution layer.
-
 ### Pi-section lumping of branch shunt capacitance
 
 Each grounding branch with a defined `C_self_formula` is treated as a
 pi-section: $C_{\text{self}}/2$ is added to each endpoint bus's
 effective capacitance. Buses with non-zero effective $C$ become
-capacitive states (see [Algebraic constraint](#algebraic-constraint));
+capacitive states (see [State-space form](#state-space-form));
 for branches without `L_self` the lumping still happens but only
 modifies the bus's algebraic capacitance term. The rule is purely
 additive: a substation with its own grounding capacitance plus two
@@ -479,13 +454,15 @@ the LTI case this is a strict win over a generic ODE solver.
   topology changes mid-integration. A real breaker that opens at a
   zero crossing, or an arc that re-strikes, would need event detection
   and state continuation between segments.
-- **Voltage-source mutual coupling.** Mutual coupling is evaluated only
-  for current sources. The phase current of a voltage source is itself
-  a state and is not yet woven into the mutual feedforward.
-- **One operating point for R, L and C.** The lumped values are read at a
-  single $f_{\text{eval}}$ (see [above](#which-frequency-is-f_texteval));
-  a frequency-dependent earth-return resistance is therefore represented by
+- **One operating point for R, L and C.** The lumped values, the phase
+  impedances and the coupling of a trench are read at a single
+  $f_{\text{eval}}$ (see [above](#which-frequency-is-f_texteval)); a
+  frequency-dependent earth-return resistance is therefore represented by
   its value at that one frequency.
+- **Coupling needs an inductance.** A shield whose type gives `R_self` but no
+  `L_self` is a plain resistance; its mutual values and its neighbours in a
+  trench are left out, and the solver says so
+  (`TRANSIENT_RESISTIVE_COUPLING_IGNORED`).
 - **Fault scalings are not applied**, exactly as in the FFT solver — the
   source waveform is the injection. A fault carrying scalings other than 1
   raises a `TransientModelWarning`.
@@ -499,18 +476,16 @@ the LTI case this is a strict win over a generic ODE solver.
 ## When to choose which solver
 
 The two solvers, applied to the *same* physical network with the *same*
-input and zero initial conditions, return the same time series to
-within numerical precision — **provided the network carries no mutual
-coupling**, which only the state-space solver evaluates, and provided the
-FFT window is long enough for the response to decay in it. Both conditions
-are now checked and warned about rather than assumed. The remaining
+input and zero initial conditions, return the same time series, provided that
+the resistances, inductances and capacitances of the network do not depend on
+the frequency, and that the FFT window is long enough for the response to decay
+in it. The second condition is checked and warned about. The remaining
 differences are practical, not mathematical:
 
 | Concern | FFT | State-space |
 | --- | --- | --- |
 | Source types | current only | current + voltage (Thevenin) |
-| Mutual coupling | **not modelled** (warns) | current sources only |
-| Coupling between branches of one [trench](explanation/trench.md) | not modelled (warns) | not modelled (warns) |
+| Coupling, division in a mesh, [trench](explanation/trench.md) | with the formulas at every bin | with the values at $f_{\text{eval}}$ |
 | Impedance model | full $Z(f)$ per bin from the formulas | lumped R/L/C at one $f_{\text{eval}}$ |
 | Bus capacitance | via `impedance_formula` | via `C_formula` and pi-lumping |
 | Fault `scalings` | ignored (warns) | ignored (warns) |
@@ -527,31 +502,28 @@ the package offers.
 
 Use the FFT solver when:
 
-- the network is strictly LTI with a fixed topology,
 - the source is a current source (any waveform, including a switched
-  sinusoid with DC offset),
-- the network has no mutual coupling, or you deliberately want the
-  self-impedance-only answer,
+  sinusoid with DC offset) and its waveform ends within the window,
+- the types carry impedance formulas only, as those of the library do,
 - the impedances are genuinely frequency-dependent and you want them
   evaluated at every bin rather than at one operating point,
-- you want a fast cross-check against the stationary solver — both use
-  the same per-frequency admittance matrices.
+- you want a cross-check against the stationary solver, which uses the same
+  matrices.
 
 Use the state-space solver when:
 
-- the network has mutual coupling that matters,
-- the source is a Thevenin voltage source and you want to see the
-  loop dynamics including $L_{\text{src}}$,
-- you need to look at clean post-clearing ring-down behaviour
-  (FFT can have wraparound artifacts in this region if $t_{\text{end}}$
-  is short),
+- the source is a Thevenin voltage source, so that rise, DC offset and
+  division of the fault current are part of the answer,
+- the source is still on at the end of the window, or you need clean
+  post-clearing ring-down behaviour (the FFT can have wraparound artifacts
+  there if $t_{\text{end}}$ is short),
 - you plan to extend the model with nonlinear elements, custom event
   handling, or non-zero initial conditions in a future iteration.
 
 ## Why the state-space integration is fast
 
 A common surprise from users with a Matlab/Simulink background is that
-the state-space solver runs at roughly the same speed as the FFT
+the state-space solver runs at least as fast as the FFT
 solver, even for a 20-bus ring with mutual coupling and pi-lumped
 capacitances. Several factors combine:
 
@@ -560,7 +532,7 @@ capacitances. Several factors combine:
    a pair of matrix-vector products, not the 4–7 function evaluations
    of a Runge-Kutta step plus adaptive step control.
 2. **One-shot algebraic elimination.** The Schur complement that
-   eliminates $\underline{v}_R$ runs once at matrix-build time. A
+   eliminates $\underline{y}$ runs once at matrix-build time. A
    generic DAE solver iterates the algebraic sub-system at every
    integration step.
 3. **Small dense matrices on BLAS/LAPACK.** A 20-bus ring with mutual

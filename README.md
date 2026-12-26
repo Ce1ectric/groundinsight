@@ -88,7 +88,7 @@ it for every frequency of interest.
   reference cases the package checks itself against
   (`gi.run_reference_cases`).
 - **Transient studies.** `gi.TransientStudy` with an FFT solver and a
-  state-space solver that models the coupling.
+  state-space solver, both on the coupled network of the stationary solve.
 - **Data in and out.** Types derived from cable and electrode data sheets
   (how-to guide with a 20 kV cable), the pandapower importer
   (`gi.from_pandapower`, extra `pandapower`), project files in JSON with a

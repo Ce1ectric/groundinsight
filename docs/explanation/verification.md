@@ -86,14 +86,15 @@ translation, the numbers and an example to repeat.
 ## Transient solvers
 
 The FFT solver evaluates the stationary formulas per frequency bin, the
-state-space solver integrates lumped R/L/C fields in time; the two are
-cross-checked with each other and with the stationary solve in steady state. A
-second transient solver in the test suite, `tests/_transient_reference.py`
-(all branch currents as states, trapezoidal integration), checks the dynamics
-of the state-space solver, including the phase-current split in a ring, and so
-does [ngspice](program-comparison.md#in-the-time-domain). The
-FFT solver does not evaluate the inductive coupling of the branches and warns
-when that matters ([Transient simulation](../transient.md)).
+state-space solver integrates lumped R/L/C fields in time
+([Transient simulation](../transient.md)). A third solver in the test suite,
+`tests/_transient_reference.py`, keeps the current of every shield, phase
+conductor, source and electrode as an unknown of its own and integrates with the
+trapezoidal rule. Both solvers are held against it on a feeder, on rings and on
+a mesh with a parallel cable, for current and voltage sources and with cables in
+a trench, and against [ngspice](program-comparison.md#in-the-time-domain). On
+random networks a sinusoid in steady state gives the phasors of `run_fault` to
+ten digits.
 
 ## The examples in this documentation
 

@@ -1197,8 +1197,8 @@ def run_fault(
     # and roughly a minute on a 6x6 grid, against milliseconds in the
     # solver), so it is not triggered in the default mode. Stale
     # paths are still dropped so that no later reader -- persistence, the
-    # transient state-space solver, the short-circuit aggregation -- picks
-    # up a path set that no longer matches the topology. Users who want the
+    # short-circuit aggregation -- picks up a path set that no longer
+    # matches the topology. Users who want the
     # paths as data keep asking for them with ``gi.create_paths(network)``.
     _assert_network_is_excited(network)
     # Every package warning raised from here on belongs to this run. The

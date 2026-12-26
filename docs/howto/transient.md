@@ -14,16 +14,20 @@ solvers and reads the warnings that come with them. The script is
 |---|---|---|
 | model | the stationary nodal system at every FFT bin, from the impedance formulas | a state-space model from the lumped R/L/C fields, evaluated at one frequency `f_eval` |
 | needs | the impedance formulas only | `R_formula` (and optionally `L_formula`, `C_formula`) on the bus types, `R_self_formula`, `L_self_formula` (`C_self_formula`, `R_mutual_formula`, `M_mutual_formula`) on the branch types |
-| sources | current sources with a galvanic connection to the fault bus | current and voltage (Thévenin) sources; add the impedance of the phase conductors to `source_impedance` |
-| mutual coupling | **not modelled** — the earth potential rise comes out higher (conservative), and the solve says so | modelled for current sources |
+| sources | current sources | current and voltage (Thévenin) sources |
+| phase conductors | `phase_impedance_formula` in a ring or mesh | the same, and with a voltage source in every network |
+| coupling | of screens and phase conductors, also in a [trench](../explanation/trench.md) | the same, for screens with an inductance |
 | frequency dependence | exact per bin | fixed at `f_eval` (the smallest positive network frequency, or `solve(..., f_eval=...)`) |
 | watch for | the window: the response must have decayed before `t_end` | branches without `R_self`/`L_self` are left out |
 
-Use the FFT solver for a fast answer on a network without coupling, or as a
-conservative bound; use the state-space solver when the coupling between
-phase conductor and screens matters — in a cable network it usually does. On
-a network without coupling, with a window long enough, the two agree to
-numerical precision: that is the cheapest cross-check the package offers.
+Both solvers calculate the network of `gi.run_fault`, with screens, electrodes
+and phase conductors, and reach its result in the steady state. Use the FFT
+solver where the types carry impedance formulas only, as those of the library
+do, or where an impedance depends on the frequency in a way that one value each
+of R, L and C does not describe. Use the state-space solver for a voltage
+source, whose current is then part of the answer, and for a source that is
+still on at the end of the window. Where both are possible, running both is the
+cheapest cross-check the package offers.
 
 ## Describe the network for both solvers
 
@@ -70,13 +74,13 @@ frame. `progress=` and `should_cancel=` report and stop a long solve.
 
 | Code | Solver | Meaning |
 |---|---|---|
-| `TRANSIENT_MODEL` | FFT | the network has mutual coupling, which the FFT solver ignores (the coupled branches are named); also: the window ends while the response still rings — lengthen `t_end` or pass `zero_pad=True` —, the fault carries scalings, or `M_mutual` exceeds `L_self` (a unit slip) |
-| `TRANSIENT_SOURCE_NOT_CONNECTED` | FFT | a source with a waveform has no galvanic connection to the fault bus and injects nothing |
-| `TRANSIENT_PHASE_SPLIT` | state space | meshed network: the phase current is split as at `f_eval`, and the split depends on frequency, so a DC offset and harmonics are split as at `f_eval` (1.5 % of the peak on a ring with an overhead section, [compared with ngspice](../explanation/program-comparison.md#in-the-time-domain)) |
-| `TRANSIENT_WITHOUT_TRENCH` | both | branches share a [trench](../explanation/trench.md); the coupling between them is left out |
+| `TRANSIENT_MODEL` | both | FFT: the window ends while the response still rings — lengthen `t_end` or pass `zero_pad=True`; state space: `M_mutual` exceeds `L_self` (a unit slip); both: the fault carries scalings |
+| `TRANSIENT_SOURCE_NOT_CONNECTED` | both | a source with a waveform does not feed the fault and injects nothing: no active branch joins it to the fault bus, or it belongs to another voltage level |
+| `PHASE_PROXY` | both | branches without a `phase_impedance_formula` decide how the phase current divides in a mesh, or how large the current of a voltage source is |
+| `SOURCE_WITHOUT_PHASE_PATH` | both | only screens join a source to the fault bus, no phase conductor |
+| `TRANSIENT_WITHOUT_NEUTRALS` | both | neutral-point elements and the charging currents of the branches take no part |
 | `TRANSIENT_BRANCH_SKIPPED` | state space | branches without `R_self`/`L_self` are left out |
-| `TRANSIENT_COUPLING_SKIPPED` | state space | the coupling is modelled for current sources only |
-| `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | state space | mutual data on branches without inductance is ignored |
+| `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | state space | mutual data on screens without inductance is ignored |
 | `DC_LIMIT` | FFT | every FFT grid contains a 0 Hz bin, so every formula is evaluated at DC; see [Harmonics, fault scalings and DC](harmonics.md#direct-current-f-0) |
 
 They arrive as warnings; collect them with
@@ -98,20 +102,18 @@ number of samples.
 
 ```text title="Output of transient.py"
 stationary EPR at S: 381.2 V (RMS)
-        fft: steady-state RMS 776.0 V, peak 1097.3 V, codes ['TRANSIENT_MODEL']
+        fft: steady-state RMS 381.2 V, peak 539.3 V, codes []
 state_space: steady-state RMS 381.2 V, peak 539.3 V, codes []
 ```
 
-The state-space solver reproduces the stationary result in the steady state;
-its peak is √2 times the RMS value plus a small switching transient. The FFT
-solver ignores the coupling and reports twice the earth potential rise — and
-says so.
+Both solvers reproduce the stationary result in the steady state. The peak is √2
+times the RMS value, plus a small switching transient.
 
 **Check it by hand.** For the two-bus line the earth current is
 $I_E = I\,(Z_s - Z_m)/(Z_{UW} + Z_S + Z_s)$ with
 $Z_s = (0.2 + j\,2\pi\,50 \cdot 1.2\cdot10^{-3}) \cdot 3 = 0.6 + 1.131j\ \Omega$ and
 $Z_m = j\,2\pi\,50 \cdot 10^{-3} \cdot 3 = 0.942j\ \Omega$:
 $U_E = 2 \cdot 1000 \cdot |0.6 + 0.188j| / |3.1 + 1.131j| = 381.2$ V. Without
-the coupling ($Z_m = 0$): $2 \cdot 1000 \cdot |0.6 + 1.131j| / |3.1 + 1.131j| = 776.0$ V —
-the FFT value. The test suite checks both steady states against these closed
-forms.
+the coupling ($Z_m = 0$) it would be
+$2 \cdot 1000 \cdot |0.6 + 1.131j| / |3.1 + 1.131j| = 776.0$ V, twice as much. The
+test suite checks both solvers against this closed form.

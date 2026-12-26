@@ -447,14 +447,7 @@ def test_state_space_mutual_factor_is_first_path_wins_not_accumulated():
     gi.create_paths(net)
     assert len(net.paths) == 2, "the ring must produce two parallel paths"
 
-    study, result = _run_transient(net, ["C", "D"], ["bCD"])
-    _, phase_factors, _ = study._TransientStudy__mutual_for_output
-
-    # Audit pass 19 (PH2): the factor is the per-unit phase current of the
-    # stationary phase-network solve, a complex number with rounding in the
-    # last digits, no longer the exact path factor 1.0.
-    assert set(phase_factors) == {("bCD", "src")}
-    assert phase_factors[("bCD", "src")] == pytest.approx(1.0, abs=1e-12)
+    _, result = _run_transient(net, ["C", "D"], ["bCD"])
 
     results = net.results["F1"]
     expected_d = _stationary_magnitude(
@@ -491,11 +484,7 @@ def test_state_space_mutual_factor_control_single_path():
     gi.create_paths(net)
     assert len(net.paths) == 1
 
-    study, result = _run_transient(net, ["C", "D"], ["bCD"])
-    _, phase_factors, _ = study._TransientStudy__mutual_for_output
-    # Audit pass 19 (PH2): per-unit phase current of the phase-network solve.
-    assert set(phase_factors) == {("bCD", "src")}
-    assert phase_factors[("bCD", "src")] == pytest.approx(1.0, abs=1e-12)
+    _, result = _run_transient(net, ["C", "D"], ["bCD"])
 
     expected_d = _stationary_magnitude(
         next(b for b in net.results["F1"].buses if b.name == "D").uepr_freq
