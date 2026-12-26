@@ -5,9 +5,10 @@ Two different questions decide whether a result can be trusted:
 - **Verification** — does the code solve its model correctly? This page lists
   the evidence the package carries for that.
 - **Validation** — does the model describe a real installation? That needs
-  comparisons with measurements or with other programs, and for those the
-  answer is plain: **groundinsight is not yet validated against field
-  measurements or other programs.**
+  comparisons with measurements, and for those the answer is plain:
+  **groundinsight is not yet validated against field measurements.** The
+  [comparison with other programs](#programs-of-other-origin) does not replace
+  them: it works with calculated impedances throughout.
 
 ## Closed-form reference cases
 
@@ -43,7 +44,10 @@ currents and uses the reversed earth-side frame, see
 [Conventions](../reference/conventions.md#signs-and-phase-angles)). Against it,
 `run_fault` is checked to 1e-12 on 17 structural networks — chains, rings,
 meshes, parallel cables, mixed construction, open ends, two sources, a source
-on the fault bus, 0/50/150/250 Hz, inactive elements.
+on the fault bus, 0/50/150/250 Hz, inactive elements. On 40 random networks
+with [cables in one trench](trench.md), and on further ones at the limits of
+distance, length and electrodes, it agrees to 1e-10; the reference solver reads
+the positions of the cables and evaluates their mutual impedance itself.
 
 On seeded random meshes the suite checks properties that any correct solution
 of the model must have, independent of a second implementation:
@@ -59,6 +63,26 @@ rise and the earthing impedance meet the closed forms of the ladder network,
 $\lvert u_F\rvert = \lvert 1 - k\rvert\, I\,\lvert Z_\infty\rvert$ and
 $Z_\infty = -Z'/2 + \sqrt{Z'^2/4 + Z_e Z'}$, to 1e-5.
 
+## Programs of other origin
+
+The reference solver above was written in this repository, from this
+repository's description of the model. A misunderstanding in both would not
+show. The test suite therefore also hands networks to programs that others
+wrote for other purposes:
+
+- ngspice and OpenDSS solve the same circuit on 104 networks, from 0 to 350 Hz
+  and up to the limits of electrodes and lengths, with the same result to
+  1e-9 and 1e-8;
+- the short-circuit calculation of pandapower returns the earthing impedance
+  to 1e-10;
+- OpenDSS solves the full three-phase network, with healthy phases,
+  distributed capacitances and neutral-point elements. On feeders the model
+  meets it to about 1 %, in rings the healthy phases shift the reduction
+  factor.
+
+[Comparison with ngspice and OpenDSS](program-comparison.md) shows the
+translation, the numbers and an example to repeat.
+
 ## Transient solvers
 
 The FFT solver evaluates the stationary formulas per frequency bin, the
@@ -66,7 +90,8 @@ state-space solver integrates lumped R/L/C fields in time; the two are
 cross-checked with each other and with the stationary solve in steady state. A
 second transient solver in the test suite, `tests/_transient_reference.py`
 (all branch currents as states, trapezoidal integration), checks the dynamics
-of the state-space solver, including the phase-current split in a ring. The
+of the state-space solver, including the phase-current split in a ring, and so
+does [ngspice](program-comparison.md#in-the-time-domain). The
 FFT solver does not evaluate the inductive coupling of the branches and warns
 when that matters ([Transient simulation](../transient.md)).
 
@@ -82,14 +107,18 @@ an independent nodal solve.
 ## What is not validated
 
 No comparison with measured earthing impedances, earth potential rises or
-shield currents, and no comparison with another earthing program, is part of
-the package or its documentation. The model assumptions that such a
+shield currents, and no comparison with another program for earthing systems,
+is part of the package or its documentation. The model assumptions that such a
 comparison would test — and that bound what to expect from it — are:
 
 - phase conductor and shield of a branch are coupled through one 2x2
-  impedance matrix and solved together with the electrodes; coupling between
-  different branches is not modelled ([Phase currents](phase-currents.md#why-the-shields-belong-in-the-split));
-- only the faulted phase conductor is modelled, not the healthy phases;
+  impedance matrix and solved together with the electrodes
+  ([Phase currents](phase-currents.md#why-the-shields-belong-in-the-split));
+- different branches couple where the input names a common trench, as parallel
+  straight conductors at the surface of the earth
+  ([Cables in one trench](trench.md#what-is-covered-and-what-is-not));
+- only the faulted phase conductor is modelled, not the healthy phases; what
+  they change in a ring is [quantified](program-comparison.md#healthy-phases);
 - electrodes are lumped impedances to remote earth, without resistive coupling
   between neighbouring electrodes;
 - the soil is homogeneous per element (one `rho` per bus and per branch);
@@ -101,7 +130,8 @@ comparison would test — and that bound what to expect from it — are:
 ## References
 
 - Reference cases: [`groundinsight.analysis.reference`](../api/reference.md).
-- Test oracles: `tests/_reference_mna.py`, `tests/_transient_reference.py`;
+- Test oracles: `tests/_reference_mna.py`, `tests/_external_solvers.py`,
+  `tests/_transient_reference.py`;
   physics regressions `tests/test_audit_pass19_physics.py`,
   `tests/test_audit_pass19_transient.py` in the
   [repository](https://github.com/Ce1ectric/groundinsight).

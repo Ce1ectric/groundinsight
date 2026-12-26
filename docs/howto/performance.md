@@ -77,9 +77,9 @@ backend of the [service layer's job runner](service-layer.md#jobs).
 The default `phase_current_mode="auto"` solves the phase-conductor network as
 a sparse system: it only needs to know which sources reach the fault, a
 breadth-first search, and `net.paths` stays empty after a solve. The legacy
-mode `phase_current_mode="paths"`, the transient state-space solver and an
-explicit `gi.create_paths(net)` instead **enumerate every simple path** from
-each source to the fault — and their number grows exponentially with the
+mode `phase_current_mode="paths"` and an explicit `gi.create_paths(net)`
+instead **enumerate every simple path** from each source to the fault — and
+their number grows exponentially with the
 number of meshes, not with the number of buses: 2, 12, 184 and 8512 paths
 between the opposite corners of a 2 × 2 to 5 × 5 grid, 1 262 816 for 6 × 6,
 which took about a minute. Before the default mode stopped enumerating, a

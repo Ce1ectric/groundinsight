@@ -23,11 +23,12 @@ what a front end gets instead, and they are deliberately plain:
   (:data:`DTO_SCHEMA_VERSION`). A change that a reader of the previous
   version would misread increments it; a validator refuses a DTO of a
   version it does not know (:data:`READABLE_DTO_SCHEMA_VERSIONS`) instead of
-  guessing. Version 2 added fields only -- the diagram and characteristic
-  DTOs, the touch-voltage columns of the key figures, the rename, diagram
-  and characteristic commands -- each with a default, so a DTO or a request
-  of version 1 reads unchanged; a reader of version 1 would refuse the new
-  fields, hence the new number.
+  guessing. Version 2 added the diagram and characteristic DTOs, the
+  touch-voltage columns of the key figures and the rename, diagram and
+  characteristic commands, version 3 the trench fields of ``add_branch``.
+  All of them have a default, so a DTO or a request of an older version reads
+  unchanged; an older reader would refuse the new fields, hence the new
+  numbers.
 * **Schemas of a REST API.** The DTOs are pydantic models, so they are the
   request and response schemas of a future HTTP layer as they stand:
   :func:`json_schemas` returns the JSON schema of every DTO, of the edit
@@ -116,14 +117,14 @@ __all__ = [
     "parse_job_request",
 ]
 
-DTO_SCHEMA_VERSION = 2
+DTO_SCHEMA_VERSION = 3
 """Version of the DTO layout this release writes. Incremented when a field
 changes its meaning or shape, or a field is added -- whenever a reader of the
 previous version would misread or refuse a DTO of this one."""
 
-READABLE_DTO_SCHEMA_VERSIONS = (1, 2)
-"""Versions of the DTO layout this release reads. Version 1 lacks the fields
-version 2 added, which take their defaults."""
+READABLE_DTO_SCHEMA_VERSIONS = (1, 2, 3)
+"""Versions of the DTO layout this release reads. An older one lacks the fields
+added since, which take their defaults."""
 
 
 def finite_or_none(value: Any) -> Optional[float]:

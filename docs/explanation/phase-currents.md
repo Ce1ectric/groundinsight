@@ -30,6 +30,10 @@ and electrodes carry, is independent of the order the branches were declared
 in, and needs no user input. The loop current of a Thevenin source is part of
 the solution.
 
+Branches that lie in the same trench induce voltages in each other as well; the
+two equations then get a term for the currents of the neighbours
+([Cables in one trench](trench.md#in-the-solve)).
+
 The solve runs on the galvanic component of the phase network that contains
 the fault bus; inactive branches and a phase conductor declared open
 (`phase_impedance_formula="nan"`) are not part of it. A source that reaches
@@ -136,8 +140,11 @@ it, or replaces the phase conductor by the shield.
 The phase network contains the faulted conductor only. In a ring, the two
 healthy phases form closed loops as well, and the fault currents induce
 currents in them that couple back to the faulted phase and to the shields.
-The model does not represent them, and the size of the effect has not been
-quantified.
+The model does not represent them. Against the full three-phase network the
+reduction factor is off by up to 1 per mille in rings whose cables have equal
+screens, by up to 3 % with screens of 16, 25 and 35 mm² in one ring, and by up
+to 12 % where the ring closes over an overhead line without earth wire
+([how that was measured, and why](program-comparison.md#healthy-phases)).
 
 ## Enumerated paths and the deprecated mode { #path-finding }
 
@@ -200,3 +207,5 @@ is then the physically correct answer.
 - [Phase currents in meshes](../examples/mesh_phase_currents.ipynb) — the
   example notebook: a line, a ring, two parallel cables and a mesh in both
   modes, checked against a fully coupled multi-conductor solve.
+- [Cables in one trench](trench.md) — what parallel cables do to each other
+  when they are laid side by side.

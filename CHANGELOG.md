@@ -49,6 +49,43 @@ version section when a release is cut.
   the electrode) and `i_fault_column` (per ampere injected at the bus). Only the
   current of a voltage source depends on the electrode; with current sources it
   is `i_fault`.
+- **Cables in one trench couple inductively.** The current of a cable induces a
+  voltage in the screens of the cables beside it, almost as strongly as in its
+  own; until now every branch was computed as if it lay on its own. A branch
+  can name its trench (`Branch.trench`) and its position across it
+  (`trench_position_m`); `trench_start_km`, `trench_length_km` and
+  `trench_start_bus` place a cable that shares only a part of the way. The
+  mutual impedances, Carson's integral in closed form, enter the solve of
+  phase conductors, shields and electrodes. With four feeders side by side
+  over 2 km the earth potential rise at the fault is 15 % higher than without
+  the coupling (343 V instead of 297 V), over 5 km 36 %, and a station on a
+  feeder without a fault reaches 95 V instead of 17 V. Two cables to the same
+  station lower it, from 363 V to 284 V. Sweeps, outage studies,
+  `gi.bus_response`, `gi.analyze_cuts` and the search for the admissible soil
+  resistivity include the coupling; the transient solvers leave it out and say
+  so (`TRANSIENT_WITHOUT_TRENCH`). A branch that names no trench is computed as
+  before. New page *Cables in one trench* and an example notebook of the same
+  name.
+- **`gi.trench_couplings(network)`** lists the coupled pairs of branches with
+  distance, common length, direction and mutual impedance, without solving
+  anything.
+- **`gi.check_network` reads the trenches.** `TRENCH_INVALID` reports missing
+  or contradictory values, which `gi.run_fault` refuses with the same words,
+  `TRENCH_WITHOUT_NEIGHBOUR` a branch that lies in its trench on its own,
+  usually because of a misspelt name.
+- **GUI: the place in a trench** is entered in five columns of the branch
+  table and shown in the properties of a branch.
+
+### Changed
+
+- **Project files are written in schema version 3.** The layout is that of
+  version 2. The number is new because 2026.12.0 would drop the place of a
+  branch in a trench and compute without the coupling; it refuses the file
+  instead. Older files load unchanged, and `gi.Database` adds the five columns
+  to an existing database when it opens it, after a backup.
+- **The DTOs of the service layer have version 3.** `AddBranch` takes the five
+  trench fields, all with a default, so requests of versions 1 and 2 still
+  parse.
 
 ### Fixed
 
@@ -80,12 +117,36 @@ version section when a release is cut.
   meaningless `r` for a fault side without electrode instead of `None` with
   `EARTHING_IMPEDANCE_UNDEFINED`, and `Z_G_Ohm` of `bus_response` was wrong behind
   a line without earth wire.
+- **The warning `TRANSIENT_PHASE_SPLIT` names a size that holds.** It said that
+  the 50 Hz split of a DC offset moves the earth potential rise of a ring with
+  an overhead section by less than 1 % of its peak. ngspice, which integrates
+  the phase conductors as well, gives 1.5 %; the message and the pages that
+  quote it now say so.
 
 ### Docs
 
 - Where the phase currents follow the electrode, and what that means for `Z_net`,
   the fault current and `r`: new section of the page on the location response,
   with a voltage source in its example notebook.
+- **New page *Comparison with ngspice and OpenDSS*.** It shows how a network
+  translates into the terms of the two programs, with an example to repeat,
+  and what the comparison found: 104 networks agree in every potential,
+  current, earthing impedance and reduction factor to 1e-9 (ngspice) and 1e-8
+  (OpenDSS), and an IEC 60909 calculation of pandapower returns the earthing
+  impedance to 1e-10. The full three-phase network confirms reduction factors
+  above 1 under resonant earthing (2.19 against 2.22).
+- **The effect of the healthy phases is quantified.** The model page and the
+  page on phase currents called its size unknown. In 100 random rings each,
+  the reduction factor is off by up to 0.1 % with equal screens, by up to 3 %
+  with screens of 16, 25 and 35 mm², and by up to 12 % where a ring closes over
+  a line without earth wire. The page explains why: what counts is whether
+  Z_m/Z_s is the same in every section.
+- **Statements about earlier releases corrected.** A Thévenin source takes part
+  in the coupled solve with its loop current; the model page still described
+  the Norton current of the deprecated mode `"paths"`, and did not say that the
+  loop current needs `phase_impedance_formula` in a network without a ring
+  too. The transient state-space solver does not enumerate paths. The phase
+  currents come from one solve of phase conductors, shields and electrodes.
 
 ### Internal
 
@@ -106,6 +167,14 @@ version section when a release is cut.
   after that day the audit fails again. The tests of the audit script no longer
   read the shipped list, so an expired entry fails the audit and not the test
   suite.
+- **The solver is tested against ngspice, OpenDSS and pandapower**
+  (`tests/test_program_comparison.py`): the structural networks of the solver
+  tests, 40 random networks from the types of the library and 40 along one
+  trench, a ring at the limits of its electrodes and lengths, the state-space
+  solver in the time domain and full three-phase networks. ngspice is a system
+  package, OpenDSS comes with the new optional Poetry group `programs`; without
+  them the tests skip. The CI job `programs` installs both and fails if one is
+  missing.
 
 ---
 

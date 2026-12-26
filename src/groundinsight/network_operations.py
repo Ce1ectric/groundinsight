@@ -134,6 +134,11 @@ def create_branch(
     description: Optional[str] = None,
     network: Optional[Network] = None,
     parallel_coefficient: Optional[float] = 1.0,
+    trench: Optional[str] = None,
+    trench_position_m: Optional[float] = None,
+    trench_start_bus: Optional[str] = None,
+    trench_start_km: Optional[float] = None,
+    trench_length_km: Optional[float] = None,
 ) -> Branch:
     """
     Create a new :class:`Branch` instance and optionally add it to a network.
@@ -170,6 +175,21 @@ def create_branch(
         ``"auto"`` solves a reduced phase-conductor network from
         ``BranchType.phase_impedance_formula``, where the split follows from
         the phase impedances and this value is ignored.
+    trench : str, optional
+        Name of the trench the branch lies in. Branches of one trench couple
+        inductively (:mod:`groundinsight.trench`); without a name the branch
+        couples to no other one.
+    trench_position_m : float, optional
+        Position of the cable axis across the trench in m; the distance of
+        two branches is the difference of their positions.
+    trench_start_bus : str, optional
+        The end of the branch at the beginning of its section of the trench.
+        Defaults to the bus all branches of the trench have in common.
+    trench_start_km : float, optional
+        Where that section begins, in km from the beginning of the trench.
+        Defaults to 0.
+    trench_length_km : float, optional
+        Length of the section in km. Defaults to the whole branch.
 
     Returns
     -------
@@ -221,6 +241,11 @@ def create_branch(
         mutual_impedance={},  # Will be calculated
         description=description,
         parallel_coefficient=parallel_coefficient,
+        trench=trench,
+        trench_position_m=trench_position_m,
+        trench_start_bus=trench_start_bus,
+        trench_start_km=trench_start_km,
+        trench_length_km=trench_length_km,
     )
     if network:
         network.add_branch(branch)
@@ -855,9 +880,9 @@ def build_electrical_network(network: Network, auto_phase_currents: bool = False
         The network instance for which the electrical network is to be
         built.
     auto_phase_currents : bool, optional
-        If ``True``, the phase current through each branch is determined
-        by solving a reduced phase-conductor network (topology-based
-        split over parallel paths). If ``False``, the phase current is
+        If ``True``, the phase current through each branch comes from one
+        solve of phase conductors, shields and electrodes together, which
+        divides it over parallel routes. If ``False``, the phase current is
         derived from the enumerated source-to-fault paths using each
         branch's ``parallel_coefficient``. Defaults to ``False`` here;
         :func:`run_fault` passes ``True`` unless asked otherwise.
@@ -879,7 +904,7 @@ def build_electrical_network(network: Network, auto_phase_currents: bool = False
         ``Fault.scalings``.
     ModelAssumptionWarning
         ``THEVENIN_COUPLING`` for a Thevenin source that drives coupled
-        branches.
+        branches, with ``auto_phase_currents=False`` only.
 
     Examples
     --------

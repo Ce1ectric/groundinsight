@@ -184,6 +184,7 @@ class BusImpedanceSession:
         self._pattern = parts.pattern
         self._grid = parts.grid_admittance
         self._loop = parts.loop_admittance
+        self._trench = parts.trench_admittance
         self._i_vectors = list(parts.i_vectors)
         # Frequencies whose phase currents came from the coupled solve: they
         # follow the electrodes, so a trial re-solves the coupled system
@@ -241,21 +242,21 @@ class BusImpedanceSession:
         Returns
         -------
         bool
-            ``True`` when neither has a loop closure and pattern, branch
-            admittances and assembled bus impedances are identical.
+            ``True`` when neither has a loop closure and pattern, branch and
+            trench admittances and assembled bus impedances are identical.
         """
         if self._fault_specific() or other._fault_specific():
             return False
+        mine, theirs = (
+            (session._pattern.indices, session._pattern.indptr, session._pattern.inverse,
+             session._grid, session._trench, session._bus_z, session._present)
+            for session in (self, other)
+        )
         return (
             self._frequencies == other._frequencies
             and self._rows == other._rows
             and self._pattern.size == other._pattern.size
-            and np.array_equal(self._pattern.indices, other._pattern.indices)
-            and np.array_equal(self._pattern.indptr, other._pattern.indptr)
-            and np.array_equal(self._pattern.inverse, other._pattern.inverse)
-            and np.array_equal(self._grid, other._grid)
-            and np.array_equal(self._bus_z, other._bus_z, equal_nan=True)
-            and np.array_equal(self._present, other._present)
+            and all(np.array_equal(a, b, equal_nan=True) for a, b in zip(mine, theirs, strict=True))
         )
 
     def _fault_specific(self) -> bool:
@@ -310,7 +311,7 @@ class BusImpedanceSession:
             bus_z[index] = new
         y_bus = bus_admittances(bus_z, self._present)
         matrices = assemble_nodal_matrices(
-            self._pattern, y_bus, self._grid, self._loop, self._frequencies,
+            self._pattern, y_bus, self._grid, self._loop, self._trench, self._frequencies,
         )
         factors = []
         for column, freq in enumerate(self._frequencies):

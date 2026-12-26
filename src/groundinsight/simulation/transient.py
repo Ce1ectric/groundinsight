@@ -54,6 +54,7 @@ from groundinsight.diagnostics import InputWarning, ModelAssumptionWarning, emit
 from groundinsight.electrical_network import ElectricalNetwork
 from groundinsight.models.core_models import Network, TransientModelWarning
 from groundinsight.progress import StudyHooks
+from groundinsight.trench import TrenchGroup, trench_groups
 from groundinsight.utils.compat import renamed_parameters
 
 if TYPE_CHECKING:
@@ -167,6 +168,10 @@ class _UnitInjectionProbe(ElectricalNetwork):
             ``1 + 0j``.
         """
         return complex(1.0, 0.0)
+
+    def _trench_groups(self) -> List[TrenchGroup]:
+        """No trench: the integration leaves the coupling between branches out, so the split does too."""
+        return []
 
 
 def _passivity_message(
@@ -769,6 +774,8 @@ class TransientStudy:
             ``f_eval`` -- differs at the other frequencies in the waveform.
             Code ``TRANSIENT_WITHOUT_NEUTRALS``: the network has
             neutral-point elements, which take no part in a transient.
+            Code ``TRANSIENT_WITHOUT_TRENCH``: branches share a trench, and
+            the coupling between them is left out.
         """
         block_bytes = _validated_block_bytes(fft_block_bytes)
         if solver not in ("fft", "state_space"):
@@ -777,6 +784,7 @@ class TransientStudy:
                 "Supported: 'fft', 'state_space'."
             )
         self._warn_neutrals_left_out()
+        self._warn_trenches_left_out()
         self._hooks = StudyHooks(
             "TransientStudy.solve", 0, progress, should_cancel
         )
@@ -819,6 +827,32 @@ class TransientStudy:
                 f"the branches take no part in this study.",
                 code="TRANSIENT_WITHOUT_NEUTRALS",
                 elements=[("neutral", name) for name in names],
+                stacklevel=3,
+            )
+
+    def _warn_trenches_left_out(self) -> None:
+        """
+        Say that the branches of a trench do not couple in a transient.
+
+        Both solvers treat every branch on its own. ``run_fault`` on the same
+        network couples the branches of a trench, so the two would differ
+        without a word.
+
+        Warns
+        -----
+        ModelAssumptionWarning
+            ``TRANSIENT_WITHOUT_TRENCH`` (elements: the branches that share a
+            trench).
+        """
+        groups = trench_groups(self.network)
+        if groups:
+            emit(
+                ModelAssumptionWarning,
+                f"The transient solvers leave the inductive coupling between branches of one trench out: "
+                f"{'; '.join(f'{group.name!r} with ' + ', '.join(map(repr, group.branches)) for group in groups)}. "
+                f"The potential rise at the fault comes out as if every branch had a trench of its own.",
+                code="TRANSIENT_WITHOUT_TRENCH",
+                elements=[("branch", name) for group in groups for name in group.branches],
                 stacklevel=3,
             )
 
@@ -1905,10 +1939,10 @@ class TransientStudy:
             f"because the parallel routes have different R/L ratios: "
             f"{'; '.join(symptoms)} (coupled branches: {shown}). A DC offset "
             f"and harmonics are therefore distributed as at {f_eval:g} Hz "
-            f"rather than as at their own frequency. On a cable/overhead-line "
-            f"ring with a fully offset fault current that moved the EPR by "
-            f"less than 1 % of its peak; a split that changes more over the "
-            f"spectrum of the waveform moves it more.",
+            f"rather than as at their own frequency. On a cable ring with an "
+            f"overhead section and a fully offset fault current that moved "
+            f"the EPR by 1.5 % of its peak; a split that changes more over "
+            f"the spectrum of the waveform moves it more.",
             code="TRANSIENT_PHASE_SPLIT",
             elements=[("branch", name) for name in affected],
             stacklevel=5,

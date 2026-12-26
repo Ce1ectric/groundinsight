@@ -47,10 +47,10 @@ Since the first release after 0.6.0 the default
 `phase_current_mode="auto"` therefore does **not** enumerate at all. It only needs to know which sources
 reach the fault, and `Network.sources_reaching(fault)`
 answers that with a breadth-first search in `O(V + E)`. The
-enumeration runs for the legacy `phase_current_mode="paths"`, for
-the transient state-space solver, and whenever you ask for it with
-`gi.create_paths(network)`. `net.paths` is consequently empty
-after a default `run_fault`.
+enumeration runs for the legacy `phase_current_mode="paths"` and
+whenever you ask for it with `gi.create_paths(network)`. `net.paths`
+is consequently empty after a default `run_fault` and after a
+transient study.
 
 `PathFinder.find_paths` refuses to enumerate more than
 `network.pathfinder_settings.max_paths` paths (default `100_000`)

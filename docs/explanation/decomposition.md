@@ -132,6 +132,12 @@ Where the directions are disjoint — no ring — the far-side sums also give
 Where they overlap, those three are `None` and `current_share` carries the
 meaning; `sides_are_disjoint` says which case you are in.
 
+Where cables of two directions share a [trench](trench.md), the current in one
+induces a voltage in the other. The shares are read from the solved network, so
+they contain that effect, and the identity above still closes. `Z_side` of one
+direction is then no property of that direction alone: it holds for the network
+as it is laid, together with the other side.
+
 Every cut branch has to be incident to the fault bus. A cut placed further out
 still separates the network, but its far side is no longer a parallel element of
 the fault location and the impedances would not sum. Incident branches that no

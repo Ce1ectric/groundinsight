@@ -154,6 +154,11 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "parallel_coefficient": _FLOAT,
         "active": _BOOL,
         "description": _TEXT,
+        "trench": _TEXT,
+        "trench_position_m": _FLOAT,
+        "trench_start_bus": _TEXT,
+        "trench_start_km": _FLOAT,
+        "trench_length_km": _FLOAT,
     },
     "sources": {
         "name": _TEXT,
@@ -1491,6 +1496,11 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
                 "parallel_coefficient": branch.parallel_coefficient,
                 "active": branch.active,
                 "description": branch.description,
+                "trench": branch.trench,
+                "trench_position_m": branch.trench_position_m,
+                "trench_start_bus": branch.trench_start_bus,
+                "trench_start_km": branch.trench_start_km,
+                "trench_length_km": branch.trench_length_km,
             }
         )
     for name, source in network.sources.items():

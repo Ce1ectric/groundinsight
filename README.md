@@ -65,6 +65,10 @@ it for every frequency of interest.
   parallel cables as a solve of the phase-conductor network says
   (`phase_current_mode="auto"`, the default);
   `BranchType.phase_impedance_formula` describes the faulted conductor.
+- **Cables in one trench.** Branches that name the same trench induce
+  voltages in each other; with four feeders side by side over 2 km this
+  raises the earth potential rise at the fault by 15 % and that at a station
+  of a neighbouring feeder more than fivefold.
 - **One reduction factor.** `value` (column `r`) is $|I_E|/|3I_0|$ with
   $I_E = U_E/Z_E$, the current into an ideal electrode at the fault (Norton's
   theorem), so the chain $U_E = r \cdot 3I_0 \cdot Z_E$ of EN 50522 holds

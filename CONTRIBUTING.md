@@ -34,6 +34,13 @@ Locally, a test that needs an optional package or tool that is not
 installed skips. With `GROUNDINSIGHT_CI=1`, as in the CI jobs, such a skip
 fails instead, because there it means the environment is incomplete.
 
+The comparison of the solver with ngspice and OpenDSS needs both programs:
+`apt install ngspice` (or `brew install ngspice`) and
+`poetry install --with programs`. Without them its tests skip, also in the
+test jobs; the CI job `programs` installs them and sets `GI_PROGRAMS_GATE=1`,
+with which a missing program fails. Run `poetry run pytest
+tests/test_program_comparison.py` after a change to the solver.
+
 ## Building the documentation
 
 ```bash

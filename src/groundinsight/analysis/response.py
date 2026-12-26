@@ -109,7 +109,7 @@ from pydantic import BaseModel, Field
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 
-from groundinsight.electrical_network import component_labels, restricted_columns
+from groundinsight.electrical_network import restricted_columns
 from groundinsight.models.core_models import Network
 from groundinsight.utils.compat import renamed_parameters
 
@@ -898,17 +898,17 @@ def bus_response(
             Y0 = _subtract_from_diagonal(Y0, k, admittances[k])
 
         # The check is structural, not a tolerance: at least one *other* bus of
-        # the target's group -- the buses the solved matrix couples it to,
-        # through shields or a voltage source's loop closure -- has to carry a
-        # finite, non-zero grounding impedance once the target's shunt is
-        # gone. Leaving it to the linear solver is not enough -- measured on
-        # the exactly singular case, numpy returns a finite but meaningless
-        # -2.25e15 instead of raising, the same inconsistency the DC work
-        # found in scipy's splu -- and an earthed bus elsewhere in the
-        # network does not help a group that is not connected to it.
+        # the target's group -- the buses joined to it through shields or a
+        # voltage source's loop closure -- has to carry a finite, non-zero
+        # grounding impedance once the target's shunt is gone. Leaving it to
+        # the linear solver is not enough -- measured on the exactly singular
+        # case, numpy returns a finite but meaningless -2.25e15 instead of
+        # raising, the same inconsistency the DC work found in scipy's splu --
+        # and an earthed bus elsewhere in the network does not help a group
+        # that is not connected to it.
         others = electrode.copy()
         others[k] = False
-        labels = component_labels(Y0)
+        labels = electrical.bus_groups(freq, Y0)
         if not np.any(others & (labels == labels[k])):
             raise ValueError(
                 f"With the electrode at bus '{target}' removed, no other bus of "
@@ -1042,9 +1042,10 @@ def _earthing_columns(electrical, Y0: csc_matrix, factor, bus_idx: int,
     driving point ``Z_E`` is. Whether that network still earths
     the fault side is decided by structure, not by the solver: the group of
     buses connected to the fault bus through shields
-    (:func:`~groundinsight.electrical_network.component_labels`) has to hold
-    an electrode other than the one at ``bus_idx``. Its matrix is singular
-    only up to rounding otherwise, and a solve returns about 1e15 Ohm.
+    (:meth:`~groundinsight.electrical_network.ElectricalNetwork.bus_groups`)
+    has to hold an electrode other than the one at ``bus_idx``. Its matrix is
+    singular only up to rounding otherwise, and a solve returns about
+    1e15 Ohm.
 
     * The group holds another electrode: the open-network values
       ``(Z0_FF, Z0_Fb, Z0_bb)`` of the Möbius form. Without a voltage source
@@ -1052,7 +1053,9 @@ def _earthing_columns(electrical, Y0: csc_matrix, factor, bus_idx: int,
       factorisation the caller holds; with one, only the groups involved are
       factorised (:func:`~groundinsight.electrical_network.restricted_columns`),
       so a floating group elsewhere -- a source bus without electrode --
-      cannot spoil them.
+      cannot spoil them. Involved is, next to the fault's own group, what a
+      trench couples to it
+      (:meth:`~groundinsight.electrical_network.ElectricalNetwork.solvable_rows`).
     * The electrode at ``bus_idx`` is the group's only one: the driving point
       at the fault bus for an *ideal* electrode there (``bus_idx`` as the
       reference node). Every ampere injected at the fault bus leaves through
@@ -1081,58 +1084,74 @@ def _earthing_columns(electrical, Y0: csc_matrix, factor, bus_idx: int,
     """
     loops = electrical.thevenin_loop_admittances(freq)
     earthing = electrical.remove_loop_closures(Y0, freq) if loops else Y0
-    labels = component_labels(earthing)
+    labels = electrical.bus_groups(freq, earthing, loops=False)
     fault_group = labels == labels[fault_idx]
     earthed = electrical.earthed_buses(freq).copy()
     earthed[bus_idx] = False
+    involved = electrical.solvable_rows(earthing, labels, fault_idx, earthed)
 
     if not np.any(fault_group & earthed):
         if not fault_group[bus_idx]:
             return None
         if bus_idx == fault_idx:
             return ("ideal", 0.0 + 0.0j)
-        grounded_at_bus = fault_group.copy()
-        grounded_at_bus[bus_idx] = False
-        columns = restricted_columns(earthing, grounded_at_bus, [fault_idx])
+        involved[bus_idx] = False
+        columns = restricted_columns(earthing, involved, [fault_idx])
         if columns is None:
             return None
         return ("ideal", complex(columns[fault_idx, 0]))
 
+    bus_earthed = bool(np.any((labels == labels[bus_idx]) & earthed))
     if not loops:
-        units = np.zeros((Y0.shape[0], 2), dtype=complex)
-        units[bus_idx, 0] = 1.0
-        units[fault_idx, 1] = 1.0
-        try:
-            columns = factor.solve(units)
-        except (np.linalg.LinAlgError, RuntimeError):
+        columns = _unit_columns(factor, Y0.shape[0], [bus_idx, fault_idx])
+    elif involved[bus_idx] and bus_earthed:
+        columns = restricted_columns(earthing, involved, [bus_idx, fault_idx])
+    else:
+        # The varied bus lies outside what acts on the fault side: its
+        # electrode cannot change Z_E (Z0_Fb = 0). Z0_bb is its own group's
+        # driving point -- infinite where that group floats without the
+        # electrode.
+        fault_column = restricted_columns(earthing, involved, [fault_idx])
+        if fault_column is None:
             return None
-        if not np.all(np.isfinite(columns)):
-            return None
-        return ("open", (
-            complex(columns[fault_idx, 1]),
-            complex(columns[fault_idx, 0]),
-            complex(columns[bus_idx, 0]),
-        ))
-
-    if fault_group[bus_idx]:
-        columns = restricted_columns(earthing, fault_group, [bus_idx, fault_idx])
-        if columns is None:
-            return None
-        return ("open", (
-            complex(columns[fault_idx, 1]),
-            complex(columns[fault_idx, 0]),
-            complex(columns[bus_idx, 0]),
-        ))
-    # The varied bus lies outside the fault side: its electrode cannot change
-    # Z_E (Z0_Fb = 0). Z0_bb is its own group's driving point -- infinite
-    # where that group floats without the electrode.
-    fault_column = restricted_columns(earthing, fault_group, [fault_idx])
-    if fault_column is None:
-        return None
-    bus_group = labels == labels[bus_idx]
-    z_bus = complex(np.inf, 0.0)
-    if np.any(bus_group & earthed):
-        bus_column = restricted_columns(earthing, bus_group, [bus_idx])
+        z_bus = complex(np.inf, 0.0)
+        around_bus = electrical.solvable_rows(earthing, labels, bus_idx, earthed)
+        bus_column = restricted_columns(earthing, around_bus, [bus_idx]) if bus_earthed else None
         if bus_column is not None:
             z_bus = complex(bus_column[bus_idx, 0])
-    return ("open", (complex(fault_column[fault_idx, 0]), 0.0 + 0.0j, z_bus))
+        return ("open", (complex(fault_column[fault_idx, 0]), 0.0 + 0.0j, z_bus))
+    if columns is None:
+        return None
+    return ("open", (
+        complex(columns[fault_idx, 1]),
+        complex(columns[fault_idx, 0]),
+        complex(columns[bus_idx, 0]),
+    ))
+
+
+def _unit_columns(factor, size: int, rows: List[int]) -> Optional[np.ndarray]:
+    """
+    Potentials for one ampere injected at each of some buses.
+
+    Parameters
+    ----------
+    factor : scipy.sparse.linalg.SuperLU
+        The factorisation of the nodal matrix.
+    size : int
+        Number of buses.
+    rows : list of int
+        Rows at which the ampere is injected, one column each.
+
+    Returns
+    -------
+    numpy.ndarray or None
+        ``(size, len(rows))`` voltages; ``None`` if the solve fails or is
+        not finite.
+    """
+    units = np.zeros((size, len(rows)), dtype=complex)
+    units[rows, np.arange(len(rows))] = 1.0
+    try:
+        columns = factor.solve(units)
+    except (np.linalg.LinAlgError, RuntimeError):
+        return None
+    return columns if np.all(np.isfinite(columns)) else None

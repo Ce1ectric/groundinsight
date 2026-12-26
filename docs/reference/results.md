@@ -137,6 +137,15 @@ reduction factor of that location `r_S` / `r_S_degree`, and the contribution
 as phasors to `I_E_A` of `res_fault`, the currents to `I_F_A`
 ([Capacitive currents](../explanation/capacitive-currents.md#superposition)).
 
+### `trench_couplings(network)` { #trench-couplings }
+
+One row per trench, coupled pair of branches and frequency: the input of a
+[trench](../explanation/trench.md) as the solver reads it. Nothing is solved, and
+the frame is empty for a network without trenches. The schema is
+`gi.TRENCH_COUPLINGS_SCHEMA`.
+
+<!-- result-table: trench_couplings -->
+
 ## Studies
 
 ### `SweepResult.buses()`, `.branches()`, `.impedances()`, `.cuts()`

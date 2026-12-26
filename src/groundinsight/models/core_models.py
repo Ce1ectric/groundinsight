@@ -2035,6 +2035,28 @@ class Branch(_NetworkElement):
         Mutual resistance (Ohm) and mutual inductance (H) per frequency, from
         the matching ``*_formula`` of the type; ``None`` without it. Read
         only by the state-space transient solver.
+    trench : str, optional
+        Name of the trench the branch lies in. Branches with the same name
+        couple inductively over the length they share, see
+        :mod:`groundinsight.trench`. ``None``, the default, couples the
+        branch to no other one and leaves the other ``trench_*`` fields
+        without effect.
+    trench_position_m : float, optional
+        Position of the cable axis across the trench in m, from a line that
+        all its branches share; the distance of two branches is the
+        difference of their positions. Needed as soon as the trench holds a
+        second branch.
+    trench_start_bus : str, optional
+        The end of the branch, ``from_bus`` or ``to_bus``, that lies at the
+        beginning of its section of the trench: it gives the direction of
+        the branch, and with it the sign of the coupling. Without it, the bus
+        that all branches of the trench have in common.
+    trench_start_km : float, optional
+        Where the section of the branch begins, in km from the beginning of
+        the trench. ``None`` means 0.
+    trench_length_km : float, optional
+        Length of the section in km, at most ``length``. ``None`` means that
+        the branch lies in the trench from end to end.
 
     Examples
     --------
@@ -2074,6 +2096,11 @@ class Branch(_NetworkElement):
     C_self: Optional[Dict[float, float]] = None
     R_mutual: Optional[Dict[float, float]] = None
     M_mutual: Optional[Dict[float, float]] = None
+    trench: Optional[str] = None
+    trench_position_m: Optional[float] = None
+    trench_start_bus: Optional[str] = None
+    trench_start_km: Optional[float] = None
+    trench_length_km: Optional[float] = None
 
     #: Fields that :meth:`calculate_impedance` computes from ``type``,
     #: ``length``, ``specific_earth_resistance`` and the network frequencies.
@@ -2362,6 +2389,72 @@ class Branch(_NetworkElement):
                 "invert, l < 0 gives it a negative resistance. Model a bus "
                 "coupler or jumper with a short positive length (e.g. 0.001 km)."
             )
+        return value
+
+    def _moved_trench_start(self, fields: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        The new ``trench_start_bus`` if an update moves that end of the branch.
+
+        Parameters
+        ----------
+        fields : Dict[str, Any]
+            The fields about to change.
+
+        Returns
+        -------
+        Dict[str, Any]
+            Empty where the bus stays an end of the branch, as when
+            ``from_bus`` and ``to_bus`` change places.
+        """
+        start = self.trench_start_bus
+        ends = {end: fields.get(end, getattr(self, end)) for end in ("from_bus", "to_bus")}
+        moved = [end for end in ends if getattr(self, end) == start]
+        return {"trench_start_bus": ends[moved[0]]} if moved and start not in ends.values() else {}
+
+    @field_validator("trench", "trench_start_bus")
+    @classmethod
+    def _blank_is_no_name(cls, value: Optional[str]) -> Optional[str]:
+        """Read an empty text, as a cleared table cell leaves it, as no name."""
+        return (value.strip() or None) if value is not None else None
+
+    @field_validator("trench_position_m", "trench_start_km", "trench_length_km")
+    @classmethod
+    def _validate_trench_geometry(cls, value: Optional[float], info: ValidationInfo) -> Optional[float]:
+        """Refuse a place in a trench that is not a number of m or km.
+
+        How the values of several branches fit together is checked where the
+        network is solved (:func:`groundinsight.trench.trench_groups`) and by
+        :func:`groundinsight.check_network`: a branch alone cannot tell, and
+        the fields are set one after another.
+
+        Parameters
+        ----------
+        value : float or None
+            The value; ``None`` means the default of the field.
+        info : ValidationInfo
+            Names the field.
+
+        Returns
+        -------
+        float or None
+            ``value``, unchanged.
+
+        Raises
+        ------
+        ValueError
+            If the value is not finite, if a section starts before the
+            trench, or if its length is not greater than zero.
+        """
+        if value is None:
+            return None
+        lowest = {"trench_start_km": 0.0, "trench_length_km": sys.float_info.min}.get(info.field_name, -math.inf)
+        if not math.isfinite(value) or value < lowest:
+            wanted = {
+                "trench_position_m": "a finite position across the trench in m",
+                "trench_start_km": "a finite distance >= 0 from the beginning of the trench in km",
+                "trench_length_km": "a finite length > 0 in km (None: the whole branch)",
+            }[info.field_name]
+            raise ValueError(f"Branch.{info.field_name} must be {wanted}, got {value!r}.")
         return value
 
     @field_validator("self_impedance", mode="before")
@@ -3819,6 +3912,7 @@ _DIGEST_FIELDS: Dict[str, Tuple[str, ...]] = {
     "Branch": (
         "name", "active", "from_bus", "to_bus", "type", "parallel_coefficient",
         "self_impedance", "mutual_impedance", "phase_impedance",
+        "trench", "trench_position_m", "trench_start_bus", "trench_start_km", "trench_length_km",
     ),
     "Source": ("name", "bus", "source_type", "values", "voltage", "source_impedance", "voltage_level"),
     "Fault": ("name", "bus", "scalings", "voltage_level"),
@@ -3848,8 +3942,8 @@ _DIGEST_EXEMPT_FIELDS: Dict[str, Dict[str, str]] = {
     },
     "Branch": {
         "description": "metadata",
-        "length": "enters through the derived impedances, and with a capacitance of the type directly",
-        "specific_earth_resistance": "enters through the derived impedances",
+        "length": "enters through the derived impedances, and with a capacitance of the type or a trench directly",
+        "specific_earth_resistance": "enters through the derived impedances, and with a trench directly",
         "R_self": "transient solvers only",
         "L_self": "transient solvers only",
         "C_self": "transient solvers only",
@@ -3925,6 +4019,29 @@ def _charging_record(branch: "Branch", strings: List[str]) -> None:
     if any(value is not None for value in charging):
         strings.append("C")
         strings.extend(repr(value) for value in (*charging, branch.length))
+
+
+def _trench_record(branch: "Branch", strings: List[str]) -> None:
+    """
+    Append the place of a branch in a trench to a digest record.
+
+    Only for a branch that lies in one, so the digest of every other result
+    stays what it was. The section may be the length of the branch, and the
+    coupling depends on its soil: both belong to the record.
+
+    Parameters
+    ----------
+    branch : Branch
+        The branch.
+    strings : List[str]
+        Receives the marker and the values.
+    """
+    if branch.trench is not None:
+        strings.append("T")
+        strings.extend(repr(value) for value in (
+            branch.trench, branch.trench_position_m, branch.trench_start_bus, branch.trench_start_km,
+            branch.trench_length_km, branch.length, branch.specific_earth_resistance,
+        ))
 
 
 def _level_record(voltage_level: Optional[float], strings: List[str]) -> None:
@@ -4987,6 +5104,7 @@ class Network(ValidatedAssignmentModel):
             _impedance_record(branch.mutual_impedance, strings, floats)
             _impedance_record(branch.phase_impedance, strings, floats)
             _charging_record(branch, strings)
+            _trench_record(branch, strings)
         strings.append("|sources")
         for name in sorted(self.sources):
             source = self.sources[name]
@@ -5287,8 +5405,10 @@ class Network(ValidatedAssignmentModel):
         **fields : Any
             Fields to change: ``type``, ``length``,
             ``specific_earth_resistance``, ``from_bus``, ``to_bus``,
-            ``parallel_coefficient``, ``active``, ``description``. The derived
-            impedance and RLCM fields and ``name`` cannot be updated.
+            ``parallel_coefficient``, ``active``, ``description``, ``trench``
+            and the other ``trench_*`` fields. The derived impedance and RLCM
+            fields and ``name`` cannot be updated. ``trench_start_bus``
+            follows an end of the branch that moves to another bus.
 
         Returns
         -------
@@ -5308,7 +5428,8 @@ class Network(ValidatedAssignmentModel):
         --------
         >>> net.update_branch("cable_1", length=2.5, to_bus="b3")  # doctest: +SKIP
         """
-        return self._update_element("branches", name, fields)
+        branch = self._lookup("branches", name)
+        return self._update_element("branches", name, {**branch._moved_trench_start(fields), **fields})
 
     def remove_bus(self, name: str) -> "Bus":
         """

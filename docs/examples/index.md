@@ -48,6 +48,11 @@ written in NumPy, or a second solver.
   current divides in rings, meshes and parallel cables, what the legacy
   `paths` mode makes of it, and what `phase_impedance_formula` changes —
   checked against a fully coupled multi-conductor solve.
+- **[Cables in one trench](cables_in_one_trench.ipynb)** — feeders that
+  leave a substation side by side: what the coupling of their screens
+  changes at the fault and at the other stations, which currents flow in
+  the trench, and how distance and common length count — checked against a
+  solve of all conductors written in NumPy.
 - **[Direct-current studies](dc_studies.ipynb)** — `f = 0` as an ordinary
   frequency: removable singularities, dropped reactances, ideal bonds and
   true poles, each against a reference that does not come from

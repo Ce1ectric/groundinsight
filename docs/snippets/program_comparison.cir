@@ -1,0 +1,26 @@
+* Earth fault at station B, 50 Hz, 1000 A from station A. Run: ngspice -b program_comparison.cir
+* pa, pb: phase conductor at A and B; ea, eb: earthing of A and B; 0: remote earth
+.param w = {2*3.14159265358979*50}
+RA ea 0 0.5
+RB eb 0 2.0
+* The cable: phase conductor and screen as two loops with earth return.
+* H1, H2: resistance the loops share (the earth). K1: mutual inductance.
+Vp pa p1 0
+Rp p1 p2 1.276740
+Lp p2 p3 {3.789393/w}
+H1 p3 pb Vs 0.246740
+Vs ea s1 0
+Rs s1 s2 1.458407
+Ls s2 s3 {3.295099/w}
+H2 s3 eb Vp 0.246740
+K1 Lp Ls {3.295099/sqrt(3.789393*3.295099)}
+* The infeed drives its current from the earthing of A into the phase conductor.
+Iq ea pa DC 0 AC 1000
+* The earth fault joins phase conductor and earthing at B.
+Vf pb eb 0
+.control
+ac lin 1 50 50
+print vm(ea) vm(eb) mag(i(Vs))
+quit
+.endc
+.end

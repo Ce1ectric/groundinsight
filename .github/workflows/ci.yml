@@ -133,6 +133,51 @@ jobs:
           path: coverage.xml
           if-no-files-found: ignore
 
+  # The solver against programs of other origin (tests/test_program_comparison.py):
+  # ngspice from the distribution, OpenDSS from the Poetry group "programs".
+  # The test jobs above install neither, and the tests skip there;
+  # GI_PROGRAMS_GATE=1 turns a missing program into a failure here.
+  programs:
+    name: Comparison with ngspice and OpenDSS
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+      GROUNDINSIGHT_CI: "1"
+      GI_PROGRAMS_GATE: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install Poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Cache Poetry virtualenv
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .venv
+          key: venv-programs-${{ runner.os }}-py3.14-${{ hashFiles('**/poetry.lock') }}
+
+      - name: Install project with the programs group
+        run: poetry install --no-interaction --with dev,programs
+
+      - name: Install ngspice
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ngspice
+
+      - name: Compare
+        run: poetry run pytest tests/test_program_comparison.py
+
   # The GUI distribution in gui/ (GUI phase 0): its own pyproject, the same
   # version as the library, pinned to it. Its tests drive the NiceGUI app
   # with NiceGUI's simulated user -- no browser, no display -- and check
