@@ -3800,7 +3800,7 @@ net.res_fault("fault").filter(per_frequency).select(
 │ str      ┆ f64        ┆ f64        ┆ f64        ┆ f64          │
 ╞══════════╪════════════╪════════════╪════════════╪══════════════╡
 │ bus1     ┆ 18.030461  ┆ -25.641006 ┆ 18.030461  ┆ -25.641006   │
-│ bus2     ┆ 3.1350e-16 ┆ 37.691459  ┆ 3.1350e-16 ┆ 37.691459    │
+│ bus2     ┆ 2.5851e-15 ┆ 141.727702 ┆ 2.5851e-15 ┆ 141.727702   │
 │ bus3     ┆ 18.030461  ┆ 154.358994 ┆ 18.030461  ┆ 154.358994   │
 └──────────┴────────────┴────────────┴────────────┴──────────────┘
 shape: (2, 3)
@@ -3941,8 +3941,8 @@ assert abs(r_ideal - factor.value[50.0]) &lt; 1e-6 * factor.value[50.0]</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>(a) |sum of the electrode currents| = 3.95e-15 A
-(b) EPR(bus2) = 3.13e-16 V,  EPR(bus1) + EPR(bus3) = 3.66e-15 V,  |EPR(bus3)| = 18.0305 V
+<pre>(a) |sum of the electrode currents| = 7.60e-15 A
+(b) EPR(bus2) = 2.59e-15 V,  EPR(bus1) + EPR(bus3) = 5.02e-15 V,  |EPR(bus3)| = 18.0305 V
 (c) r: model 0.323583, closed form 0.323583
 (d) r from the ideal electrode at bus3: 0.323583
 </pre>

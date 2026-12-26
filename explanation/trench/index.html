@@ -3718,8 +3718,10 @@ branches and their impedances. The formulas for a data sheet are in
   at 50 Hz and 0.6 % at 350 Hz, in soils from 10 Ω·m on.</li>
 <li><strong>The healthy phase conductors take no part</strong>, as everywhere in the model
   (<a href="../phase-currents/#one-phase-conductor">One phase conductor</a>).</li>
-<li><strong>The transient solvers leave the coupling between branches out</strong> and say so
-  with the code <code>TRANSIENT_WITHOUT_TRENCH</code>.</li>
+<li><strong>Transient studies</strong> include the coupling, with both solvers. The FFT solver
+  evaluates it at every frequency of its grid and therefore asks for cable types
+  whose earth-return resistance grows with the frequency, as in the library
+  (<a href="../../transient/#implementation-notes">FFT solver</a>).</li>
 </ul>
 <h2 id="how-it-was-checked">How it was checked<a class="headerlink" href="#how-it-was-checked" title="Permanent link">&para;</a></h2>
 <ul>

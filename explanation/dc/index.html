@@ -3576,8 +3576,11 @@ the network and reported its own electrode instead of the parallel combination.<
 Z_{\text{sub}} = \sqrt{\varepsilon_{\text{mach}}}\; Z_{\min}
               = 1.4901\cdot10^{-8}\; Z_{\min},
 \]</div>
-<p>where <span class="arithmatex">\(Z_{\min}\)</span> is the smallest finite non-zero impedance magnitude the
-network carries at that frequency. Tying the stand-in to <span class="arithmatex">\(Z_{\min}\)</span> was chosen
+<p>where <span class="arithmatex">\(Z_{\min}\)</span> is the smallest finite impedance magnitude above
+<span class="arithmatex">\(10^{-9}\ \Omega\)</span> the network carries at that frequency. Below that lies what is
+left of a limit of zero: an electrode <span class="arithmatex">\(R \parallel j\omega L\)</span> keeps
+<span class="arithmatex">\((\omega L)^2/R \approx 10^{-19}\ \Omega\)</span> at <span class="arithmatex">\(10^{-8}\)</span> Hz, and a stand-in scaled
+to it would be lost in rounding. Tying the stand-in to <span class="arithmatex">\(Z_{\min}\)</span> was chosen
 by measurement against analytically node-merged reference networks; it costs a
 relative error of about <span class="arithmatex">\(10^{-5}\)</span> in the worst case observed, <span class="arithmatex">\(1.6\cdot10^{-9}\)</span>
 on the chain above, and <span class="arithmatex">\(8.3\cdot10^{-8}\)</span> at the DC bin of the corresponding
@@ -3615,10 +3618,13 @@ evaluates every formula at zero frequency, whether or not the study is about
 DC, and there is no <code>f = 0.1 Hz</code> workaround on that path. The FFT solver
 therefore follows the rules of the stationary solve: a Carson-type conductor
 takes its DC limit, an ideal bond the stand-in. The state-space solver works
-from the lumped R/L/C fields and never inverts an impedance, so it needs no
-stand-in and serves as the independent cross-check: for the bond of the
-example notebook its settled DC state agrees with the node-merged solution to
-<span class="arithmatex">\(10^{-13}\)</span>, and it keeps the two bonded buses at one potential.</p>
+from the lumped R/L/C fields and never inverts the impedance of a shield, so a
+bond needs no stand-in and the solver serves as the independent cross-check: for
+the bond of the example notebook its settled DC state agrees with the node-merged
+solution to <span class="arithmatex">\(10^{-13}\)</span>, and it keeps the two bonded buses at one potential. Only
+phase conductors in a ring or mesh get the stand-in, where the solver reads its
+values at 0 Hz (<code>f_eval=0</code>): between conductors without a resistance the split of
+a direct current would be undefined.</p>
 <h2 id="what-a-source-and-a-fault-need-at-dc">What a source and a fault need at DC<a class="headerlink" href="#what-a-source-and-a-fault-need-at-dc" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Current source.</strong> <code>values</code> needs a <code>0.0</code> key: <code>values={0.0: 1000.0}</code>.

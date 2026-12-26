@@ -3435,13 +3435,18 @@ solvers and reads the warnings that come with them. The script is
 </tr>
 <tr>
 <td>sources</td>
-<td>current sources with a galvanic connection to the fault bus</td>
-<td>current and voltage (Thévenin) sources; add the impedance of the phase conductors to <code>source_impedance</code></td>
+<td>current sources</td>
+<td>current and voltage (Thévenin) sources</td>
 </tr>
 <tr>
-<td>mutual coupling</td>
-<td><strong>not modelled</strong> — the earth potential rise comes out higher (conservative), and the solve says so</td>
-<td>modelled for current sources</td>
+<td>phase conductors</td>
+<td><code>phase_impedance_formula</code> in a ring or mesh</td>
+<td>the same, and with a voltage source in every network</td>
+</tr>
+<tr>
+<td>coupling</td>
+<td>of screens and phase conductors, also in a <a href="../../explanation/trench/">trench</a></td>
+<td>the same, for screens with an inductance</td>
 </tr>
 <tr>
 <td>frequency dependence</td>
@@ -3451,15 +3456,18 @@ solvers and reads the warnings that come with them. The script is
 <tr>
 <td>watch for</td>
 <td>the window: the response must have decayed before <code>t_end</code></td>
-<td>branches without <code>R_self</code>/<code>L_self</code> are left out</td>
+<td>the screen of a branch without <code>R_self</code>/<code>L_self</code> is missing</td>
 </tr>
 </tbody>
 </table>
-<p>Use the FFT solver for a fast answer on a network without coupling, or as a
-conservative bound; use the state-space solver when the coupling between
-phase conductor and screens matters — in a cable network it usually does. On
-a network without coupling, with a window long enough, the two agree to
-numerical precision: that is the cheapest cross-check the package offers.</p>
+<p>Both solvers calculate the network of <code>gi.run_fault</code>, with screens, electrodes
+and phase conductors, and reach its result in the steady state. Use the FFT
+solver where the types carry impedance formulas only, as those of the library
+do, or where an impedance depends on the frequency in a way that one value each
+of R, L and C does not describe. Use the state-space solver for a voltage
+source, whose current is then part of the answer, and for a source that is
+still on at the end of the window. Where both are possible, running both is the
+cheapest cross-check the package offers.</p>
 <h2 id="describe-the-network-for-both-solvers">Describe the network for both solvers<a class="headerlink" href="#describe-the-network-for-both-solvers" title="Permanent link">&para;</a></h2>
 <p>The impedance formulas serve the stationary solve and the FFT solver; the
 lumped fields serve the state-space solver. Declare both when you want to
@@ -3539,43 +3547,43 @@ frame. <code>progress=</code> and <code>should_cancel=</code> report and stop a 
 <tbody>
 <tr>
 <td><code>TRANSIENT_MODEL</code></td>
-<td>FFT</td>
-<td>the network has mutual coupling, which the FFT solver ignores (the coupled branches are named); also: the window ends while the response still rings — lengthen <code>t_end</code> or pass <code>zero_pad=True</code> —, the fault carries scalings, or <code>M_mutual</code> exceeds <code>L_self</code> (a unit slip)</td>
+<td>both</td>
+<td>FFT: the window ends while the response still rings — lengthen <code>t_end</code> or pass <code>zero_pad=True</code> — or stations have no path to earth at 0 Hz, and the response lacks its constant component; state space: <code>M_mutual</code> exceeds <code>L_self</code> (a unit slip); both: the fault carries scalings</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_SOURCE_NOT_CONNECTED</code></td>
-<td>FFT</td>
-<td>a source with a waveform has no galvanic connection to the fault bus and injects nothing</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_PHASE_SPLIT</code></td>
-<td>state space</td>
-<td>meshed network: the phase current is split as at <code>f_eval</code>, and the split depends on frequency, so a DC offset and harmonics are split as at <code>f_eval</code> (1.5 % of the peak on a ring with an overhead section, <a href="../../explanation/program-comparison/#in-the-time-domain">compared with ngspice</a>)</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_WITHOUT_TRENCH</code></td>
 <td>both</td>
-<td>branches share a <a href="../../explanation/trench/">trench</a>; the coupling between them is left out</td>
+<td>a source with a waveform does not feed the fault and injects nothing: no active branch joins it to the fault bus, it belongs to another voltage level, or the impedance of a voltage source is infinite at <code>f_eval</code></td>
+</tr>
+<tr>
+<td><code>PHASE_PROXY</code></td>
+<td>both</td>
+<td>branches without a <code>phase_impedance_formula</code> decide how the phase current divides in a mesh, or how large the current of a voltage source is</td>
+</tr>
+<tr>
+<td><code>SOURCE_WITHOUT_PHASE_PATH</code></td>
+<td>both</td>
+<td>only screens join a source to the fault bus, no phase conductor</td>
+</tr>
+<tr>
+<td><code>TRANSIENT_WITHOUT_NEUTRALS</code></td>
+<td>both</td>
+<td>neutral-point elements and the charging currents of the branches take no part</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_BRANCH_SKIPPED</code></td>
 <td>state space</td>
-<td>branches without <code>R_self</code>/<code>L_self</code> are left out</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_COUPLING_SKIPPED</code></td>
-<td>state space</td>
-<td>the coupling is modelled for current sources only</td>
+<td>the screens of branches without <code>R_self</code>/<code>L_self</code> are missing; their phase conductors carry current all the same</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_RESISTIVE_COUPLING_IGNORED</code></td>
 <td>state space</td>
-<td>mutual data on branches without inductance is ignored</td>
+<td>mutual data on screens without inductance is ignored</td>
 </tr>
 <tr>
 <td><code>DC_LIMIT</code></td>
-<td>FFT</td>
-<td>every FFT grid contains a 0 Hz bin, so every formula is evaluated at DC; see <a href="../harmonics/#direct-current-f-0">Harmonics, fault scalings and DC</a></td>
+<td>both</td>
+<td>FFT: every grid contains a 0 Hz bin, so every formula is evaluated at DC; state space: with <code>f_eval=0</code> a phase conductor in a loop has no resistance; see <a href="../harmonics/#direct-current-f-0">Harmonics, fault scalings and DC</a></td>
 </tr>
 </tbody>
 </table>
@@ -3587,27 +3595,27 @@ frame. <code>progress=</code> and <code>should_cancel=</code> report and stop a 
 bin — <span class="arithmatex">\(16\,n^2\)</span> bytes for <span class="arithmatex">\(n\)</span> active buses — in batches of at most 512 bins
 that stay within the byte budget <code>fft_block_bytes</code> of <code>solve</code>, 256 MiB by default. The
 budget binds from about 180 buses on; a 400-bus solve over 1001 bins peaks at
-about 0.3 GB. A smaller budget saves memory and costs time on mid-size
+about 0.3 GB. Every loop of the phase conductors takes a few columns more, so in
+a dense mesh the budget binds earlier, on a grid of 10 by 10 stations already.
+A smaller budget saves memory and costs time on mid-size
 networks (150 buses, 1001 bins: 0.7 s at the default, 4.5 s at 1 MiB); the
 result does not change. The state-space solver's cost grows linearly with the
 number of samples.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">Output of transient.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>stationary EPR at S: 381.2 V (RMS)
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>        fft: steady-state RMS 776.0 V, peak 1097.3 V, codes ['TRANSIENT_MODEL']
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>        fft: steady-state RMS 381.2 V, peak 539.3 V, codes []
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>state_space: steady-state RMS 381.2 V, peak 539.3 V, codes []
 </code></pre></div>
-<p>The state-space solver reproduces the stationary result in the steady state;
-its peak is √2 times the RMS value plus a small switching transient. The FFT
-solver ignores the coupling and reports twice the earth potential rise — and
-says so.</p>
+<p>Both solvers reproduce the stationary result in the steady state. The peak is √2
+times the RMS value, plus a small switching transient.</p>
 <p><strong>Check it by hand.</strong> For the two-bus line the earth current is
 <span class="arithmatex">\(I_E = I\,(Z_s - Z_m)/(Z_{UW} + Z_S + Z_s)\)</span> with
 <span class="arithmatex">\(Z_s = (0.2 + j\,2\pi\,50 \cdot 1.2\cdot10^{-3}) \cdot 3 = 0.6 + 1.131j\ \Omega\)</span> and
 <span class="arithmatex">\(Z_m = j\,2\pi\,50 \cdot 10^{-3} \cdot 3 = 0.942j\ \Omega\)</span>:
 <span class="arithmatex">\(U_E = 2 \cdot 1000 \cdot |0.6 + 0.188j| / |3.1 + 1.131j| = 381.2\)</span> V. Without
-the coupling (<span class="arithmatex">\(Z_m = 0\)</span>): <span class="arithmatex">\(2 \cdot 1000 \cdot |0.6 + 1.131j| / |3.1 + 1.131j| = 776.0\)</span> V —
-the FFT value. The test suite checks both steady states against these closed
-forms.</p>
+the coupling (<span class="arithmatex">\(Z_m = 0\)</span>) it would be
+<span class="arithmatex">\(2 \cdot 1000 \cdot |0.6 + 1.131j| / |3.1 + 1.131j| = 776.0\)</span> V, twice as much. The
+test suite checks both solvers against this closed form.</p>
 
 
 

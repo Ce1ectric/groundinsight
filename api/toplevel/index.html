@@ -3822,18 +3822,18 @@ but the difference has to be visible rather than inferred from a
 documentation chapter.</p>
 <p>Current cases:</p>
 <ul>
-<li>the FFT solver meeting a branch with mutual coupling, which it does
-  not evaluate (the stationary solver and the state-space solver do),</li>
+<li>the FFT window ending while the response still rings, so that its tail
+  wraps around into the start of the trace,</li>
+<li>buses without a path to earth at 0 Hz, where the FFT solver leaves out
+  the constant component of the response,</li>
 <li>either transient solver meeting an active fault with per-frequency
   <code>scalings</code> other than 1, which is a frequency-domain concept the
   time-domain source waveform replaces,</li>
 <li>a mutual inductance larger than the branch's own <code>L_self</code>, which is
   not physically realisable for two coupled conductors and is almost
   always a mH/H unit slip,</li>
-<li>the state-space solver meeting a voltage source that reaches the fault,
-  whose coupling it does not model (code <code>TRANSIENT_COUPLING_SKIPPED</code>),
-  or a purely resistive branch carrying mutual data
-  (<code>TRANSIENT_RESISTIVE_COUPLING_IGNORED</code>).</li>
+<li>the state-space solver meeting a purely resistive branch that carries
+  mutual data (code <code>TRANSIENT_RESISTIVE_COUPLING_IGNORED</code>).</li>
 </ul>
 
 

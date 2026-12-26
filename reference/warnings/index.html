@@ -3519,22 +3519,24 @@ which has no code.</p>
 <td><code>DCLimitWarning</code></td>
 <td>warning</td>
 <td>–</td>
-<td>An impedance formula is evaluated at 0 Hz and the limit needs a decision: it has a <strong>pole</strong> (modelled as an open circuit — right for a series capacitance), it <strong>converges only slowly</strong> (the value reached is an approximation of the limit, e.g. <code>sqrt(f)</code> or <code>log(f)</code> terms), it carries a <strong>finite reactance</strong> (the 0 Hz bin takes the real part and drops the reactance), or it is <strong>zero</strong> (an ideal short: modelled with a stand-in of √ε times the smallest other impedance of the network). Only the 0 Hz bin is affected.</td>
+<td>An impedance formula is evaluated at 0 Hz and the limit needs a decision: it has a <strong>pole</strong> (modelled as an open circuit — right for a series capacitance), it <strong>converges only slowly</strong> (the value reached is an approximation of the limit, e.g. <code>sqrt(f)</code> or <code>log(f)</code> terms), it carries a <strong>finite reactance</strong> (the 0 Hz bin takes the real part and drops the reactance), or it is <strong>zero</strong> (an ideal short: modelled with a stand-in of √ε times the smallest other impedance of the network). Only what is calculated at 0 Hz is affected.</td>
 <td>Write reactances as <code>j*2*pi*f*L</code> so they vanish at DC; state a known DC value as a term without <code>f</code>; give an ideal bond a small resistance or merge its two buses. See <a href="../formula-syntax/#direct-current-f-0">Formula syntax: direct current</a>.</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_MODEL</code></td>
 <td><code>TransientModelWarning</code></td>
 <td>warning</td>
-<td>coupled branches (FFT coupling case)</td>
-<td>The transient model is narrower than the input: the <strong>FFT solver ignores mutual coupling</strong> (the EPR comes out higher, i.e. conservative), the <strong>FFT window ends while the response still rings</strong> (the tail wraps around), the active fault carries <strong>scalings other than 1</strong> (both solvers use the waveform as the literal injection), or a branch has <strong>|M_mutual| &gt; L_self</strong> (almost always a unit slip).</td>
-<td>Use <code>solver="state_space"</code> for coupled networks; lengthen <code>t_end</code> or pass <code>zero_pad=True</code>; scale the waveform itself; check the units of the RLC formulas.</td>
+<td>–</td>
+<td>The transient model is narrower than the input: the <strong>FFT window ends while the response still rings</strong> (the tail wraps around), stations have <strong>no path to earth at 0 Hz</strong> (capacitive electrodes), so the FFT solver leaves out the constant component, the active fault carries <strong>scalings other than 1</strong> (both solvers use the waveform as the literal injection), or a branch has <strong>|M_mutual| &gt; L_self</strong> (almost always a unit slip).</td>
+<td>Lengthen <code>t_end</code> or pass <code>zero_pad=True</code>; scale the waveform itself; check the units of the RLC formulas.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="codes-raised-during-a-solve">Codes raised during a solve<a class="headerlink" href="#codes-raised-during-a-solve" title="Permanent link">&para;</a></h2>
 <p>These are raised by <code>gi.run_fault</code> and <code>gi.solve</code> and stored in
-<code>Result.diagnostics</code>.</p>
+<code>Result.diagnostics</code>. A transient study raises <code>PHASE_PROXY</code> and
+<code>SOURCE_WITHOUT_PHASE_PATH</code> as well, for the same reasons; its result stores no
+diagnostics.</p>
 <table>
 <thead>
 <tr>
@@ -3811,31 +3813,23 @@ impedance is evaluated during the run; see <a href="#warning-classes">Warning cl
 <td><code>InputWarning</code></td>
 <td>warning</td>
 <td>the sources</td>
-<td><code>TransientStudy.solve(solver="fft")</code>: a source with a waveform has no galvanic connection to the fault bus and injects nothing.</td>
-<td>Check the topology.</td>
+<td><code>TransientStudy.solve</code>: a source with a waveform does not feed the fault and injects nothing. No active branch joins it to the fault bus, it belongs to another voltage level than the fault, or (state-space solver) the <code>source_impedance</code> of a voltage source is infinite at <code>f_eval</code>.</td>
+<td>Check the topology, the voltage levels and the source impedance.</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_BRANCH_SKIPPED</code></td>
 <td><code>InputWarning</code></td>
 <td>warning</td>
 <td>the branches</td>
-<td>State-space solver: branches without <code>R_self</code>/<code>L_self</code> are left out.</td>
+<td>State-space solver: the shields of branches without <code>R_self</code>/<code>L_self</code> are left out. Their phase conductors carry current all the same.</td>
 <td>Declare <code>R_self_formula</code> and <code>L_self_formula</code> on the branch types.</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_COUPLING_SKIPPED</code></td>
-<td><code>TransientModelWarning</code></td>
-<td>warning</td>
-<td>the voltage sources</td>
-<td>State-space solver: the coupling is modelled for current sources only.</td>
-<td>Use current sources for coupled studies.</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_RESISTIVE_COUPLING_IGNORED</code></td>
 <td><code>TransientModelWarning</code></td>
 <td>warning</td>
 <td>the branches</td>
-<td>State-space solver: <code>R_mutual</code>/<code>M_mutual</code> on branches without <code>L_self</code> are ignored.</td>
+<td>State-space solver: <code>R_mutual</code>/<code>M_mutual</code> on branches without <code>L_self</code>, or their neighbours in a <a href="../../explanation/trench/">trench</a>, are ignored.</td>
 <td>Give those branches an inductance.</td>
 </tr>
 <tr>
@@ -3845,22 +3839,6 @@ impedance is evaluated during the run; see <a href="#warning-classes">Warning cl
 <td>the neutral-point elements</td>
 <td>A transient study runs on a network with active neutral-point elements: the solvers apply the waveforms of the sources only, so the charging currents of the branches and the current through the neutral take no part.</td>
 <td>Study the transient of the source current alone, or set the elements inactive to make the choice explicit; neutral-point elements in the transient solvers are on the roadmap.</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_WITHOUT_TRENCH</code></td>
-<td><code>ModelAssumptionWarning</code></td>
-<td>warning</td>
-<td>the branches that share a trench</td>
-<td>A transient study runs on a network whose branches couple in a <a href="../../explanation/trench/">trench</a>: both solvers treat every branch on its own, so the potentials come out as without the trench.</td>
-<td>Compare <code>run_fault</code> with and without the trench to see what the coupling changes in the steady state.</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_PHASE_SPLIT</code></td>
-<td><code>ModelAssumptionWarning</code></td>
-<td>warning</td>
-<td>the coupled branches</td>
-<td>State-space solver on a meshed network: the phase split is taken at <code>f_eval</code> and depends on frequency here, so a DC offset and harmonics are split as at <code>f_eval</code> (1.5 % of the peak on a ring with an overhead section, <a href="../../explanation/program-comparison/#in-the-time-domain">compared with ngspice</a>).</td>
-<td>Accept, or compare with <code>run_fault</code> at the frequencies of interest.</td>
 </tr>
 <tr>
 <td><code>PROJECT_FILE_LEGACY_ENCODING</code></td>
@@ -4138,7 +4116,7 @@ the input has no effect.</p>
 <td><code>InputWarning</code></td>
 <td>error</td>
 <td>the buses of the island</td>
-<td>Buses joined by grounding conductors have no electrode and therefore no reference to earth; their potential is undefined and <code>run_fault</code> refuses the network.</td>
+<td>Buses joined by grounding conductors have no electrode, and no voltage source that feeds the fault ties them to an earthed bus, so they have no reference to earth; their potential is undefined and <code>run_fault</code> refuses the network. The message names the faults where that holds for some of them only.</td>
 <td>Give one bus of the group an electrode.</td>
 </tr>
 </tbody>

@@ -10362,7 +10362,7 @@ category and the function whose docstring describes the condition:</p>
 <tr>
 <td><code>PHASE_PROXY</code></td>
 <td><code>ModelAssumptionWarning</code></td>
-<td><code>run_fault</code>: a meshed phase network split, or the current of a voltage source computed, with proxy impedances</td>
+<td><code>run_fault</code>, <code>TransientStudy.solve</code>: a meshed phase network split, or the current of a voltage source computed, with proxy impedances</td>
 </tr>
 <tr>
 <td><code>PROJECT_FILE_LEGACY_ENCODING</code></td>
@@ -10427,7 +10427,7 @@ category and the function whose docstring describes the condition:</p>
 <tr>
 <td><code>SOURCE_WITHOUT_PHASE_PATH</code></td>
 <td><code>ModelAssumptionWarning</code></td>
-<td><code>run_fault</code>: a source with no phase-conductor path to the fault</td>
+<td><code>run_fault</code>, <code>TransientStudy.solve</code>: a source with no phase-conductor path to the fault</td>
 </tr>
 <tr>
 <td><code>THERMAL_DATA_INCOMPLETE</code></td>
@@ -10452,12 +10452,7 @@ category and the function whose docstring describes the condition:</p>
 <tr>
 <td><code>TRANSIENT_BRANCH_SKIPPED</code></td>
 <td><code>InputWarning</code></td>
-<td><code>TransientStudy.solve</code> (state space): branches without <code>R_self</code>/<code>L_self</code></td>
-</tr>
-<tr>
-<td><code>TRANSIENT_COUPLING_SKIPPED</code></td>
-<td><code>TransientModelWarning</code></td>
-<td><code>TransientStudy.solve</code> (state space): coupling of voltage sources</td>
+<td><code>TransientStudy.solve</code> (state space): shields of branches without <code>R_self</code>/<code>L_self</code></td>
 </tr>
 <tr>
 <td><code>TRANSIENT_MODEL</code></td>
@@ -10465,19 +10460,9 @@ category and the function whose docstring describes the condition:</p>
 <td><code>TransientStudy.solve</code>: the model is narrower than the input</td>
 </tr>
 <tr>
-<td><code>TRANSIENT_PHASE_SPLIT</code></td>
-<td><code>ModelAssumptionWarning</code></td>
-<td><code>TransientStudy.solve</code> (state space): frequency-dependent phase split</td>
-</tr>
-<tr>
 <td><code>TRANSIENT_WITHOUT_NEUTRALS</code></td>
 <td><code>ModelAssumptionWarning</code></td>
 <td><code>TransientStudy.solve</code>: neutral-point elements and charging currents take no part</td>
-</tr>
-<tr>
-<td><code>TRANSIENT_WITHOUT_TRENCH</code></td>
-<td><code>ModelAssumptionWarning</code></td>
-<td><code>TransientStudy.solve</code>: the coupling between the branches of a trench is left out</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_RESISTIVE_COUPLING_IGNORED</code></td>
@@ -10487,7 +10472,7 @@ category and the function whose docstring describes the condition:</p>
 <tr>
 <td><code>TRANSIENT_SOURCE_NOT_CONNECTED</code></td>
 <td><code>InputWarning</code></td>
-<td><code>TransientStudy.solve</code> (FFT): a source without connection to the fault</td>
+<td><code>TransientStudy.solve</code>: a source with a waveform that does not feed the fault</td>
 </tr>
 </tbody>
 </table>
@@ -11975,189 +11960,189 @@ with the result in <code>Result.diagnostics</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/checks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-985"> 985</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-986"> 986</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-987"> 987</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-988"> 988</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-989"> 989</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-990"> 990</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-991"> 991</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-992"> 992</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-993"> 993</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-994"> 994</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-995"> 995</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-996"> 996</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-997"> 997</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-998"> 998</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-999"> 999</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1000">1000</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1001">1001</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1002">1002</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1003">1003</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1004">1004</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1005">1005</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1006">1006</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1007">1007</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1008">1008</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1009">1009</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1010">1010</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1011">1011</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1012">1012</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1013">1013</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1014">1014</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1015">1015</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1016">1016</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1017">1017</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1018">1018</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1019">1019</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1020">1020</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1021">1021</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1022">1022</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1023">1023</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1024">1024</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1025">1025</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1026">1026</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1027">1027</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1028">1028</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1029">1029</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1030">1030</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1031">1031</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1032">1032</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1033">1033</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1034">1034</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1035">1035</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1036">1036</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1037">1037</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1038">1038</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1039">1039</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1040">1040</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1041">1041</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1042">1042</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1043">1043</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1044">1044</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1045">1045</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1046">1046</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1047">1047</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1048">1048</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1049">1049</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1050">1050</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1051">1051</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1052">1052</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1053">1053</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1054">1054</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1055">1055</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1056">1056</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1057">1057</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1058">1058</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1059">1059</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1060">1060</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1061">1061</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1062">1062</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1063">1063</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1064">1064</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1065">1065</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1066">1066</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1067">1067</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1068">1068</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1069">1069</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1070">1070</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1071">1071</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1072">1072</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1073">1073</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1074">1074</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1075">1075</a></span>
-<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1076">1076</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.checks.check_network--source--__codelineno-0-985" name="groundinsight.checks.check_network--source--__codelineno-0-985"></a><span class="k">def</span><span class="w"> </span><span class="nf">check_network</span><span class="p">(</span><span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fault</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">]:</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-986" name="groundinsight.checks.check_network--source--__codelineno-0-986"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-987" name="groundinsight.checks.check_network--source--__codelineno-0-987"></a><span class="sd">    Every problem of a network, as data, without raising.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-988" name="groundinsight.checks.check_network--source--__codelineno-0-988"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-989" name="groundinsight.checks.check_network--source--__codelineno-0-989"></a><span class="sd">    Runs the structural checks listed in :data:`CHECK_CODES` -- elements and</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-990" name="groundinsight.checks.check_network--source--__codelineno-0-990"></a><span class="sd">    references, frequencies, excitation, the impedances the solver will invert,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-991" name="groundinsight.checks.check_network--source--__codelineno-0-991"></a><span class="sd">    source coverage, fault location and reachability, isolated buses,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-992" name="groundinsight.checks.check_network--source--__codelineno-0-992"></a><span class="sd">    earthing islands without a reference to earth, trenches -- and returns all</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-993" name="groundinsight.checks.check_network--source--__codelineno-0-993"></a><span class="sd">    findings at once. Package warnings raised along the way (for example the</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-994" name="groundinsight.checks.check_network--source--__codelineno-0-994"></a><span class="sd">    ``FREQUENCY_ORDER`` warning of the frequency validator) are included with</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-995" name="groundinsight.checks.check_network--source--__codelineno-0-995"></a><span class="sd">    their own codes.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-996" name="groundinsight.checks.check_network--source--__codelineno-0-996"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-997" name="groundinsight.checks.check_network--source--__codelineno-0-997"></a><span class="sd">    Parameters</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-998" name="groundinsight.checks.check_network--source--__codelineno-0-998"></a><span class="sd">    ----------</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-999" name="groundinsight.checks.check_network--source--__codelineno-0-999"></a><span class="sd">    network : Network</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1000" name="groundinsight.checks.check_network--source--__codelineno-0-1000"></a><span class="sd">        The network to check. It is not modified; formulas that have to be</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1001" name="groundinsight.checks.check_network--source--__codelineno-0-1001"></a><span class="sd">        evaluated are evaluated on copies of the elements.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1002" name="groundinsight.checks.check_network--source--__codelineno-0-1002"></a><span class="sd">    fault : str, optional</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1003" name="groundinsight.checks.check_network--source--__codelineno-0-1003"></a><span class="sd">        Restrict the fault-specific checks (location, scalings, reachability)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1004" name="groundinsight.checks.check_network--source--__codelineno-0-1004"></a><span class="sd">        to this fault. Defaults to every fault of the network. A name that is</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1005" name="groundinsight.checks.check_network--source--__codelineno-0-1005"></a><span class="sd">        not a fault of the network is reported as ``FAULT_UNKNOWN``.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1006" name="groundinsight.checks.check_network--source--__codelineno-0-1006"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1007" name="groundinsight.checks.check_network--source--__codelineno-0-1007"></a><span class="sd">    Returns</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1008" name="groundinsight.checks.check_network--source--__codelineno-0-1008"></a><span class="sd">    -------</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1009" name="groundinsight.checks.check_network--source--__codelineno-0-1009"></a><span class="sd">    list of Diagnostic</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1010" name="groundinsight.checks.check_network--source--__codelineno-0-1010"></a><span class="sd">        One record per problem, network-level ones first, then per element in</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1011" name="groundinsight.checks.check_network--source--__codelineno-0-1011"></a><span class="sd">        the network's order; empty for a network that is ready to solve.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1012" name="groundinsight.checks.check_network--source--__codelineno-0-1012"></a><span class="sd">        ``severity`` is ``"error"`` where ``run_fault`` would raise or return</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1013" name="groundinsight.checks.check_network--source--__codelineno-0-1013"></a><span class="sd">        an answer that does not describe the network, and ``"warning"`` where</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1014" name="groundinsight.checks.check_network--source--__codelineno-0-1014"></a><span class="sd">        the network solves but part of the input has no effect or a default</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1015" name="groundinsight.checks.check_network--source--__codelineno-0-1015"></a><span class="sd">        stands in.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1016" name="groundinsight.checks.check_network--source--__codelineno-0-1016"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1017" name="groundinsight.checks.check_network--source--__codelineno-0-1017"></a><span class="sd">    Notes</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1018" name="groundinsight.checks.check_network--source--__codelineno-0-1018"></a><span class="sd">    -----</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1019" name="groundinsight.checks.check_network--source--__codelineno-0-1019"></a><span class="sd">    The function never raises. An argument that is not a network yields a</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1020" name="groundinsight.checks.check_network--source--__codelineno-0-1020"></a><span class="sd">    single ``NOT_A_NETWORK`` record; a check that crashes on an unexpected</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1021" name="groundinsight.checks.check_network--source--__codelineno-0-1021"></a><span class="sd">    malformation yields ``CHECK_FAILED`` and the remaining checks still run.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1022" name="groundinsight.checks.check_network--source--__codelineno-0-1022"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1023" name="groundinsight.checks.check_network--source--__codelineno-0-1023"></a><span class="sd">    The checks are structural and cheap (no assembly, no solve), so a GUI can</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1024" name="groundinsight.checks.check_network--source--__codelineno-0-1024"></a><span class="sd">    run them after every edit. Conditions that only the solve can detect --</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1025" name="groundinsight.checks.check_network--source--__codelineno-0-1025"></a><span class="sd">    model assumptions such as a heuristic phase-current split -- are reported</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1026" name="groundinsight.checks.check_network--source--__codelineno-0-1026"></a><span class="sd">    with the result in ``Result.diagnostics``.</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1027" name="groundinsight.checks.check_network--source--__codelineno-0-1027"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1028" name="groundinsight.checks.check_network--source--__codelineno-0-1028"></a><span class="sd">    Examples</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1029" name="groundinsight.checks.check_network--source--__codelineno-0-1029"></a><span class="sd">    --------</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1030" name="groundinsight.checks.check_network--source--__codelineno-0-1030"></a><span class="sd">    &gt;&gt;&gt; import groundinsight as gi</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1031" name="groundinsight.checks.check_network--source--__codelineno-0-1031"></a><span class="sd">    &gt;&gt;&gt; bus_type = gi.BusType(name="BT", system_type="MV", voltage_level=20.0,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1032" name="groundinsight.checks.check_network--source--__codelineno-0-1032"></a><span class="sd">    ...                       impedance_formula="0.01*rho")</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1033" name="groundinsight.checks.check_network--source--__codelineno-0-1033"></a><span class="sd">    &gt;&gt;&gt; net = gi.create_network(name="demo", frequencies=[50.0])</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1034" name="groundinsight.checks.check_network--source--__codelineno-0-1034"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b0", type=bus_type, network=net)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1035" name="groundinsight.checks.check_network--source--__codelineno-0-1035"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b1", type=bus_type, network=net)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1036" name="groundinsight.checks.check_network--source--__codelineno-0-1036"></a><span class="sd">    &gt;&gt;&gt; [(d.code, d.severity) for d in gi.check_network(net)]</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1037" name="groundinsight.checks.check_network--source--__codelineno-0-1037"></a><span class="sd">    [('NO_SOURCE', 'error'), ('NO_FAULT', 'error'), ('ISOLATED_BUS', 'warning'), ('ISOLATED_BUS', 'warning')]</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1038" name="groundinsight.checks.check_network--source--__codelineno-0-1038"></a><span class="sd">    """</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1039" name="groundinsight.checks.check_network--source--__codelineno-0-1039"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">network</span><span class="p">,</span> <span class="n">Network</span><span class="p">):</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1040" name="groundinsight.checks.check_network--source--__codelineno-0-1040"></a>        <span class="k">return</span> <span class="p">[</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1041" name="groundinsight.checks.check_network--source--__codelineno-0-1041"></a>            <span class="n">Diagnostic</span><span class="p">(</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1042" name="groundinsight.checks.check_network--source--__codelineno-0-1042"></a>                <span class="n">code</span><span class="o">=</span><span class="s2">"NOT_A_NETWORK"</span><span class="p">,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1043" name="groundinsight.checks.check_network--source--__codelineno-0-1043"></a>                <span class="n">severity</span><span class="o">=</span><span class="n">CHECK_CODES</span><span class="p">[</span><span class="s2">"NOT_A_NETWORK"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1044" name="groundinsight.checks.check_network--source--__codelineno-0-1044"></a>                <span class="n">category</span><span class="o">=</span><span class="s2">"InputWarning"</span><span class="p">,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1045" name="groundinsight.checks.check_network--source--__codelineno-0-1045"></a>                <span class="n">message</span><span class="o">=</span><span class="p">(</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1046" name="groundinsight.checks.check_network--source--__codelineno-0-1046"></a>                    <span class="s2">"check_network() needs a groundinsight Network, got "</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1047" name="groundinsight.checks.check_network--source--__codelineno-0-1047"></a>                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">network</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1048" name="groundinsight.checks.check_network--source--__codelineno-0-1048"></a>                <span class="p">),</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1049" name="groundinsight.checks.check_network--source--__codelineno-0-1049"></a>                <span class="n">elements</span><span class="o">=</span><span class="p">[],</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1050" name="groundinsight.checks.check_network--source--__codelineno-0-1050"></a>            <span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1051" name="groundinsight.checks.check_network--source--__codelineno-0-1051"></a>        <span class="p">]</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1052" name="groundinsight.checks.check_network--source--__codelineno-0-1052"></a>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1053" name="groundinsight.checks.check_network--source--__codelineno-0-1053"></a>    <span class="n">report</span> <span class="o">=</span> <span class="n">_Report</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1054" name="groundinsight.checks.check_network--source--__codelineno-0-1054"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"elements"</span><span class="p">,</span> <span class="n">_check_elements</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1055" name="groundinsight.checks.check_network--source--__codelineno-0-1055"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"frequency"</span><span class="p">,</span> <span class="n">_check_frequencies</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1056" name="groundinsight.checks.check_network--source--__codelineno-0-1056"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"excitation"</span><span class="p">,</span> <span class="n">_check_excitation</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1057" name="groundinsight.checks.check_network--source--__codelineno-0-1057"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">,</span> <span class="n">_check_references</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1058" name="groundinsight.checks.check_network--source--__codelineno-0-1058"></a>    <span class="k">if</span> <span class="n">fault</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1059" name="groundinsight.checks.check_network--source--__codelineno-0-1059"></a>        <span class="n">report</span><span class="o">.</span><span class="n">checked_faults</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">faults</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1060" name="groundinsight.checks.check_network--source--__codelineno-0-1060"></a>    <span class="k">elif</span> <span class="n">fault</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">faults</span><span class="p">:</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1061" name="groundinsight.checks.check_network--source--__codelineno-0-1061"></a>        <span class="n">report</span><span class="o">.</span><span class="n">checked_faults</span> <span class="o">=</span> <span class="p">[</span><span class="n">fault</span><span class="p">]</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1062" name="groundinsight.checks.check_network--source--__codelineno-0-1062"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1063" name="groundinsight.checks.check_network--source--__codelineno-0-1063"></a>        <span class="n">report</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1064" name="groundinsight.checks.check_network--source--__codelineno-0-1064"></a>            <span class="s2">"FAULT_UNKNOWN"</span><span class="p">,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1065" name="groundinsight.checks.check_network--source--__codelineno-0-1065"></a>            <span class="sa">f</span><span class="s2">"Fault '</span><span class="si">{</span><span class="n">fault</span><span class="si">}</span><span class="s2">' does not exist in network '</span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">'. "</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1066" name="groundinsight.checks.check_network--source--__codelineno-0-1066"></a>            <span class="sa">f</span><span class="s2">"Available: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">faults</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span><span class="p">,</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1067" name="groundinsight.checks.check_network--source--__codelineno-0-1067"></a>            <span class="p">[(</span><span class="s2">"fault"</span><span class="p">,</span> <span class="n">fault</span><span class="p">)],</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1068" name="groundinsight.checks.check_network--source--__codelineno-0-1068"></a>        <span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1069" name="groundinsight.checks.check_network--source--__codelineno-0-1069"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"impedance"</span><span class="p">,</span> <span class="n">_check_impedances</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1070" name="groundinsight.checks.check_network--source--__codelineno-0-1070"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"characteristic"</span><span class="p">,</span> <span class="n">_check_characteristics</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1071" name="groundinsight.checks.check_network--source--__codelineno-0-1071"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="n">_check_sources</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1072" name="groundinsight.checks.check_network--source--__codelineno-0-1072"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"fault"</span><span class="p">,</span> <span class="n">_check_faults</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1073" name="groundinsight.checks.check_network--source--__codelineno-0-1073"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"supply"</span><span class="p">,</span> <span class="n">_check_supply</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1074" name="groundinsight.checks.check_network--source--__codelineno-0-1074"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"topology"</span><span class="p">,</span> <span class="n">_check_topology</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1075" name="groundinsight.checks.check_network--source--__codelineno-0-1075"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"trench"</span><span class="p">,</span> <span class="n">_check_trenches</span><span class="p">)</span>
-<a id="groundinsight.checks.check_network--source--__codelineno-0-1076" name="groundinsight.checks.check_network--source--__codelineno-0-1076"></a>    <span class="k">return</span> <span class="n">unique</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">records</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1105">1105</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1106">1106</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1107">1107</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1108">1108</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1109">1109</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1110">1110</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1111">1111</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1112">1112</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1113">1113</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1114">1114</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1115">1115</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1116">1116</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1117">1117</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1118">1118</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1119">1119</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1120">1120</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1121">1121</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1122">1122</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1123">1123</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1124">1124</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1125">1125</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1126">1126</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1127">1127</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1128">1128</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1129">1129</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1130">1130</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1131">1131</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1132">1132</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1133">1133</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1134">1134</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1135">1135</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1136">1136</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1137">1137</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1138">1138</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1139">1139</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1140">1140</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1141">1141</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1142">1142</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1143">1143</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1144">1144</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1145">1145</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1146">1146</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1147">1147</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1148">1148</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1149">1149</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1150">1150</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1151">1151</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1152">1152</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1153">1153</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1154">1154</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1155">1155</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1156">1156</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1157">1157</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1158">1158</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1159">1159</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1160">1160</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1161">1161</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1162">1162</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1163">1163</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1164">1164</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1165">1165</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1166">1166</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1167">1167</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1168">1168</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1169">1169</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1170">1170</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1171">1171</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1172">1172</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1173">1173</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1174">1174</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1175">1175</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1176">1176</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1177">1177</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1178">1178</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1179">1179</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1180">1180</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1181">1181</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1182">1182</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1183">1183</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1184">1184</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1185">1185</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1186">1186</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1187">1187</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1188">1188</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1189">1189</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1190">1190</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1191">1191</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1192">1192</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1193">1193</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1194">1194</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1195">1195</a></span>
+<span class="normal"><a href="#groundinsight.checks.check_network--source--__codelineno-0-1196">1196</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.checks.check_network--source--__codelineno-0-1105" name="groundinsight.checks.check_network--source--__codelineno-0-1105"></a><span class="k">def</span><span class="w"> </span><span class="nf">check_network</span><span class="p">(</span><span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fault</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">]:</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1106" name="groundinsight.checks.check_network--source--__codelineno-0-1106"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1107" name="groundinsight.checks.check_network--source--__codelineno-0-1107"></a><span class="sd">    Every problem of a network, as data, without raising.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1108" name="groundinsight.checks.check_network--source--__codelineno-0-1108"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1109" name="groundinsight.checks.check_network--source--__codelineno-0-1109"></a><span class="sd">    Runs the structural checks listed in :data:`CHECK_CODES` -- elements and</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1110" name="groundinsight.checks.check_network--source--__codelineno-0-1110"></a><span class="sd">    references, frequencies, excitation, the impedances the solver will invert,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1111" name="groundinsight.checks.check_network--source--__codelineno-0-1111"></a><span class="sd">    source coverage, fault location and reachability, isolated buses,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1112" name="groundinsight.checks.check_network--source--__codelineno-0-1112"></a><span class="sd">    earthing islands without a reference to earth, trenches -- and returns all</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1113" name="groundinsight.checks.check_network--source--__codelineno-0-1113"></a><span class="sd">    findings at once. Package warnings raised along the way (for example the</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1114" name="groundinsight.checks.check_network--source--__codelineno-0-1114"></a><span class="sd">    ``FREQUENCY_ORDER`` warning of the frequency validator) are included with</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1115" name="groundinsight.checks.check_network--source--__codelineno-0-1115"></a><span class="sd">    their own codes.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1116" name="groundinsight.checks.check_network--source--__codelineno-0-1116"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1117" name="groundinsight.checks.check_network--source--__codelineno-0-1117"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1118" name="groundinsight.checks.check_network--source--__codelineno-0-1118"></a><span class="sd">    ----------</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1119" name="groundinsight.checks.check_network--source--__codelineno-0-1119"></a><span class="sd">    network : Network</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1120" name="groundinsight.checks.check_network--source--__codelineno-0-1120"></a><span class="sd">        The network to check. It is not modified; formulas that have to be</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1121" name="groundinsight.checks.check_network--source--__codelineno-0-1121"></a><span class="sd">        evaluated are evaluated on copies of the elements.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1122" name="groundinsight.checks.check_network--source--__codelineno-0-1122"></a><span class="sd">    fault : str, optional</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1123" name="groundinsight.checks.check_network--source--__codelineno-0-1123"></a><span class="sd">        Restrict the fault-specific checks (location, scalings, reachability)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1124" name="groundinsight.checks.check_network--source--__codelineno-0-1124"></a><span class="sd">        to this fault. Defaults to every fault of the network. A name that is</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1125" name="groundinsight.checks.check_network--source--__codelineno-0-1125"></a><span class="sd">        not a fault of the network is reported as ``FAULT_UNKNOWN``.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1126" name="groundinsight.checks.check_network--source--__codelineno-0-1126"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1127" name="groundinsight.checks.check_network--source--__codelineno-0-1127"></a><span class="sd">    Returns</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1128" name="groundinsight.checks.check_network--source--__codelineno-0-1128"></a><span class="sd">    -------</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1129" name="groundinsight.checks.check_network--source--__codelineno-0-1129"></a><span class="sd">    list of Diagnostic</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1130" name="groundinsight.checks.check_network--source--__codelineno-0-1130"></a><span class="sd">        One record per problem, network-level ones first, then per element in</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1131" name="groundinsight.checks.check_network--source--__codelineno-0-1131"></a><span class="sd">        the network's order; empty for a network that is ready to solve.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1132" name="groundinsight.checks.check_network--source--__codelineno-0-1132"></a><span class="sd">        ``severity`` is ``"error"`` where ``run_fault`` would raise or return</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1133" name="groundinsight.checks.check_network--source--__codelineno-0-1133"></a><span class="sd">        an answer that does not describe the network, and ``"warning"`` where</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1134" name="groundinsight.checks.check_network--source--__codelineno-0-1134"></a><span class="sd">        the network solves but part of the input has no effect or a default</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1135" name="groundinsight.checks.check_network--source--__codelineno-0-1135"></a><span class="sd">        stands in.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1136" name="groundinsight.checks.check_network--source--__codelineno-0-1136"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1137" name="groundinsight.checks.check_network--source--__codelineno-0-1137"></a><span class="sd">    Notes</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1138" name="groundinsight.checks.check_network--source--__codelineno-0-1138"></a><span class="sd">    -----</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1139" name="groundinsight.checks.check_network--source--__codelineno-0-1139"></a><span class="sd">    The function never raises. An argument that is not a network yields a</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1140" name="groundinsight.checks.check_network--source--__codelineno-0-1140"></a><span class="sd">    single ``NOT_A_NETWORK`` record; a check that crashes on an unexpected</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1141" name="groundinsight.checks.check_network--source--__codelineno-0-1141"></a><span class="sd">    malformation yields ``CHECK_FAILED`` and the remaining checks still run.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1142" name="groundinsight.checks.check_network--source--__codelineno-0-1142"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1143" name="groundinsight.checks.check_network--source--__codelineno-0-1143"></a><span class="sd">    The checks are structural and cheap (no assembly, no solve), so a GUI can</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1144" name="groundinsight.checks.check_network--source--__codelineno-0-1144"></a><span class="sd">    run them after every edit. Conditions that only the solve can detect --</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1145" name="groundinsight.checks.check_network--source--__codelineno-0-1145"></a><span class="sd">    model assumptions such as a heuristic phase-current split -- are reported</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1146" name="groundinsight.checks.check_network--source--__codelineno-0-1146"></a><span class="sd">    with the result in ``Result.diagnostics``.</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1147" name="groundinsight.checks.check_network--source--__codelineno-0-1147"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1148" name="groundinsight.checks.check_network--source--__codelineno-0-1148"></a><span class="sd">    Examples</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1149" name="groundinsight.checks.check_network--source--__codelineno-0-1149"></a><span class="sd">    --------</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1150" name="groundinsight.checks.check_network--source--__codelineno-0-1150"></a><span class="sd">    &gt;&gt;&gt; import groundinsight as gi</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1151" name="groundinsight.checks.check_network--source--__codelineno-0-1151"></a><span class="sd">    &gt;&gt;&gt; bus_type = gi.BusType(name="BT", system_type="MV", voltage_level=20.0,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1152" name="groundinsight.checks.check_network--source--__codelineno-0-1152"></a><span class="sd">    ...                       impedance_formula="0.01*rho")</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1153" name="groundinsight.checks.check_network--source--__codelineno-0-1153"></a><span class="sd">    &gt;&gt;&gt; net = gi.create_network(name="demo", frequencies=[50.0])</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1154" name="groundinsight.checks.check_network--source--__codelineno-0-1154"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b0", type=bus_type, network=net)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1155" name="groundinsight.checks.check_network--source--__codelineno-0-1155"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b1", type=bus_type, network=net)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1156" name="groundinsight.checks.check_network--source--__codelineno-0-1156"></a><span class="sd">    &gt;&gt;&gt; [(d.code, d.severity) for d in gi.check_network(net)]</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1157" name="groundinsight.checks.check_network--source--__codelineno-0-1157"></a><span class="sd">    [('NO_SOURCE', 'error'), ('NO_FAULT', 'error'), ('ISOLATED_BUS', 'warning'), ('ISOLATED_BUS', 'warning')]</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1158" name="groundinsight.checks.check_network--source--__codelineno-0-1158"></a><span class="sd">    """</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1159" name="groundinsight.checks.check_network--source--__codelineno-0-1159"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">network</span><span class="p">,</span> <span class="n">Network</span><span class="p">):</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1160" name="groundinsight.checks.check_network--source--__codelineno-0-1160"></a>        <span class="k">return</span> <span class="p">[</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1161" name="groundinsight.checks.check_network--source--__codelineno-0-1161"></a>            <span class="n">Diagnostic</span><span class="p">(</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1162" name="groundinsight.checks.check_network--source--__codelineno-0-1162"></a>                <span class="n">code</span><span class="o">=</span><span class="s2">"NOT_A_NETWORK"</span><span class="p">,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1163" name="groundinsight.checks.check_network--source--__codelineno-0-1163"></a>                <span class="n">severity</span><span class="o">=</span><span class="n">CHECK_CODES</span><span class="p">[</span><span class="s2">"NOT_A_NETWORK"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1164" name="groundinsight.checks.check_network--source--__codelineno-0-1164"></a>                <span class="n">category</span><span class="o">=</span><span class="s2">"InputWarning"</span><span class="p">,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1165" name="groundinsight.checks.check_network--source--__codelineno-0-1165"></a>                <span class="n">message</span><span class="o">=</span><span class="p">(</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1166" name="groundinsight.checks.check_network--source--__codelineno-0-1166"></a>                    <span class="s2">"check_network() needs a groundinsight Network, got "</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1167" name="groundinsight.checks.check_network--source--__codelineno-0-1167"></a>                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">network</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1168" name="groundinsight.checks.check_network--source--__codelineno-0-1168"></a>                <span class="p">),</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1169" name="groundinsight.checks.check_network--source--__codelineno-0-1169"></a>                <span class="n">elements</span><span class="o">=</span><span class="p">[],</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1170" name="groundinsight.checks.check_network--source--__codelineno-0-1170"></a>            <span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1171" name="groundinsight.checks.check_network--source--__codelineno-0-1171"></a>        <span class="p">]</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1172" name="groundinsight.checks.check_network--source--__codelineno-0-1172"></a>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1173" name="groundinsight.checks.check_network--source--__codelineno-0-1173"></a>    <span class="n">report</span> <span class="o">=</span> <span class="n">_Report</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1174" name="groundinsight.checks.check_network--source--__codelineno-0-1174"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"elements"</span><span class="p">,</span> <span class="n">_check_elements</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1175" name="groundinsight.checks.check_network--source--__codelineno-0-1175"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"frequency"</span><span class="p">,</span> <span class="n">_check_frequencies</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1176" name="groundinsight.checks.check_network--source--__codelineno-0-1176"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"excitation"</span><span class="p">,</span> <span class="n">_check_excitation</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1177" name="groundinsight.checks.check_network--source--__codelineno-0-1177"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">,</span> <span class="n">_check_references</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1178" name="groundinsight.checks.check_network--source--__codelineno-0-1178"></a>    <span class="k">if</span> <span class="n">fault</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1179" name="groundinsight.checks.check_network--source--__codelineno-0-1179"></a>        <span class="n">report</span><span class="o">.</span><span class="n">checked_faults</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">faults</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1180" name="groundinsight.checks.check_network--source--__codelineno-0-1180"></a>    <span class="k">elif</span> <span class="n">fault</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">faults</span><span class="p">:</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1181" name="groundinsight.checks.check_network--source--__codelineno-0-1181"></a>        <span class="n">report</span><span class="o">.</span><span class="n">checked_faults</span> <span class="o">=</span> <span class="p">[</span><span class="n">fault</span><span class="p">]</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1182" name="groundinsight.checks.check_network--source--__codelineno-0-1182"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1183" name="groundinsight.checks.check_network--source--__codelineno-0-1183"></a>        <span class="n">report</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1184" name="groundinsight.checks.check_network--source--__codelineno-0-1184"></a>            <span class="s2">"FAULT_UNKNOWN"</span><span class="p">,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1185" name="groundinsight.checks.check_network--source--__codelineno-0-1185"></a>            <span class="sa">f</span><span class="s2">"Fault '</span><span class="si">{</span><span class="n">fault</span><span class="si">}</span><span class="s2">' does not exist in network '</span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">'. "</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1186" name="groundinsight.checks.check_network--source--__codelineno-0-1186"></a>            <span class="sa">f</span><span class="s2">"Available: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">faults</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span><span class="p">,</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1187" name="groundinsight.checks.check_network--source--__codelineno-0-1187"></a>            <span class="p">[(</span><span class="s2">"fault"</span><span class="p">,</span> <span class="n">fault</span><span class="p">)],</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1188" name="groundinsight.checks.check_network--source--__codelineno-0-1188"></a>        <span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1189" name="groundinsight.checks.check_network--source--__codelineno-0-1189"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"impedance"</span><span class="p">,</span> <span class="n">_check_impedances</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1190" name="groundinsight.checks.check_network--source--__codelineno-0-1190"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"characteristic"</span><span class="p">,</span> <span class="n">_check_characteristics</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1191" name="groundinsight.checks.check_network--source--__codelineno-0-1191"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="n">_check_sources</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1192" name="groundinsight.checks.check_network--source--__codelineno-0-1192"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"fault"</span><span class="p">,</span> <span class="n">_check_faults</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1193" name="groundinsight.checks.check_network--source--__codelineno-0-1193"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"supply"</span><span class="p">,</span> <span class="n">_check_supply</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1194" name="groundinsight.checks.check_network--source--__codelineno-0-1194"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"topology"</span><span class="p">,</span> <span class="n">_check_topology</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1195" name="groundinsight.checks.check_network--source--__codelineno-0-1195"></a>    <span class="n">report</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"trench"</span><span class="p">,</span> <span class="n">_check_trenches</span><span class="p">)</span>
+<a id="groundinsight.checks.check_network--source--__codelineno-0-1196" name="groundinsight.checks.check_network--source--__codelineno-0-1196"></a>    <span class="k">return</span> <span class="n">unique</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">records</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -16339,7 +16324,7 @@ would exceed them.</p>
             <td>
               <div class="doc-md-description">
                 <p>Cap of the path enumeration on this session's network (the
-<code>"paths"</code> phase-current mode, the transient solver): it becomes the
+<code>"paths"</code> phase-current mode): it becomes the
 network's own :class:<code>groundinsight.PathfinderSettings</code>, so other
 sessions in the process keep theirs. <code>None</code> leaves the network's
 settings as they are.</p>
