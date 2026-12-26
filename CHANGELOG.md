@@ -74,7 +74,7 @@ version section when a release is cut.
 ### Changed
 
 - **Project files are written in schema version 3.** The layout is that of
-  version 2. The number is new because 2026.12.x would drop the place of a
+  version 2. The number is new because 2026.12.0 would drop the place of a
   branch in a trench and compute without the coupling; it refuses the file
   instead. Older files load unchanged, and `gi.Database` adds the five columns
   to an existing database when it opens it, after a backup.

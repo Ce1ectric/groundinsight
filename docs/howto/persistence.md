@@ -48,7 +48,7 @@ functions add the header, the encoding rules and the atomic write.
 
 !!! warning "Changed in schema version 3"
     The layout is that of version 2. The new version number stands for the
-    place of a branch in a trench, which 2026.12.x would drop to compute
+    place of a branch in a trench, which 2026.12.0 would drop to compute
     without the coupling between the cables; it refuses the file instead.
 
 ## Diagram, views and types

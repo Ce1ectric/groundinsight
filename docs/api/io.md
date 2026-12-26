@@ -362,7 +362,7 @@ text. The file holds two header keys and five sections:
 |---|---|---|
 | *(absent)* | 0.6.0 and earlier | the model dump only — read unchanged |
 | `1` | 2026.11.x | the two header keys next to the fields of the model dump |
-| `2` | 2026.12.x | the two header keys and the sections `network` (the model dump), `diagram`, `views`, `types` (catalogue types no element uses) and `criteria` (assessment criteria); the last two are optional when reading |
+| `2` | 2026.12.0 | the two header keys and the sections `network` (the model dump), `diagram`, `views`, `types` (catalogue types no element uses) and `criteria` (assessment criteria); the last two are optional when reading |
 | `3` | later releases | as version 2; the branches may name their place in a trench |
 
 A file with a newer `schema_version` than the running release supports is

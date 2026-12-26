@@ -82,7 +82,7 @@ script that read project files with ``Network.model_validate_json`` uses
 :func:`load_network_from_json` instead.
 
 Version 3 adds the place of a branch in a trench (the ``trench*`` fields of
-:class:`~groundinsight.Branch`). The layout is that of version 2; 2026.12.x
+:class:`~groundinsight.Branch`). The layout is that of version 2; 2026.12.0
 would drop the fields and compute without the coupling between the branches.
 
 When to increment :data:`SCHEMA_VERSION`
