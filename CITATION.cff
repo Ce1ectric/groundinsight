@@ -11,7 +11,7 @@ authors:
   - family-names: Ehlert
     given-names: Christian
     email: christian.ehlert@mailbox.org
-version: "2026.12.1"
+version: "2026.12.2"
 date-released: "2026-12-26"
 license: MIT
 repository-code: "https://github.com/Ce1ectric/groundinsight"

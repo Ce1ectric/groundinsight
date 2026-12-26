@@ -42,6 +42,12 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+_No changes yet._
+
+---
+
+## [2026.12.2] — 2026-12-26
+
 ### Breaking
 
 - **`gi.analyze_cuts` has no direction `source_loop` any more.** In a network
@@ -4023,7 +4029,8 @@ form — superseded by 0.2.0.
 
 ---
 
-[Unreleased]: https://github.com/Ce1ectric/groundinsight/compare/v2026.12.1...HEAD
+[Unreleased]: https://github.com/Ce1ectric/groundinsight/compare/v2026.12.2...HEAD
+[2026.12.2]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.2
 [2026.12.1]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.1
 [2026.12.0]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.0
 [2026.11.1]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.11.1
