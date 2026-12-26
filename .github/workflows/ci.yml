@@ -21,8 +21,9 @@ jobs:
   # Lint, never format (STD8): ruff and numpydoc at the versions the dev group
   # pins (tests/test_audit_pass19_standards.py keeps the two in step). A
   # finding fails the workflow and is fixed by a deliberate edit, never by a
-  # formatter. Python 3.12 is the floor, so numpydoc's parse also refuses
-  # syntax newer than the floor.
+  # formatter. Python 3.13, because on 3.12 numpydoc still brings a docutils
+  # with known advisories (pyproject.toml, dev group). Syntax newer than the
+  # floor is ruff's to refuse: its target version is 3.12.
   lint:
     name: Lint (ruff, numpydoc)
     runs-on: ubuntu-latest
@@ -32,10 +33,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python 3.12
+      - name: Set up Python 3.13
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install the pinned linters
         run: python -m pip install "ruff==0.17.4" "numpydoc==1.11.0"

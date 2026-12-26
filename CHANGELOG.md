@@ -81,6 +81,23 @@ version section when a release is cut.
   domain and full three-phase networks. ngspice is a system package, OpenDSS
   comes with the new optional Poetry group `programs`; without them the tests
   skip. The CI job `programs` installs both and fails if one is missing.
+- **The lock file holds docutils 0.23.2 only.** Versions before 0.23.1 carry
+  CVE-2026-144963 and CVE-2026-144966 (the LaTeX and the HTML writer, fed with
+  reStructuredText from somebody else), which turned the dependency audit red.
+  It is a development tool there: numpydoc brings it through sphinx, and the
+  library never depended on it. (The GUI gets docutils through NiceGUI, which
+  accepts the repaired release.) The last sphinx for Python 3.12 does not, so
+  the dev group installs numpydoc from Python 3.13 on, and the lint job runs on
+  3.13. The two docstring checks that used numpydoc's parser now read the
+  sections themselves and keep running on every supported version; from 3.13 on
+  a test holds their reading against numpydoc's.
+- **One dated exception in the dependency audit.** CVE-2026-137940 is a crash
+  in Pillow's `ImageMath`, which neither groundinsight nor a package in the
+  lock file uses. The repaired Pillow 13.1.0 is not released yet, so
+  `.github/pip-audit-ignore.txt` leaves the advisory out until 16 January 2027;
+  after that day the audit fails again. The tests of the audit script no longer
+  read the shipped list, so an expired entry fails the audit and not the test
+  suite.
 
 ---
 

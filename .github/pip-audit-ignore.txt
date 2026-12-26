@@ -15,3 +15,5 @@
 # The end date is mandatory. After it, the audit fails until the entry is
 # removed or renewed with a fresh reason -- an exception nobody re-examines
 # becomes permanent.
+
+CVE-2026-137940  # Pillow 13.0.0 crashes on INT32_MIN / -1 in ImageMath: groundinsight does not import Pillow, matplotlib brings it and does not use ImageMath, and the repaired 13.1.0 is planned for 2 January 2027; until 2027-01-16

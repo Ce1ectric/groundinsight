@@ -4,7 +4,7 @@ name: Dependency audit
 # database (audit pass 19, SEC2). The lock is audited rather than an
 # installed environment because it is the union of everything any job or
 # platform installs; see scripts/audit_dependencies.py for the details and
-# .github/pip-audit-ignore.txt for the (empty) ignore list.
+# .github/pip-audit-ignore.txt for the ignore list.
 on:
   push:
     branches: [main]
