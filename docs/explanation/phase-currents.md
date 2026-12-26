@@ -65,22 +65,31 @@ resistance of the conductor alone.
 [Bus and branch types from data sheets](../howto/types-from-datasheets.md#phase-impedance-for-rings-and-meshes)
 computes $Z_\text{red}$ for a real cable.
 
-The formula is optional, because in a network without cycles the split is
-fixed by the topology alone and the impedance value cannot change it.
+The formula is optional, because a current source on a network without cycles
+sends its full current over the one route there is, whatever the impedance. It
+is needed in a ring or mesh, and wherever a voltage source feeds the fault: the
+current of that source follows from the impedance of its loop.
 
 ## Without the formula: the proxy
 
-Where cycles exist and the formula is missing, the solve falls back to a
-proxy for $Z_\text{red}$ — `Z_self` for a branch with a grounding conductor,
-`length` for one without — and says so once per solve with a
-`ModelAssumptionWarning`, code `PHASE_PROXY`, whose `elements` are the branches. Those
-two quantities are not comparable, so the split between routes of different
-construction is then a heuristic. Declare the formula whenever the ring mixes
-cable and overhead line.
+Where the formula is missing, the solve falls back to a proxy for
+$Z_\text{red}$ — `Z_self` for a branch with a grounding conductor, `length` for
+one without — and says so once per solve with a `ModelAssumptionWarning`, code
+`PHASE_PROXY`, wherever that decides the result:
 
-The warning is raised only where it means something: in a network without a
-cycle around the fault, the proxy cannot change the result, and it stays
-silent. A branch whose shield is broken (`self_impedance_formula="nan"`) keeps
+- **In a ring or mesh** the two quantities are not comparable, so the split
+  between routes of different construction is a heuristic. Declare the formula
+  whenever the ring mixes cable and overhead line.
+- **With a voltage source**, in a radial network as well, the proxy sets the
+  fault current. A 20 kV cable of 5 km behind $0.5 + 2j\ \Omega$ carries 3130 A
+  with its $Z_\text{red}$ and 2113 A with the proxy, a third less and on the
+  unsafe side. Declare the formula, or enter the fault current of a
+  short-circuit calculation as a current source.
+
+The `elements` of the warning are the branches, the voltage sources and the
+fault. With current sources on a network without a cycle around the fault the
+proxy cannot change the result, and the warning stays silent. A branch whose
+shield is broken (`self_impedance_formula="nan"`) keeps
 its phase conductor in the phase network with the length proxy — a broken
 screen does not open the conductor next to it.
 

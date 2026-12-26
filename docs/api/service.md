@@ -211,7 +211,7 @@ category and the function whose docstring describes the condition:
 | `IMPORT_SWITCH_NOT_IMPORTED` | `InputWarning` | `from_pandapower`: closed bus-to-bus switches without `switch_branch_type` |
 | `IMPORT_VOLTAGE_LEVEL_MISMATCH` | `InputWarning` | `from_pandapower`: the default bus type declares another voltage level |
 | `PARALLEL_COEFFICIENT_DEFAULT` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: parallel routes with default coefficients |
-| `PHASE_PROXY` | `ModelAssumptionWarning` | `run_fault`: a meshed phase network split with proxy impedances |
+| `PHASE_PROXY` | `ModelAssumptionWarning` | `run_fault`: a meshed phase network split, or the current of a voltage source computed, with proxy impedances |
 | `PROJECT_FILE_LEGACY_ENCODING` | `InputWarning` | `load_network_from_json`: a file that is not UTF-8 |
 | `SC_DATA_INCOMPLETE` | `InputWarning` | `resolve_fault_sc_characteristics`: sources without IEC 60909 data |
 | `SC_KAPPA_MISSING` | `InputWarning` | `read_shortcircuit_results`: no `kappa` derivable for a bus |

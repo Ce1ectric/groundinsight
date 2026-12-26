@@ -549,9 +549,14 @@ def test_pq_ph4_thevenin_loops_are_not_part_of_the_earthing_impedance():
     rd = ref.reference_network(net, 50.0, "F1")
     z_ref = ref.driving_point_impedance(rd, "F")
     assert abs(complex(result.reduction_factor.z_earthing[50.0]) - z_ref) <= TOL * abs(z_ref)
-    # the solved system (with the loop closure) has a different driving point
-    with_loop = gi.analyze_cuts(net, fault="F1", cuts=[gi.Cut(name="all", branches=["L3"])])
-    assert abs(with_loop.z_driving_point[50.0] - z_ref) > 1e-3 * abs(z_ref)
+    analysis = gi.analyze_cuts(net, fault="F1", cuts=[gi.Cut(name="all", branches=["L3"])])
+    assert abs(analysis.z_driving_point[50.0] - z_ref) <= TOL * abs(z_ref)
+    # the solved matrix (with the loop closure) has a different driving point
+    system = net.electrical_network
+    unit = np.zeros(system.num_buses, dtype=complex)
+    unit[system.bus_indices["F"]] = 1.0
+    with_loop = np.linalg.solve(system.Y_matrices[50.0], unit)[system.bus_indices["F"]]
+    assert abs(with_loop - z_ref) > 1e-3 * abs(z_ref)
 
 
 LEGACY_RESULT = {

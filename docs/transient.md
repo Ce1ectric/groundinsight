@@ -353,6 +353,12 @@ Two cases:
    loop dynamics — including the L/R rise time of the fault current —
    without doing any Norton math by hand.
 
+In both cases the loop holds $Z_{\text{src}}$ and the earthing network, but not
+the phase conductors between $a$ and $b$, which `run_fault` includes. Add their
+impedance to `source_impedance`; without it the fault current comes out too
+high. The notebook [MV ring (transient)](examples/mv_ring_transient.ipynb)
+does so and meets the stationary solve in steady state.
+
 #### Which frequency is $f_{\text{eval}}$?
 
 The state-space model carries one set of `R` / `L` / `C` values and treats

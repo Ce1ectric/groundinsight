@@ -14,7 +14,7 @@ solvers and reads the warnings that come with them. The script is
 |---|---|---|
 | model | the stationary nodal system at every FFT bin, from the impedance formulas | a state-space model from the lumped R/L/C fields, evaluated at one frequency `f_eval` |
 | needs | the impedance formulas only | `R_formula` (and optionally `L_formula`, `C_formula`) on the bus types, `R_self_formula`, `L_self_formula` (`C_self_formula`, `R_mutual_formula`, `M_mutual_formula`) on the branch types |
-| sources | current sources with a galvanic connection to the fault bus | current and voltage (Thévenin) sources |
+| sources | current sources with a galvanic connection to the fault bus | current and voltage (Thévenin) sources; add the impedance of the phase conductors to `source_impedance` |
 | mutual coupling | **not modelled** — the earth potential rise comes out higher (conservative), and the solve says so | modelled for current sources |
 | frequency dependence | exact per bin | fixed at `f_eval` (the smallest positive network frequency, or `solve(..., f_eval=...)`) |
 | watch for | the window: the response must have decayed before `t_end` | branches without `R_self`/`L_self` are left out |

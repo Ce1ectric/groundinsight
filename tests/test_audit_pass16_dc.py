@@ -86,8 +86,9 @@ from tests._warning_policy import acknowledge
 #: to cover the ring-down.
 SHORT_WINDOW = acknowledge("TRANSIENT_RINGING")
 
-#: A DC study with a voltage source on coupled branches, on purpose.
-THEVENIN = acknowledge("THEVENIN_COUPLING")
+#: A DC study with a voltage source, whose branch type declares no
+#: phase_impedance_formula; the test is about the source impedance.
+THEVENIN = acknowledge("PHASE_PROXY_VOLTAGE_SOURCE")
 
 
 # ---------------------------------------------------------------------------

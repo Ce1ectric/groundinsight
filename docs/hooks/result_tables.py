@@ -223,7 +223,7 @@ FRAMES: Dict[str, FrameSpec] = {
     "cut_analysis": FrameSpec(("groundinsight.analysis.decomposition", "CUT_FRAME_SCHEMA"), {
         "fault": (NO_UNIT, "the analysed fault"),
         "fault_bus": (NO_UNIT, "bus the fault sits on, the reference point of the decomposition"),
-        "cut": (NO_UNIT, "name of the direction (a `Cut`, or the implicit `rest` / `source_loop` side)"),
+        "cut": (NO_UNIT, "name of the direction (a `Cut`, or the implicit `rest` side)"),
         "side_buses": (NO_UNIT, "buses seen through that cut, comma-separated"),
         "n_side_buses": (NO_UNIT, "number of buses on that side"),
         "branches": (NO_UNIT, "branches of the cut, comma-separated"),
@@ -233,7 +233,7 @@ FRAMES: Dict[str, FrameSpec] = {
         "Z_side_deg": ("°", "its angle"),
         "Z_local_Ohm": ("Ω", "impedance of the fault bus's own electrode"),
         "Z_parallel_Ohm": ("Ω", "Z_local in parallel with every Z_side"),
-        "Z_driving_point_Ohm": ("Ω", "driving-point impedance of the solved nodal system at the fault bus"),
+        "Z_driving_point_Ohm": ("Ω", "driving-point impedance of the earthing network at the fault bus: `Z_E`"),
         "identity_residual": (NO_UNIT, "|Z_parallel − Z_driving_point| / |Z_driving_point|; grows when the decomposition misses a current path"),
         "I_fault_A": ("A", "injection at the fault bus"),
         "I_local_A": ("A", "part of it taken by the fault bus's own electrode"),

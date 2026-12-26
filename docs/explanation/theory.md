@@ -278,7 +278,7 @@ lists what has been checked against what.
    and depends on the phase conductors between source and fault, so every
    branch type on that way needs a `phase_impedance_formula`. Without one the
    [proxy](phase-currents.md#without-the-formula-the-proxy) takes its place,
-   and `PHASE_PROXY` reports that for a meshed network only.
+   and the result says so (`PHASE_PROXY`).
 6. **A source on the fault bus counts as fault current.** The reduction
    factor divides by the sum of all sources that feed the fault,
    including one that sits on the fault bus itself, whose current never

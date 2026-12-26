@@ -98,7 +98,7 @@ from contextlib import contextmanager
 import numpy as np
 from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, issparse
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import breadth_first_order, connected_components
 from scipy.sparse.linalg import MatrixRankWarning, splu
 from groundinsight.models.core_models import (
     Network,
@@ -538,6 +538,84 @@ def _component_labels(matrix) -> np.ndarray:
     )
     _, labels = connected_components(graph, directed=False)
     return labels
+
+
+def _on_the_way(
+    ends: np.ndarray, conducting: np.ndarray, starts: np.ndarray, target: int, size: int
+) -> np.ndarray:
+    """
+    The branches between some buses and a target in a network without cycles.
+
+    Parameters
+    ----------
+    ends : numpy.ndarray
+        Bus index of the two ends of every branch, ``(2, m)``.
+    conducting : numpy.ndarray
+        Boolean mask of the branches that form the network: a tree that
+        contains the target and the starts.
+    starts : numpy.ndarray
+        Bus indices.
+    target : int
+        Bus index.
+    size : int
+        Number of buses.
+
+    Returns
+    -------
+    numpy.ndarray
+        Boolean mask over the branches: on the route of at least one start.
+    """
+    graph = csr_matrix((np.ones(int(conducting.sum())), tuple(ends[:, conducting])), shape=(size, size))
+    _, previous = breadth_first_order(graph, target, directed=False)
+    passed = np.zeros(size, dtype=bool)
+    for bus in starts.tolist():
+        while bus != target and not passed[bus]:
+            passed[bus] = True
+            bus = previous[bus]
+    # In a tree a bus and the one before it name one branch.
+    first, second = ends
+    return conducting & (
+        (passed[first] & (previous[first] == second)) | (passed[second] & (previous[second] == first))
+    )
+
+
+def _mesh_proxy_message(fault: str, branches: List[str], voltage_sources: List[str]) -> str:
+    """The text of ``PHASE_PROXY`` where the phase network has a cycle."""
+    driven = (
+        f" The current of the voltage source(s) "
+        f"{', '.join(repr(name) for name in voltage_sources)} rests on the same values."
+        if voltage_sources
+        else ""
+    )
+    return (
+        f"The phase network around fault '{fault}' carries at least one "
+        f"cycle, so the source current genuinely divides between routes -- "
+        f"and {len(branches)} of the branches in it declare no "
+        f"'phase_impedance_formula': {_shortlist(branches)}. Their phase "
+        f"admittance falls back to 1/Z_self for a branch with an intact "
+        f"grounding conductor and to 1/length (purely real) for one without, "
+        f"two quantities that are not comparable. The split between routes "
+        f"of different construction is therefore a heuristic, not a physical "
+        f"result.{driven} Set BranchType.phase_impedance_formula to make "
+        f"it physical."
+    )
+
+
+def _voltage_source_proxy_message(fault: str, branches: List[str], voltage_sources: List[str]) -> str:
+    """The text of ``PHASE_PROXY`` where a voltage source feeds a network without cycles."""
+    return (
+        f"Fault '{fault}' is fed by the voltage source(s) "
+        f"{', '.join(repr(name) for name in voltage_sources)}, whose current "
+        f"follows from the impedance of the phase conductors in the loop -- and "
+        f"{len(branches)} of the branches on the way declare no "
+        f"'phase_impedance_formula': {_shortlist(branches)}. Their phase "
+        f"impedance falls back to Z_self for a branch with an intact grounding "
+        f"conductor and to 1 Ohm per km (purely real) for one without. The fault "
+        f"current, and with it every potential and current of the result, is "
+        f"therefore an estimate. Set BranchType.phase_impedance_formula to make "
+        f"it physical, or enter a known fault current as a current source "
+        f"(gi.create_source)."
+    )
 
 
 def restricted_columns(
@@ -3760,20 +3838,10 @@ class ElectricalNetwork:
         _, labels = connected_components(graph, directed=False)
         in_component = labels == labels[fault_bus_idx]
 
-        # The proxy only ever influences the result where there is something to
-        # split: in a network without cycles every branch carries the full
-        # source current regardless of its impedance. Warning about the proxy on
-        # a radial network would be noise, so the warning is scoped to the
-        # meshed case and emitted once per solve rather than once per frequency.
-        # (The method returns at once when it has warned or nothing is proxied,
-        # so building its arguments is skipped in exactly those cases.)
+        # Asked once per frequency until it has warned; see there for when the
+        # proxy decides the result.
         if proxied_mask.any() and not self._phase_proxy_warned:
-            self._warn_phase_impedance_proxy(
-                [names[b] for b in rows[proxied_mask]],
-                dict(zip((names[b] for b in rows), y.tolist(), strict=True)),
-                set(np.flatnonzero(in_component).tolist()),
-                [names[b] for b in rows[broken_mask]],
-            )
+            self._warn_phase_impedance_proxy(column, y, in_component, proxied_mask, broken_mask)
 
         keep_mask = in_component.copy()
         keep_mask[fault_bus_idx] = False
@@ -3926,25 +3994,29 @@ class ElectricalNetwork:
 
     def _warn_phase_impedance_proxy(
         self,
-        proxied: List[str],
-        branch_y_phase: Dict[str, complex],
-        component: set,
-        broken_shields: Optional[List[str]] = None,
+        column: int,
+        y_phase: np.ndarray,
+        in_component: np.ndarray,
+        proxied: np.ndarray,
+        broken: np.ndarray,
     ) -> None:
         """
-        Warn once per solve when a *meshed* network relies on the phase proxy.
+        Warn once per solve when the result rests on the phase proxy.
 
-        In a network without cycles the phase-current distribution is fixed by
-        the topology alone -- every branch on the single route carries the full
-        source current whatever its impedance -- so the proxy cannot change the
-        result and saying so would only add noise. As soon as the fault bus sits
-        in a component that carries a cycle, the split *is* decided by the
-        impedance values, and a proxy there is a modelling assumption the user
-        needs to know about. It is emitted as a ``ModelAssumptionWarning`` with
-        code ``PHASE_PROXY`` and the proxied branches of that component as
-        elements, so a program can find it in ``Result.diagnostics``. The
-        message names the first few of them only: a ring of 1000 branches
-        would otherwise write all 1000 names to the console on every solve.
+        Two things depend on the impedance of the phase conductors: how the
+        current divides between the routes of a mesh, and what current a
+        voltage source drives through its loop -- in a radial network as well.
+        A current source on a network without cycles sends its full current
+        over the single route whatever the impedance, so the proxy cannot
+        change that result and saying so would only add noise.
+
+        It is emitted as a ``ModelAssumptionWarning`` with code
+        ``PHASE_PROXY``. Its elements are the branches concerned (the proxied
+        ones of a component with a cycle, else those between a voltage source
+        and the fault), the voltage sources and the fault, so a program can
+        find them in ``Result.diagnostics``. The message names the first few
+        branches only: a ring of 1000 branches would otherwise write all 1000
+        names to the console on every solve.
 
         The cycle test counts every branch with a non-zero phase admittance.
         The proxy does not open the phase conductor of a broken shield, so
@@ -3954,60 +4026,58 @@ class ElectricalNetwork:
 
         Parameters
         ----------
-        proxied : List[str]
-            Branch names whose type declares no ``phase_impedance_formula``.
-        branch_y_phase : Dict[str, complex]
-            Phase admittance per branch name for the current frequency.
-        component : set
-            Bus indices in the galvanic component of the fault bus.
-        broken_shields : List[str], optional
-            Proxied branches with a grounding conductor whose ``Z_self`` is
+        column : int
+            Frequency column of the model tables.
+        y_phase : numpy.ndarray
+            Phase admittance per branch of the solve
+            (:meth:`_phase_admittances`), like the two masks below.
+        in_component : numpy.ndarray
+            Boolean mask of the buses in the phase component of the fault bus.
+        proxied : numpy.ndarray
+            Branches whose type declares no ``phase_impedance_formula``.
+        broken : numpy.ndarray
+            Those of them with a grounding conductor whose ``Z_self`` is
             infinite, which fell back to the length proxy.
         """
-        if self._phase_proxy_warned or not proxied:
-            return
+        tables = self._network_tables()
+        rows = np.flatnonzero(tables.branch_in_net)
+        ends = np.stack([tables.branch_from[rows], tables.branch_to[rows]])
+        connecting = (y_phase != 0) & in_component[ends].all(axis=0)
 
-        connecting = [
-            name
-            for name, y in branch_y_phase.items()
-            if y != 0
-            and self.bus_indices[self.network.branches[name].from_bus] in component
-            and self.bus_indices[self.network.branches[name].to_bus] in component
-        ]
+        fault_name = self.network.active_fault
+        fault_bus_idx = self.bus_indices[self.network.faults[fault_name].bus]
+        loops, _, usable = tables.thevenin_loops(fault_bus_idx)
+        loops = loops[usable[:, column] & in_component[tables.vs_bus[loops]]]
+
         # A connected component is a tree exactly when it has one fewer edge
         # than it has nodes; anything above that means at least one cycle.
-        if len(connecting) < len(component):
-            return
-
-        relevant = sorted(set(proxied) & set(connecting))
-        if not relevant:
-            return
-
-        self._phase_proxy_warned = True
-        broken = sorted(set(broken_shields or ()) & set(relevant))
-        broken_note = (
-            f" The shield of {_shortlist(broken)} is broken (self impedance "
-            f"'nan'); its phase conductor is kept in the phase network with the "
-            f"length proxy, since a broken shield does not open the phase "
-            f"conductor next to it."
-            if broken
-            else ""
+        meshed = int(connecting.sum()) >= int(in_component.sum())
+        relevant = proxied & (
+            connecting if meshed else _on_the_way(ends, connecting, tables.vs_bus[loops], fault_bus_idx, self.num_buses)
         )
-        fault_name = self.network.active_fault
+        if not relevant.any():
+            return
+        self._phase_proxy_warned = True
+
+        names = np.array(tables.branch_names, dtype=object)[rows]
+        branches = sorted(names[relevant])
+        sources = [tables.vs_names[i] for i in loops]
+        message = (_mesh_proxy_message if meshed else _voltage_source_proxy_message)(
+            str(fault_name), branches, sources
+        )
+        if (broken & relevant).any():
+            message += (
+                f" The shield of {_shortlist(sorted(names[broken & relevant]))} is "
+                f"broken (self impedance 'nan'); its phase conductor is kept in the "
+                f"phase network with the length proxy, since a broken shield does "
+                f"not open the phase conductor next to it."
+            )
         emit(
             ModelAssumptionWarning,
-            f"The phase network around fault '{fault_name}' carries at least one "
-            f"cycle, so the source current genuinely divides between routes -- "
-            f"and {len(relevant)} of the branches in it declare no "
-            f"'phase_impedance_formula': {_shortlist(relevant)}. Their phase "
-            f"admittance falls back to 1/Z_self for a branch with an intact "
-            f"grounding conductor and to 1/length (purely real) for one without, "
-            f"two quantities that are not comparable. The split between routes "
-            f"of different construction is therefore a heuristic, not a physical "
-            f"result.{broken_note} Set BranchType.phase_impedance_formula to make "
-            f"it physical.",
+            message,
             code="PHASE_PROXY",
-            elements=[("branch", name) for name in relevant]
+            elements=[("branch", name) for name in branches]
+            + [("source", name) for name in sources]
             + [("fault", str(fault_name))],
             stacklevel=5,
         )
@@ -5221,3 +5291,43 @@ class ElectricalNetwork:
     def __str__(self):
         # returns the name of the network
         return f"ElectricalNetwork: {self.network.name}"
+
+
+class EarthingNetwork(ElectricalNetwork):
+    """
+    The earthing network alone: electrodes and shields, no source and no fault.
+
+    Internal API: used by :mod:`groundinsight.analysis.decomposition`; not
+    exported from ``groundinsight`` and free to change in any release.
+
+    A property of the earthing system -- its driving-point impedance at a bus
+    and the way a current divides there -- needs no solved fault. This class
+    assembles the nodal matrices by the rules of the solver (frequency
+    coverage, passive impedances, the 0 Hz stand-in, trenches) and stops
+    there: no loop closure of a voltage source is stamped, because the
+    network is assembled as if it had no sources, and no current vector is
+    built. The matrices are those :meth:`ElectricalNetwork.remove_loop_closures`
+    gives for a solved system, whatever fault that was solved for.
+
+    Parameters
+    ----------
+    network : Network
+        The network. It is read, not modified, and needs neither a source nor
+        a fault.
+
+    Raises
+    ------
+    ValueError
+        If an active element has no impedance at a frequency of the network,
+        or one that cannot become an admittance, as in ``run_fault``.
+    """
+
+    def __init__(self, network: Network):
+        super().__init__(network)
+
+    def _initialize(self):
+        """Assemble the nodal matrices of electrodes and shields, nothing else."""
+        self.sources = {}
+        self._assign_bus_indices()
+        self._validate_frequency_coverage()
+        self._construct_Y_matrices()

@@ -42,6 +42,16 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+### Breaking
+
+- **`gi.analyze_cuts` has no direction `source_loop` any more.** In a network
+  with voltage sources it appeared next to the cuts, in the dictionaries of
+  `CutAnalysis` and as a row of `to_polars()`. The impedances of such a network
+  change with it, see *Fixed*. *Migration:* drop code that expects or filters
+  the direction. `Z_driving_point_Ohm` is the earthing impedance `Z_E` of the
+  fault bus, with voltage sources as with current sources. The name is free for
+  a cut of your own.
+
 ### Changed
 
 - **polars 2 is allowed.** The range was `^1.5` and is now `>=1.5,<3.0`, so a
@@ -51,6 +61,46 @@ version section when a release is cut.
   tables as polars frames: a script that relies on something polars 2 changed
   ([upgrade guide](https://docs.pola.rs/releases/upgrade/2/)) keeps the old
   behaviour with `pip install "polars<2"`.
+
+### Fixed
+
+- **`gi.analyze_cuts` with voltage sources.** `run_fault` closes the loop of a
+  voltage source with `1/Z_src` between its bus and the fault bus. That
+  admittance stands for the source and the phase conductor; the analysis took it
+  for a way out of the earthing system. The driving point and every direction
+  with a voltage source behind it got a wrong impedance; the currents were
+  right. Behind a 20 kV infeed of 2 Ω, on a chain of 2 km cables, the driving
+  point at the fault was 0.92 Ω instead of 1.47 Ω. Without an earlier
+  `run_fault`, or after one for another fault, the directions did not even add up
+  to it (`identity_residual` up to 0.45). The impedances are now those of
+  electrodes and shields alone: the driving point equals `Z_E`, and nothing
+  depends on the sources or on an earlier solve. The direction dates from
+  2026.11.0, when the fault current of a voltage source was its Norton current;
+  since 2026.12.0 `run_fault` reports the current of the loop, and electrode and
+  shields carry all of it. Networks with current sources give the numbers they
+  gave.
+- **A voltage source without `phase_impedance_formula` on the way to the fault
+  is announced.** Its current follows from the impedance of the loop, phase
+  conductors included. Where the branch type declares none, `run_fault` puts the
+  self impedance of the shield in its place, or 1 Ω per km, and in a network
+  without a ring it did so without a word. 5 km of 20 kV cable behind 0.5 + 2j Ω
+  carry 3130 A; without the formula the result was 2113 A, a third too low. The
+  numbers stay, but the result now says that they are an estimate: `PHASE_PROXY`
+  names the branches between source and fault that lack the formula, and the
+  source, which joins its `elements` in a ring as well. With current sources a
+  network without a ring needs no formula and stays silent.
+
+### Docs
+
+- **Two example notebooks with a voltage source** were wrong since 2026.12.0,
+  when the phase conductors became part of its loop. *Direct-current studies*
+  left them out of the check by hand and showed a difference of 64 % where the
+  text promises agreement; *MV ring (transient)* compared a transient without
+  them with a stationary solve that has them (539 V against 505 V). Both declare
+  the impedance now and agree. The state-space solver closes the loop of a
+  voltage source through `source_impedance` alone; the page on transient
+  simulation and the how-to now say that the phase conductors have to be added
+  there.
 
 ### Internal
 

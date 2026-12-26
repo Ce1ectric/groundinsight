@@ -61,8 +61,8 @@ from tests._warning_policy import acknowledge
 #: networks, where rings, Thevenin sources, 0 Hz bins and floating fault
 #: sides occur by construction.
 pytestmark = acknowledge(
-    "DC_LIMIT", "EARTHING_IMPEDANCE_UNDEFINED", "PHASE_PROXY", "SOURCE_WITHOUT_PHASE_PATH",
-    "THEVENIN_COUPLING",
+    "DC_LIMIT", "EARTHING_IMPEDANCE_UNDEFINED", "PHASE_PROXY", "PHASE_PROXY_VOLTAGE_SOURCE",
+    "SOURCE_WITHOUT_PHASE_PATH", "THEVENIN_COUPLING",
 )
 
 TOL = 1e-12

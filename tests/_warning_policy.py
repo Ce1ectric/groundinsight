@@ -33,8 +33,8 @@ import pytest
 
 #: Name -> (warning category, start of the message as a regular expression).
 #: The name is the diagnostic code where the code belongs to one message;
-#: TransientModelWarning and DCLimitWarning use one code for several
-#: messages, so their names say which message is meant.
+#: PHASE_PROXY, TransientModelWarning and DCLimitWarning use one code for
+#: several messages, so their names say which message is meant.
 ACKNOWLEDGEABLE: Dict[str, Tuple[str, str]] = {
     # ModelAssumptionWarning
     "EARTHING_IMPEDANCE_UNDEFINED": (
@@ -43,6 +43,8 @@ ACKNOWLEDGEABLE: Dict[str, Tuple[str, str]] = {
         "ModelAssumptionWarning", r"Source\(s\) .* over more than one path while parallel_coefficient"),
     "PHASE_PROXY": (
         "ModelAssumptionWarning", r"The phase network around fault .* carries at least one cycle"),
+    "PHASE_PROXY_VOLTAGE_SOURCE": (
+        "ModelAssumptionWarning", r"Fault .* is fed by the voltage source\(s\) .*, whose current follows from"),
     "SOURCE_WITHOUT_PHASE_PATH": (
         "ModelAssumptionWarning", r"Source .* reaches fault .* but has no phase-conductor connection"),
     "SC_KAPPA_MIXED": (

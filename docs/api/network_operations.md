@@ -77,7 +77,8 @@ The same workflow scales to multi-source ring or mesh topologies. The
 default `phase_current_mode="auto"` splits the phase current of a meshed
 network by solving the phase-conductor network itself; give the branch
 types a `phase_impedance_formula`, otherwise the split uses proxy
-impedances and the result says so (`PHASE_PROXY`).
+impedances and the result says so (`PHASE_PROXY`). The current of a voltage
+source needs the formula in a radial network as well.
 
 ## A network without excitation is rejected
 

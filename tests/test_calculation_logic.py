@@ -17,8 +17,9 @@ from tests._warning_policy import acknowledge
 #: network frequencies.
 REFERENCE_GRID = acknowledge("PHASE_PROXY", "SOURCE_FREQUENCY_OUTSIDE_NETWORK")
 
-#: Voltage sources on coupled branches are the subject of these tests.
-THEVENIN = acknowledge("THEVENIN_COUPLING")
+#: Voltage sources are the subject of these tests; the branch type declares no
+#: phase_impedance_formula, and no test depends on the value of the proxy.
+THEVENIN = acknowledge("PHASE_PROXY_VOLTAGE_SOURCE")
 
 @REFERENCE_GRID
 def test_reduction_factor_for_bus7_fault7():
