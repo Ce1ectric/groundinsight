@@ -17,7 +17,7 @@ of the how-to [Bus and branch types from data sheets](../howto/types-from-datash
 | `BusType` | `R_formula`, `L_formula`, `C_formula` | Ω, H, F | the transient solvers only |
 | `BranchType` | `self_impedance_formula` | Ω per branch | the solve (shield–earth loop `Z_s`) |
 | `BranchType` | `mutual_impedance_formula` | Ω per branch | the solve (phase–shield coupling `Z_m`) |
-| `BranchType` | `phase_impedance_formula` | Ω per branch | the phase-current split in rings and meshes (`Z_red`) |
+| `BranchType` | `phase_impedance_formula` | Ω per branch | the phase-current split in rings and meshes, the current of voltage sources (`Z_red`) |
 | `BranchType` | `R_self_formula`, `L_self_formula`, `C_self_formula`, `R_mutual_formula`, `M_mutual_formula` | Ω, H, F | the transient solvers only |
 
 A branch formula gives the impedance of the **whole branch**: write a per-km

@@ -42,9 +42,10 @@ from groundinsight.models.core_models import (
 )
 from tests._warning_policy import acknowledge
 
-#: The decomposition cases include a DC short and a ring on purpose; the
-#: tests check the decomposition, not those assumptions.
-pytestmark = acknowledge("DC_LIMIT", "PHASE_PROXY")
+#: The decomposition cases include a DC short, a ring and a voltage source
+#: without a phase_impedance_formula on purpose; the tests check the
+#: decomposition, not those assumptions.
+pytestmark = acknowledge("DC_LIMIT", "PHASE_PROXY", "PHASE_PROXY_VOLTAGE_SOURCE")
 
 
 CHAIN = [("SA", "S", "A"), ("AF", "A", "F"), ("FR1", "F", "R1")]

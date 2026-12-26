@@ -1807,10 +1807,11 @@ class BranchType(_ReadOnlyType):
     The optional ``phase_impedance_formula`` describes the *phase*
     conductor -- the faulted conductor whose current induces the
     longitudinal EMF on the shield -- and is what the automatic
-    phase-current distribution solves on. It is only needed when the
-    network contains rings, meshes or parallel branches, because only
-    then does the source current have more than one way to reach the
-    fault. Without it the distribution falls back to a documented proxy
+    phase-current distribution solves on. It is needed when the network
+    contains rings, meshes or parallel branches, because then the source
+    current has more than one way to reach the fault, and when a voltage
+    source feeds the fault, because its current follows from the impedance
+    of the loop. Without it the solve falls back to a documented proxy
     and warns; see :meth:`~groundinsight.electrical_network.
     ElectricalNetwork._compute_phase_currents_auto`.
 

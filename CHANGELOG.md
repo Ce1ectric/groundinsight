@@ -79,6 +79,16 @@ version section when a release is cut.
   since 2026.12.0 `run_fault` reports the current of the loop, and electrode and
   shields carry all of it. Networks with current sources give the numbers they
   gave.
+- **A voltage source without `phase_impedance_formula` on the way to the fault
+  is announced.** Its current follows from the impedance of the loop, phase
+  conductors included. Where the branch type declares none, `run_fault` puts the
+  self impedance of the shield in its place, or 1 Ω per km, and in a network
+  without a ring it did so without a word. 5 km of 20 kV cable behind 0.5 + 2j Ω
+  carry 3130 A; without the formula the result was 2113 A, a third too low. The
+  numbers stay, but the result now says that they are an estimate: `PHASE_PROXY`
+  names the branches between source and fault that lack the formula, and the
+  source, which joins its `elements` in a ring as well. With current sources a
+  network without a ring needs no formula and stays silent.
 
 ### Internal
 

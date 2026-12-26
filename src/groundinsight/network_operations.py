@@ -712,7 +712,9 @@ def create_voltage_source(
     :func:`create_source`, which creates an ideal current source for
     stationary studies, this factory is intended for transient analyses
     where the fault current is determined by the loop impedance
-    ``Z_src + Z_loop`` rather than being prescribed.
+    ``Z_src + Z_loop`` rather than being prescribed. The phase conductors
+    are part of that loop: the branch types between the source and the fault
+    need a ``phase_impedance_formula``, in a radial network as well.
 
     Parameters
     ----------

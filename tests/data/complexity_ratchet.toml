@@ -41,13 +41,12 @@ limit = 10
 "electrical_network.py::ElectricalNetwork._assert_finite_system" = 25
 "electrical_network.py::ElectricalNetwork._check_source_coverage" = 16
 
-"electrical_network.py::ElectricalNetwork._compute_phase_currents_one_way" = 18
+"electrical_network.py::ElectricalNetwork._compute_phase_currents_one_way" = 15
 "electrical_network.py::ElectricalNetwork._compute_phase_currents_from_paths" = 13
 "electrical_network.py::ElectricalNetwork._dc_substitute_at" = 14
 "electrical_network.py::ElectricalNetwork._report_undefined_reduction_quantities" = 14
 "electrical_network.py::ElectricalNetwork._validate_frequency_coverage" = 14
 "electrical_network.py::ElectricalNetwork._validate_passive_impedances" = 12
-"electrical_network.py::ElectricalNetwork._warn_phase_impedance_proxy" = 12
 "electrical_network.py::ElectricalNetwork.compute_reduction_factors" = 20
 "electrical_network.py::_NetworkTables.__init__" = 26
 "io/pandapower_import.py::_classify_lines" = 11

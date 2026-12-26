@@ -116,9 +116,10 @@ branch without an earthing conductor it is $Z_{pp}$. The pandapower importer
 can derive the formula from a line's `r_ohm_per_km`/`x_ohm_per_km`
 (`ImportDefaults.derive_phase_impedance`): that is the positive-sequence
 impedance, a proxy that splits a ring exactly only when all its routes have the
-same construction. In a radial network the split is fixed by the topology and
-the formula does not change the result; declare it anyway, so the type stays
-correct when the network gets a second infeed. How the split and the coupling
+same construction. In a radial network with current sources the split is fixed
+by the topology and the formula does not change the result; declare it anyway,
+so the type stays correct when the network gets a second infeed or a voltage
+source, whose current follows from it. How the split and the coupling
 are modelled is explained in [Phase currents in rings and meshes](../explanation/phase-currents.md#path-finding).
 
 ## Worked example: NA2XS(F)2Y 1×300 RM/25 12/20 kV

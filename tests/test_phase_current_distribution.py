@@ -30,11 +30,13 @@ is still reachable and still says what it does.
 from __future__ import annotations
 
 import logging
+import warnings
 
 import pytest
 
 import groundinsight as gi
 from groundinsight.models.core_models import BusType, BranchType
+from tests import _reference_mna as ref
 from tests._warning_policy import acknowledge
 
 #: The ring or parallel-route network of these tests splits its phase current
@@ -62,8 +64,6 @@ REDUCTION_FACTOR = 0.5
 
 def _galvanic_share(net, fault="F"):
     """``r0`` from the independent reference solver (fault bus held at remote earth)."""
-    from tests import _reference_mna as ref
-
     solution = ref.solve_oneway(ref.reference_network(net, 50.0, fault), with_mutual=False, shorted=True)
     return abs(solution["I_short"]) / abs(solution["I_F"])
 
@@ -382,8 +382,8 @@ def test_a_source_cut_off_from_the_fault_is_named_not_silently_dropped():
 
 def test_the_proxy_warning_stays_quiet_on_a_radial_network():
     """
-    Without a cycle the proxy cannot influence anything, so warning about it
-    would only train the user to ignore the log.
+    With a current source and without a cycle the proxy cannot influence
+    anything, so warning about it would only train the user to ignore the log.
 
     Since audit pass 19 (PH3) the note is a structured ModelAssumptionWarning
     with code PHASE_PROXY rather than a log line, so the result's diagnostics
@@ -414,6 +414,96 @@ def test_the_proxy_warning_fires_once_on_a_meshed_network():
         result = gi.run_fault(net, "F")
     matching = [d for d in result.diagnostics if d.code == "PHASE_PROXY"]
     assert len(matching) == 1
+
+
+def _fed_by_voltage(branches, *source_buses, fault_bus="F", declared=()):
+    """
+    The network of ``branches`` at 50 and 250 Hz with one voltage source
+    ``Q<bus>`` per bus; the branches in ``declared`` have a phase impedance.
+    """
+    with_formula = _branch_type("declared", "(0.3+0.4*j)*l")
+    buses = dict.fromkeys(bus for _, *ends in branches for bus in ends)
+    net = _network(branches, buses, branch_types=dict.fromkeys(declared, with_formula))
+    net.frequencies = [50.0, 250.0]
+    for bus in source_buses:
+        gi.create_voltage_source(
+            name=f"Q{bus}", bus=bus, voltage={50.0: 11547.0, 250.0: 100.0},
+            source_impedance={50.0: 0.5 + 2j, 250.0: 0.5 + 10j}, network=net)
+    gi.create_fault("F1", fault_bus, {50.0: 1.0, 250.0: 1.0}, network=net)
+    return net
+
+
+def _warnings_of_a_run(net):
+    """The warnings of ``run_fault`` as its result carries them, each of which was raised once."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = gi.run_fault(net, "F1")
+    records = [d for d in result.diagnostics if d.severity == "warning"]
+    assert [str(w.message) for w in caught] == [d.message for d in records]
+    return records
+
+
+#: A spur behind the fault; it carries no phase current.
+SPUR = ("FB", "F", "B")
+
+
+def test_a_voltage_source_makes_the_proxy_matter_without_a_cycle():
+    """Its current follows from the impedance of the loop, and the phase
+    conductors on the way to the fault are part of that loop. Announced once
+    for two frequencies, without the spur, which carries none of the current."""
+    (record,) = _warnings_of_a_run(_fed_by_voltage([*RADIAL, SPUR], "S"))
+    assert (record.code, record.category) == ("PHASE_PROXY", "ModelAssumptionWarning")
+    assert record.elements == [("branch", "AF"), ("branch", "SA"), ("source", "QS"), ("fault", "F1")]
+    assert "voltage source(s) 'QS'" in record.message and "AF, SA" in record.message
+    assert "phase_impedance_formula" in record.message and "gi.create_source" in record.message
+
+
+def test_only_the_branches_without_a_formula_on_the_way_of_a_source_are_named():
+    """Sources on both sides of the fault; ``SA`` and ``FB`` declare the formula."""
+    net = _fed_by_voltage([*RADIAL, SPUR, ("BT", "B", "T")], "S", "T", declared=["SA", "FB"])
+    (record,) = _warnings_of_a_run(net)
+    assert record.elements == [
+        ("branch", "AF"), ("branch", "BT"), ("source", "QS"), ("source", "QT"), ("fault", "F1")]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [dict(declared=["SA", "AF"]), dict(fault_bus="S")],
+    ids=["declared on the way", "fault at the source"],
+)
+def test_the_proxy_warning_stays_quiet_where_no_loop_uses_the_proxy(options):
+    """The spur ``FB`` has no formula either way, and no loop runs over it."""
+    assert _warnings_of_a_run(_fed_by_voltage([*RADIAL, SPUR], "S", **options)) == []
+
+
+def test_in_a_ring_the_note_names_the_voltage_source_as_well():
+    """There the proxy decides both the split and the current that is split."""
+    (record,) = _warnings_of_a_run(_fed_by_voltage(RING, "S"))
+    assert [name for _, name in record.elements] == ["AF", "BF", "SA", "SB", "QS", "F1"]
+    assert "at least one cycle" in record.message
+    assert "The current of the voltage source(s) 'QS' rests on the same values." in record.message
+
+
+@pytest.mark.parametrize("declared, amperes", [(True, 3130), (False, 2113)], ids=["declared", "proxy"])
+def test_what_the_proxy_does_to_the_current_of_a_voltage_source(declared, amperes):
+    """The example of ``docs/explanation/phase-currents.md``: 5 km of cable
+    behind 0.5 + 2j Ohm. Second way: the coupled model of the reference solver,
+    with the same rule for a branch without the formula."""
+    cable = gi.standard_branch_types()["NA2XS(F)2Y 1x150RM/25 12/20 kV"]
+    if not declared:
+        cable = cable.model_copy(update={"phase_impedance_formula": None})
+    net = gi.create_network("feeder", frequencies=FREQ)
+    for name, ohm in {"S": "0.2", "F": "2"}.items():
+        kind = BusType(name=f"rod {name}", system_type="station", voltage_level=20.0, impedance_formula=ohm)
+        gi.create_bus(name, kind, 100.0, network=net)
+    gi.create_branch("SF", cable, "S", "F", 5.0, 100.0, network=net)
+    gi.create_voltage_source("Q", "S", {50.0: 11547.0}, {50.0: 0.5 + 2j}, network=net)
+    gi.create_fault("F1", "F", network=net)
+    assert [d.code for d in _warnings_of_a_run(net)] == ([] if declared else ["PHASE_PROXY"])
+    fault_current = abs(net.results["F1"].reduction_factor.i_fault[50.0])
+    assert round(fault_current) == amperes
+    expected = ref.solve_package(ref.reference_network(net, 50.0, "F1"))["I_F"]
+    assert fault_current == pytest.approx(abs(expected), rel=1e-12)
 
 
 # --- mode plumbing ----------------------------------------------------------
