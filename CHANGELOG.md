@@ -54,6 +54,13 @@ version section when a release is cut.
   3.13. The two docstring checks that used numpydoc's parser now read the
   sections themselves and keep running on every supported version; from 3.13 on
   a test holds their reading against numpydoc's.
+- **One dated exception in the dependency audit.** CVE-2026-137940 is a crash
+  in Pillow's `ImageMath`, which neither groundinsight nor a package in the
+  lock file uses. The repaired Pillow 13.1.0 is not released yet, so
+  `.github/pip-audit-ignore.txt` leaves the advisory out until 16 January 2027;
+  after that day the audit fails again. The tests of the audit script no longer
+  read the shipped list, so an expired entry fails the audit and not the test
+  suite.
 
 ---
 
