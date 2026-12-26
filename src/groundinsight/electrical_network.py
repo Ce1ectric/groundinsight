@@ -1272,7 +1272,11 @@ class _NetworkTables:
         A voltage source on an active bus other than the fault bus closes its
         loop with ``1/Z_src`` between its bus and the fault bus, at every
         frequency with a stored, not open, source impedance (0 Hz stand-in
-        applied). This is the one rule behind both the assembly of ``Y`` and
+        applied) -- if active branches join the two buses at all
+        (:meth:`~groundinsight.models.core_models.Network.sources_reaching`).
+        A source behind an open point carries no fault current, and its loop
+        closure would tie two separate earthing systems together. This is the
+        one rule behind both the assembly of ``Y`` and
         :meth:`ElectricalNetwork.thevenin_loop_admittances`.
 
         Parameters
@@ -1302,9 +1306,17 @@ class _NetworkTables:
                 np.zeros((0, width), dtype=bool),
             )
         loops = np.flatnonzero((self.vs_bus >= 0) & (self.vs_bus != fault_bus_idx))
+        loops = loops[self._joined_to(fault_bus_idx)[self.vs_bus[loops]]]
         z_src = self.vs_z[loops]
         usable = self.vs_present[loops] & ~_open_mask(z_src)
         return loops, _reciprocal(z_src, usable), usable
+
+    def _joined_to(self, bus: int) -> np.ndarray:
+        """Which buses active branches join to one bus, with or without a shield; boolean per bus."""
+        ends = self.branch_from[self.branch_in_net], self.branch_to[self.branch_in_net]
+        size = self.bus_z_raw.shape[0]
+        _, labels = connected_components(csr_matrix((np.ones(ends[0].size), ends), shape=(size, size)), directed=False)
+        return labels == labels[bus]
 
     def fingerprint(self, active_fault: Optional[str]) -> tuple:
         """Digest of every model value the nodal matrices are assembled from.
@@ -2287,7 +2299,8 @@ class ElectricalNetwork:
         -------
         list of tuple of (int, int, complex)
             ``(source bus row, fault bus row, Y_src)`` per voltage source on
-            an active bus other than the fault bus, with a finite source
+            an active bus other than the fault bus that active branches join
+            to it, with a finite source
             impedance at ``freq``. Empty without an active fault, and for a
             frequency the network is not solved at (``Y(freq)`` does not
             exist there).
@@ -3695,8 +3708,8 @@ class ElectricalNetwork:
         the two. A source outside the phase component feeds no phase
         current: its current is injected between its earth node and the
         fault's, as in the earth-side system (``SOURCE_WITHOUT_PHASE_PATH``).
-        Every Thevenin source closes its loop, as in the earth-side matrix
-        (:meth:`thevenin_loop_admittances`), fed or not.
+        A source that does not reach the fault takes no part, as in the
+        earth-side matrix (:meth:`thevenin_loop_admittances`).
 
         Parameters
         ----------
@@ -3726,14 +3739,14 @@ class ElectricalNetwork:
         thevenin: Dict[str, Tuple[int, int, complex, complex]] = {}
         for name, source in self.sources.items():
             bus = self.bus_indices.get(source.bus)
-            if bus is None:
+            if bus is None or name not in feeding:
                 continue
             phase_node = int(node[bus]) if in_component[bus] else fault_idx
             y_src = self._source_admittance(source, freq) if bus != fault_idx else None
             if y_src is not None:
                 stamps.pair(np.array([phase_node]), np.array([bus]),
                             np.array([phase_node]), np.array([bus]), np.array([y_src]))
-            norton = self._source_injection(source, freq, scaling) if name in feeding else None
+            norton = self._source_injection(source, freq, scaling)
             if norton is None:
                 continue
             rhs[phase_node] += norton

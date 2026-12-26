@@ -51,6 +51,9 @@ version section when a release is cut.
   the direction. `Z_driving_point_Ohm` is the earthing impedance `Z_E` of the
   fault bus, with voltage sources as with current sources. The name is free for
   a cut of your own.
+- **`run_fault` refuses stations without a path to earth** that only a voltage
+  source without connection to the fault seemed to earth, see *Fixed*.
+  *Migration:* give them an electrode, or set them inactive.
 
 ### Changed
 
@@ -89,6 +92,14 @@ version section when a release is cut.
   names the branches between source and fault that lack the formula, and the
   source, which joins its `elements` in a ring as well. With current sources a
   network without a ring needs no formula and stays silent.
+- **A voltage source that no active branch joins to the fault** changed the
+  result of `run_fault` all the same, since 0.4.0. The solver closed its loop
+  between its bus and the fault, and part of the fault current returned through
+  an earthing system it cannot reach. With two substations and the section
+  between their feeders switched off, the potential at the fault came out at
+  1344 V instead of 1822 V, 26 % too low, and the substation beyond that section
+  rose to 149 V. Such a source takes no part now, as a current source in its
+  place never did. Outage studies, `bus_response` and `analyze_cuts` follow.
 
 ### Docs
 

@@ -41,7 +41,9 @@ the fault through the earthing network but has no phase-conductor connection
 to it cannot feed the fault; `run_fault` still injects its current into the
 earthing system — as if it returned entirely through soil and shields, which
 is conservative for its share — and says so with a `ModelAssumptionWarning`,
-code `SOURCE_WITHOUT_PHASE_PATH`.
+code `SOURCE_WITHOUT_PHASE_PATH`. A source that no active branch joins to the
+fault bus, such as a second substation beyond a branch that is switched off,
+takes no part at all.
 
 ## What `phase_impedance_formula` describes
 
