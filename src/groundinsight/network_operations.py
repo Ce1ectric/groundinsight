@@ -855,9 +855,9 @@ def build_electrical_network(network: Network, auto_phase_currents: bool = False
         The network instance for which the electrical network is to be
         built.
     auto_phase_currents : bool, optional
-        If ``True``, the phase current through each branch is determined
-        by solving a reduced phase-conductor network (topology-based
-        split over parallel paths). If ``False``, the phase current is
+        If ``True``, the phase current through each branch comes from one
+        solve of phase conductors, shields and electrodes together, which
+        divides it over parallel routes. If ``False``, the phase current is
         derived from the enumerated source-to-fault paths using each
         branch's ``parallel_coefficient``. Defaults to ``False`` here;
         :func:`run_fault` passes ``True`` unless asked otherwise.
@@ -879,7 +879,7 @@ def build_electrical_network(network: Network, auto_phase_currents: bool = False
         ``Fault.scalings``.
     ModelAssumptionWarning
         ``THEVENIN_COUPLING`` for a Thevenin source that drives coupled
-        branches.
+        branches, with ``auto_phase_currents=False`` only.
 
     Examples
     --------

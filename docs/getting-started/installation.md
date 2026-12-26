@@ -151,6 +151,7 @@ The project declares the following Poetry groups:
 |--------|---------------------------------------------|-------------------------------------------------------|
 | dev    | Tests and notebook work                     | `pytest`, `pytest-cov`, `hypothesis`, `ipykernel`, `pandapower`, ... |
 | docs   | Build the MkDocs site locally               | `mkdocs`, `mkdocs-material`, `mkdocstrings`, `mkdocs-jupyter`, `mkdocs-redirects`, ... |
+| programs | [Comparison of the solver](../explanation/program-comparison.md) with programs of other origin | `opendssdirect-py`; ngspice is a system package |
 
 Install a specific group with:
 

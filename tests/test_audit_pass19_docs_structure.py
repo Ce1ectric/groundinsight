@@ -352,6 +352,7 @@ EXPLANATION_PAGES = [
     "explanation/dc.md",
     "transient.md",
     "explanation/verification.md",
+    "explanation/program-comparison.md",
     "explanation/standards.md",
 ]
 

@@ -72,7 +72,7 @@ frame. `progress=` and `should_cancel=` report and stop a long solve.
 |---|---|---|
 | `TRANSIENT_MODEL` | FFT | the network has mutual coupling, which the FFT solver ignores (the coupled branches are named); also: the window ends while the response still rings — lengthen `t_end` or pass `zero_pad=True` —, the fault carries scalings, or `M_mutual` exceeds `L_self` (a unit slip) |
 | `TRANSIENT_SOURCE_NOT_CONNECTED` | FFT | a source with a waveform has no galvanic connection to the fault bus and injects nothing |
-| `TRANSIENT_PHASE_SPLIT` | state space | meshed network: the phase current is split as at `f_eval`, and the split depends on frequency, so a DC offset and harmonics are split as at `f_eval` (below 1 % of the peak on a mixed cable/line ring) |
+| `TRANSIENT_PHASE_SPLIT` | state space | meshed network: the phase current is split as at `f_eval`, and the split depends on frequency, so a DC offset and harmonics are split as at `f_eval` (1.5 % of the peak on a ring with an overhead section, [compared with ngspice](../explanation/program-comparison.md#in-the-time-domain)) |
 | `TRANSIENT_BRANCH_SKIPPED` | state space | branches without `R_self`/`L_self` are left out |
 | `TRANSIENT_COUPLING_SKIPPED` | state space | the coupling is modelled for current sources only |
 | `TRANSIENT_RESISTIVE_COUPLING_IGNORED` | state space | mutual data on branches without inductance is ignored |

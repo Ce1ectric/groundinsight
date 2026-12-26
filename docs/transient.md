@@ -407,8 +407,11 @@ complex $\alpha$ (routes of different R/L ratio) is folded into the
 coupling, $R'_{\text{mut}} + j\omega M' = (R_{\text{mut}} + j\omega M)\,\alpha$,
 which is exact in the $f_{\text{eval}}$ steady state; a DC offset and
 harmonics then see the $f_{\text{eval}}$ split, and the solver says so with
-a `ModelAssumptionWarning` (code `TRANSIENT_PHASE_SPLIT`; below 1 % of the
-peak EPR on a cable/overhead-line ring with a fully offset fault current).
+a `ModelAssumptionWarning` (code `TRANSIENT_PHASE_SPLIT`). Against ngspice,
+which integrates the phase conductors as well, a fully offset fault current
+gave a difference of 0.1 % of the peak EPR on a ring of two cable types and
+1.5 % on a ring with an overhead section
+([Comparison with ngspice](explanation/program-comparison.md#in-the-time-domain)).
 The actually observed shield current is recovered at output time via
 $i_s = z - (M'/L_{\text{self}})\,I_{\text{src}}$.
 

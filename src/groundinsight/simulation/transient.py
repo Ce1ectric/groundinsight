@@ -1905,10 +1905,10 @@ class TransientStudy:
             f"because the parallel routes have different R/L ratios: "
             f"{'; '.join(symptoms)} (coupled branches: {shown}). A DC offset "
             f"and harmonics are therefore distributed as at {f_eval:g} Hz "
-            f"rather than as at their own frequency. On a cable/overhead-line "
-            f"ring with a fully offset fault current that moved the EPR by "
-            f"less than 1 % of its peak; a split that changes more over the "
-            f"spectrum of the waveform moves it more.",
+            f"rather than as at their own frequency. On a cable ring with an "
+            f"overhead section and a fully offset fault current that moved "
+            f"the EPR by 1.5 % of its peak; a split that changes more over "
+            f"the spectrum of the waveform moves it more.",
             code="TRANSIENT_PHASE_SPLIT",
             elements=[("branch", name) for name in affected],
             stacklevel=5,

@@ -27,7 +27,10 @@ The main results:
     described in the earthing literature. The derivation is therefore given
     step by step, once with the lumped model and once from the distributed
     one, and [section 10](#checks) lists the independent checks behind every
-    formula. Treat it as a result to be examined, not as established practice.
+    formula. The full three-phase network in OpenDSS, which contains none of
+    these formulas, shows it as well: $r = 2.19$ against 2.22 in the
+    resonant-earthed feeder ([comparison](program-comparison.md#the-full-three-phase-network)).
+    Treat it as a result to be examined, not as established practice.
 
 Throughout, phasors refer to the voltage that drives the fault: a capacitive
 current is $+j$ times its magnitude, a coil current $-j$ times, a current in
@@ -670,8 +673,9 @@ Every formula on this page is a test, and each is checked a second way.
 | (14), (20), (21) | closed forms against the solve | (20) derived twice on this page |
 | section 6 | $U_E = I_C\,Z_E$, nothing taken at the stations | — |
 | section 8 | each level against the network built by hand for that level | three levels, ambiguous buses refused |
+| $r > 1$ in a resonant-earthed feeder | the solve | the full three-phase network in OpenDSS ([comparison](program-comparison.md#the-full-three-phase-network)) |
 | unchanged networks | results and digest of a network without the new data pinned to the released values | — |
 
 The tests are `tests/test_capacitive_currents.py`,
-`tests/test_earth_current_contributions.py`, `tests/test_supply_areas.py` and
-`tests/test_docs_capacitive_currents.py`.
+`tests/test_earth_current_contributions.py`, `tests/test_supply_areas.py`,
+`tests/test_docs_capacitive_currents.py` and `tests/test_program_comparison.py`.

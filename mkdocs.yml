@@ -200,6 +200,7 @@ nav:
       - "Direct current (f = 0)": explanation/dc.md
       - Transient simulation: transient.md
       - Verification and validation: explanation/verification.md
+      - Comparison with ngspice and OpenDSS: explanation/program-comparison.md
       - Standards and scope: explanation/standards.md
   - Examples:
       - Overview: examples/index.md

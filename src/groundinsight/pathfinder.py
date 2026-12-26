@@ -73,10 +73,9 @@ class PathfinderSettings(BaseModel):
     Settings of the source-to-fault path search of one network.
 
     Assign an instance to ``network.pathfinder_settings``; the settings then
-    apply to every path search on that network -- :func:`groundinsight.create_paths`,
-    ``run_fault(..., phase_current_mode="paths")``, the transient
-    state-space solver -- and to nothing else. They are runtime configuration:
-    not saved with the network, kept by copies.
+    apply to every path search on that network -- :func:`groundinsight.create_paths`
+    and ``run_fault(..., phase_current_mode="paths")`` -- and to nothing else.
+    They are runtime configuration: not saved with the network, kept by copies.
 
     Attributes
     ----------
