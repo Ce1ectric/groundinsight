@@ -1290,6 +1290,8 @@
       
         
       
+        
+      
     
     
     
@@ -1415,6 +1417,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1698,6 +1728,8 @@
       
         
           
+        
+      
         
       
         
@@ -2035,6 +2067,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2338,6 +2398,8 @@
       
         
           
+        
+      
         
       
         
@@ -2839,6 +2901,34 @@
     
   
     Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -3461,6 +3551,11 @@ frame. <code>progress=</code> and <code>should_cancel=</code> report and stop a 
 <td><code>TRANSIENT_PHASE_SPLIT</code></td>
 <td>state space</td>
 <td>meshed network: the phase current is split as at <code>f_eval</code>, and the split depends on frequency, so a DC offset and harmonics are split as at <code>f_eval</code> (1.5 % of the peak on a ring with an overhead section, <a href="../../explanation/program-comparison/#in-the-time-domain">compared with ngspice</a>)</td>
+</tr>
+<tr>
+<td><code>TRANSIENT_WITHOUT_TRENCH</code></td>
+<td>both</td>
+<td>branches share a <a href="../../explanation/trench/">trench</a>; the coupling between them is left out</td>
 </tr>
 <tr>
 <td><code>TRANSIENT_BRANCH_SKIPPED</code></td>

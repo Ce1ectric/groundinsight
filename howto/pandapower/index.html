@@ -1296,6 +1296,8 @@
       
         
       
+        
+      
     
     
     
@@ -1421,6 +1423,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1704,6 +1734,8 @@
       
         
           
+        
+      
         
       
         
@@ -2041,6 +2073,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2344,6 +2404,8 @@
       
         
           
+        
+      
         
       
         
@@ -2865,6 +2927,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3347,7 +3437,9 @@ the topology from pandapower — which buses exist, which lines join them, how
 long they are, what is in service — and the earthing side from the types you
 pass in <code>gi.ImportDefaults</code>: <code>default_bus_type</code> for every bus,
 <code>default_branch_type</code> for every line. Write those types from data sheets
-(<a href="../types-from-datasheets/">how-to</a>); the ones below are illustrative.</p>
+(<a href="../types-from-datasheets/">how-to</a>); the ones below are illustrative. Which
+cables lie side by side pandapower does not know either: enter that after the
+import, see <a href="../../explanation/trench/#how-to-enter-a-trench">Cables in one trench</a>.</p>
 <h2 id="import-the-topology">Import the topology<a class="headerlink" href="#import-the-topology" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">net_pp</span> <span class="o">=</span> <span class="n">pn</span><span class="o">.</span><span class="n">example_simple</span><span class="p">()</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>

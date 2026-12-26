@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1286,6 +1288,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1569,6 +1599,8 @@
       
         
           
+        
+      
         
       
         
@@ -1906,6 +1938,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2184,6 +2244,17 @@
     <span class="md-ellipsis">
       
         earth_current_contributions(network, fault)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trench-couplings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trench_couplings(network)
       
     </span>
   </a>
@@ -2577,6 +2648,8 @@
       
         
           
+        
+      
         
       
         
@@ -3101,6 +3174,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3541,6 +3642,17 @@
     <span class="md-ellipsis">
       
         earth_current_contributions(network, fault)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trench-couplings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trench_couplings(network)
       
     </span>
   </a>
@@ -4215,6 +4327,77 @@ reduction factor of that location <code>r_S</code> / <code>r_S_degree</code>, an
 <code>I_E_A</code> / <code>I_E_degree</code> = <span class="arithmatex">\(r_S\,I_S\)</span>. The contributions of one frequency add up
 as phasors to <code>I_E_A</code> of <code>res_fault</code>, the currents to <code>I_F_A</code>
 (<a href="../../explanation/capacitive-currents/#superposition">Capacitive currents</a>).</p>
+<h3 id="trench-couplings"><code>trench_couplings(network)</code><a class="headerlink" href="#trench-couplings" title="Permanent link">&para;</a></h3>
+<p>One row per trench, coupled pair of branches and frequency: the input of a
+<a href="../../explanation/trench/">trench</a> as the solver reads it. Nothing is solved, and
+the frame is empty for a network without trenches. The schema is
+<code>gi.TRENCH_COUPLINGS_SCHEMA</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trench</code></td>
+<td>String</td>
+<td>–</td>
+<td>name of the trench</td>
+</tr>
+<tr>
+<td><code>branch_a</code></td>
+<td>String</td>
+<td>–</td>
+<td>one branch of the pair, the earlier one in the network</td>
+</tr>
+<tr>
+<td><code>branch_b</code></td>
+<td>String</td>
+<td>–</td>
+<td>the other branch</td>
+</tr>
+<tr>
+<td><code>distance_m</code></td>
+<td>Float64</td>
+<td>m</td>
+<td>distance of the two cable axes, the difference of their <code>trench_position_m</code></td>
+</tr>
+<tr>
+<td><code>common_length_km</code></td>
+<td>Float64</td>
+<td>km</td>
+<td>length over which both lie in the trench</td>
+</tr>
+<tr>
+<td><code>same_direction</code></td>
+<td>Boolean</td>
+<td>–</td>
+<td>true if both run along the trench from <code>from_bus</code> to <code>to_bus</code> or both the other way; false if they run in opposite directions</td>
+</tr>
+<tr>
+<td><code>frequency_Hz</code></td>
+<td>Float64</td>
+<td>Hz</td>
+<td>frequency of the row (no RMS row)</td>
+</tr>
+<tr>
+<td><code>Z_M_Ohm</code></td>
+<td>Float64</td>
+<td>Ω</td>
+<td>magnitude of the mutual impedance over the common length, for currents in the same direction along the trench</td>
+</tr>
+<tr>
+<td><code>Z_M_degree</code></td>
+<td>Float64</td>
+<td>°</td>
+<td>its angle</td>
+</tr>
+</tbody>
+</table>
 <h2 id="studies">Studies<a class="headerlink" href="#studies" title="Permanent link">&para;</a></h2>
 <h3 id="sweepresultbuses-branches-impedances-cuts"><code>SweepResult.buses()</code>, <code>.branches()</code>, <code>.impedances()</code>, <code>.cuts()</code><a class="headerlink" href="#sweepresultbuses-branches-impedances-cuts" title="Permanent link">&para;</a></h3>
 <p>A parameter sweep stacks the frames of its points: <code>buses()</code> the rows of

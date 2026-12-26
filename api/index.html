@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1286,6 +1288,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1569,6 +1599,8 @@
       
         
           
+        
+      
         
       
         
@@ -1906,6 +1938,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2216,6 +2276,8 @@
       
         
           
+        
+      
         
       
         
@@ -2740,6 +2802,34 @@
   
   
     <li class="md-nav__item">
+      <a href="trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="reference/" class="md-nav__link">
         
   
@@ -3215,6 +3305,8 @@ public name with its page.</p>
   low-impedance neutrals, the charging currents of cables and lines
   (<code>supply_areas</code>) and the earth current by source location
   (<code>earth_current_contributions</code>).</li>
+<li><a href="trench/">Cables in one trench</a> — the coupled pairs of branches
+  (<code>trench_couplings</code>).</li>
 <li><a href="reference/">Reference cases</a> — the closed-form cases the solver is
   checked against (<code>run_reference_cases</code>).</li>
 <li><a href="library/">Standard library of types</a> — cables and earth electrodes
@@ -3246,8 +3338,10 @@ diagnostic; see <a href="../howto/diagnostics/">Diagnostics, logging and warning
 <p>Some functions and methods are shared between modules of the package but are
 not meant for application code: the matrix helpers of <code>ElectricalNetwork</code>
 that the response and decomposition analyses reuse (<code>resolved_impedance</code>,
-<code>grounding_shunts</code>, <code>earthed_buses</code>, <code>remove_loop_closures</code>,
-<code>compute_phase_currents</code>, <code>coupled_solution</code> for the study sessions), the
+<code>grounding_shunts</code>, <code>earthed_buses</code>, <code>remove_loop_closures</code>, <code>bus_groups</code>,
+<code>solvable_rows</code>, <code>compute_phase_currents</code>, <code>coupled_solution</code> for the study
+sessions), the trenches as the solver reads them (<code>trench_groups</code>,
+<code>TrenchImpedances</code>), the
 window statistics of a transient frame (<code>window_statistics</code>), the frequency rules that <code>gi.check_network</code>
 applies again (<code>validate_frequencies</code>), the bookkeeping of a network
 (<code>Fault.mark_active</code>, <code>Network.needs_path_rebuild</code>, <code>Network.input_digest</code>,

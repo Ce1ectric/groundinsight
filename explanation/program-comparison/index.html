@@ -1163,6 +1163,8 @@
       
         
       
+        
+      
     
     
     
@@ -1291,6 +1293,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1745,6 +1775,8 @@
       
         
       
+        
+      
     
     
     
@@ -2038,6 +2070,34 @@
     
   
     Phase currents in rings, meshes and parallel cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -2361,6 +2421,8 @@
       
         
           
+        
+      
         
       
         
@@ -2862,6 +2924,34 @@
     
   
     Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -3409,6 +3499,11 @@ of the station; the reference node of the program is remote earth.</p>
 <td><code>Line</code> with two conductors, given by <code>rmatrix</code> and <code>xmatrix</code>, without capacitance</td>
 </tr>
 <tr>
+<td>two branches in one <a href="../trench/">trench</a></td>
+<td>the same pair of <code>K</code> and <code>H</code> between every conductor of one branch and every conductor of the other</td>
+<td>one <code>Line</code> for all branches of the section, with the coupling in <code>rmatrix</code> and <code>xmatrix</code></td>
+</tr>
+<tr>
 <td>current source</td>
 <td><code>I</code> from the earthing node to the phase node of its bus</td>
 <td><code>Isource</code> between the same nodes</td>
@@ -3541,7 +3636,7 @@ numbers.</p>
 </tbody>
 </table>
 <h2 id="networks-compared">Networks compared<a class="headerlink" href="#networks-compared" title="Permanent link">&para;</a></h2>
-<p>The test suite writes these files itself, for 64 networks, and compares the
+<p>The test suite writes these files itself, for 104 networks, and compares the
 earth potential of every bus, the current of every shield and of every phase
 conductor, the fault current, the earthing impedance and the reduction factor:</p>
 <ul>
@@ -3554,7 +3649,12 @@ conductor, the fault current, the earthing impedance and the reduction factor:</
   shields), rings and parallel cables, current and Thévenin sources, at 50,
   150, 250 and 350 Hz;</li>
 <li>a ring of three cables at its limits: electrodes that are ideal or missing,
-  stations side by side (0.1 m) and 200 km apart.</li>
+  stations side by side (0.1 m) and 200 km apart;</li>
+<li>40 random networks along one <a href="../trench/">trench</a> with two to nine branches in
+  it: cables that follow one another, pass by stations or run in parallel, in both
+  directions, at 0, 50, 150 and 350 Hz. Their mutual impedances do not come
+  from the package but from the reference solver of the tests, which reads the
+  positions itself.</li>
 </ul>
 <p>All quantities agree to <span class="arithmatex">\(10^{-9}\)</span> with ngspice and to <span class="arithmatex">\(10^{-8}\)</span> with OpenDSS.
 What is left is rounding: OpenDSS converts the angle of a source from degrees
@@ -3794,9 +3894,8 @@ the highest potential.</p>
 <li><strong>It is no validation.</strong> Whether a real installation behaves like the model
   only a measurement can tell; see
   <a href="../verification/#what-is-not-validated">what is not validated</a>.</li>
-<li><strong>What the model leaves out is left out here too</strong>: coupling between
-  different branches and between neighbouring electrodes, layered soil,
-  soil ionisation.</li>
+<li><strong>What the model leaves out is left out here too</strong>: the resistive coupling
+  between neighbouring electrodes, layered soil, soil ionisation.</li>
 </ul>
 <h2 id="run-it-yourself">Run it yourself<a class="headerlink" href="#run-it-yourself" title="Permanent link">&para;</a></h2>
 <p>ngspice is a system package (<code>apt install ngspice</code>, <code>brew install ngspice</code>),

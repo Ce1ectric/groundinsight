@@ -1163,6 +1163,8 @@
       
         
       
+        
+      
     
     
     
@@ -1291,6 +1293,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1678,6 +1708,8 @@
       
         
       
+        
+      
     
     
     
@@ -1971,6 +2003,34 @@
     
   
     Phase currents in rings, meshes and parallel cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -2294,6 +2354,8 @@
       
         
           
+        
+      
         
       
         
@@ -2815,6 +2877,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3304,6 +3394,11 @@ Where the directions are disjoint — no ring — the far-side sums also give
 <code>i_earth</code>, <code>i_total</code> and the side reduction factor <code>r = |i_earth| / |i_total|</code>.
 Where they overlap, those three are <code>None</code> and <code>current_share</code> carries the
 meaning; <code>sides_are_disjoint</code> says which case you are in.</p>
+<p>Where cables of two directions share a <a href="../trench/">trench</a>, the current in one
+induces a voltage in the other. The shares are read from the solved network, so
+they contain that effect, and the identity above still closes. <code>Z_side</code> of one
+direction is then no property of that direction alone: it holds for the network
+as it is laid, together with the other side.</p>
 <p>Every cut branch has to be incident to the fault bus. A cut placed further out
 still separates the network, but its far side is no longer a parallel element of
 the fault location and the impedances would not sum. Incident branches that no

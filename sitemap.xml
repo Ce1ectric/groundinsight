@@ -93,11 +93,19 @@
          <lastmod>2026-12-26</lastmod>
     </url>
     <url>
+         <loc>https://ce1ectric.github.io/groundinsight/api/trench/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
          <loc>https://ce1ectric.github.io/groundinsight/examples/</loc>
          <lastmod>2026-12-26</lastmod>
     </url>
     <url>
          <loc>https://ce1ectric.github.io/groundinsight/examples/bus_response_extremes/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://ce1ectric.github.io/groundinsight/examples/cables_in_one_trench/</loc>
          <lastmod>2026-12-26</lastmod>
     </url>
     <url>
@@ -182,6 +190,10 @@
     </url>
     <url>
          <loc>https://ce1ectric.github.io/groundinsight/explanation/touch-and-transfer/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://ce1ectric.github.io/groundinsight/explanation/trench/</loc>
          <lastmod>2026-12-26</lastmod>
     </url>
     <url>

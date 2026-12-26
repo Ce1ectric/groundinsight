@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1286,6 +1288,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1569,6 +1599,8 @@
       
         
           
+        
+      
         
       
         
@@ -1906,6 +1938,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2216,6 +2276,8 @@
       
         
           
+        
+      
         
       
         
@@ -2900,6 +2962,34 @@
     
   
     Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -5723,17 +5813,17 @@ parameter -- every electrode is evaluated without another solve:</p>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-854" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-854"></a>            <span class="n">Y0</span> <span class="o">=</span> <span class="n">_subtract_from_diagonal</span><span class="p">(</span><span class="n">Y0</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">admittances</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-855" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-855"></a>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-856" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-856"></a>        <span class="c1"># The check is structural, not a tolerance: at least one *other* bus of</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-857" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-857"></a>        <span class="c1"># the target's group -- the buses the solved matrix couples it to,</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-858" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-858"></a>        <span class="c1"># through shields or a voltage source's loop closure -- has to carry a</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-859" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-859"></a>        <span class="c1"># finite, non-zero grounding impedance once the target's shunt is</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-860" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-860"></a>        <span class="c1"># gone. Leaving it to the linear solver is not enough -- measured on</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-861" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-861"></a>        <span class="c1"># the exactly singular case, numpy returns a finite but meaningless</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-862" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-862"></a>        <span class="c1"># -2.25e15 instead of raising, the same inconsistency the DC work</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-863" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-863"></a>        <span class="c1"># found in scipy's splu -- and an earthed bus elsewhere in the</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-864" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-864"></a>        <span class="c1"># network does not help a group that is not connected to it.</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-857" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-857"></a>        <span class="c1"># the target's group -- the buses joined to it through shields or a</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-858" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-858"></a>        <span class="c1"># voltage source's loop closure -- has to carry a finite, non-zero</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-859" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-859"></a>        <span class="c1"># grounding impedance once the target's shunt is gone. Leaving it to</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-860" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-860"></a>        <span class="c1"># the linear solver is not enough -- measured on the exactly singular</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-861" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-861"></a>        <span class="c1"># case, numpy returns a finite but meaningless -2.25e15 instead of</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-862" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-862"></a>        <span class="c1"># raising, the same inconsistency the DC work found in scipy's splu --</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-863" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-863"></a>        <span class="c1"># and an earthed bus elsewhere in the network does not help a group</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-864" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-864"></a>        <span class="c1"># that is not connected to it.</span>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-865" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-865"></a>        <span class="n">others</span> <span class="o">=</span> <span class="n">electrode</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-866" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-866"></a>        <span class="n">others</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-867" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-867"></a>        <span class="n">labels</span> <span class="o">=</span> <span class="n">component_labels</span><span class="p">(</span><span class="n">Y0</span><span class="p">)</span>
+<a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-867" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-867"></a>        <span class="n">labels</span> <span class="o">=</span> <span class="n">electrical</span><span class="o">.</span><span class="n">bus_groups</span><span class="p">(</span><span class="n">freq</span><span class="p">,</span> <span class="n">Y0</span><span class="p">)</span>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-868" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-868"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">others</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">labels</span> <span class="o">==</span> <span class="n">labels</span><span class="p">[</span><span class="n">k</span><span class="p">])):</span>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-869" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-869"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
 <a id="groundinsight.analysis.response.bus_response--source--__codelineno-0-870" name="groundinsight.analysis.response.bus_response--source--__codelineno-0-870"></a>                <span class="sa">f</span><span class="s2">"With the electrode at bus '</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">' removed, no other bus of "</span>

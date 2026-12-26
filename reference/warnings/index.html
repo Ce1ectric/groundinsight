@@ -1161,6 +1161,8 @@
       
         
       
+        
+      
     
     
     
@@ -1286,6 +1288,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1569,6 +1599,8 @@
       
         
           
+        
+      
         
       
         
@@ -1886,6 +1918,34 @@
     
   
     Phase currents in rings, meshes and parallel cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -2338,6 +2398,8 @@
       
         
           
+        
+      
         
       
         
@@ -2842,6 +2904,34 @@
     
   
     Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -3757,6 +3847,14 @@ impedance is evaluated during the run; see <a href="#warning-classes">Warning cl
 <td>Study the transient of the source current alone, or set the elements inactive to make the choice explicit; neutral-point elements in the transient solvers are on the roadmap.</td>
 </tr>
 <tr>
+<td><code>TRANSIENT_WITHOUT_TRENCH</code></td>
+<td><code>ModelAssumptionWarning</code></td>
+<td>warning</td>
+<td>the branches that share a trench</td>
+<td>A transient study runs on a network whose branches couple in a <a href="../../explanation/trench/">trench</a>: both solvers treat every branch on its own, so the potentials come out as without the trench.</td>
+<td>Compare <code>run_fault</code> with and without the trench to see what the coupling changes in the steady state.</td>
+</tr>
+<tr>
 <td><code>TRANSIENT_PHASE_SPLIT</code></td>
 <td><code>ModelAssumptionWarning</code></td>
 <td>warning</td>
@@ -4018,6 +4116,22 @@ the input has no effect.</p>
 <td>the bus</td>
 <td>An active bus has no active branch to another active bus.</td>
 <td>Connect it or deactivate it.</td>
+</tr>
+<tr>
+<td><code>TRENCH_INVALID</code></td>
+<td><code>InputWarning</code></td>
+<td>error</td>
+<td>the branches of the trench</td>
+<td>The values of a <a href="../../explanation/trench/#how-to-enter-a-trench">trench</a> are missing or contradict each other: a branch without <code>trench_position_m</code>, two at the same position, a section longer than its branch, a <code>trench_start_bus</code> that is no end of the branch, no bus in common and no <code>trench_start_bus</code>; or the shields couple more strongly than their self impedances allow. <code>run_fault</code> raises the same message.</td>
+<td>Follow the message, which names the branch and the field; <code>gi.trench_couplings</code> shows the pairs of the trenches that can be read.</td>
+</tr>
+<tr>
+<td><code>TRENCH_WITHOUT_NEIGHBOUR</code></td>
+<td><code>InputWarning</code></td>
+<td>warning</td>
+<td>the branch</td>
+<td>A branch names a trench but shares its section with no other branch, so it couples to none.</td>
+<td>Check the spelling of the name, and <code>trench_start_km</code> and <code>trench_length_km</code> where sections follow one another.</td>
 </tr>
 <tr>
 <td><code>FLOATING_ISLAND</code></td>

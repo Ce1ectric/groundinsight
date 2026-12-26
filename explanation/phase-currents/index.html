@@ -16,7 +16,7 @@
         <link rel="prev" href="../formulas/">
       
       
-        <link rel="next" href="../reduction-factors/">
+        <link rel="next" href="../trench/">
       
       
         
@@ -1163,6 +1163,8 @@
       
         
       
+        
+      
     
     
     
@@ -1446,6 +1448,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reduction-factors/" class="md-nav__link">
         
   
@@ -1709,6 +1739,8 @@
       
         
           
+        
+      
         
       
         
@@ -2046,6 +2078,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2349,6 +2409,8 @@
       
         
           
+        
+      
         
       
         
@@ -2870,6 +2932,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3363,6 +3453,9 @@ both loops with earth return and both currents in the same direction,</p>
 and electrodes carry, is independent of the order the branches were declared
 in, and needs no user input. The loop current of a Thevenin source is part of
 the solution.</p>
+<p>Branches that lie in the same trench induce voltages in each other as well; the
+two equations then get a term for the currents of the neighbours
+(<a href="../trench/#in-the-solve">Cables in one trench</a>).</p>
 <p>The solve runs on the galvanic component of the phase network that contains
 the fault bus; inactive branches and a phase conductor declared open
 (<code>phase_impedance_formula="nan"</code>) are not part of it. A source that reaches
@@ -3625,6 +3718,8 @@ is then the physically correct answer.</p>
 <li><a href="../../examples/mesh_phase_currents/">Phase currents in meshes</a> — the
   example notebook: a line, a ring, two parallel cables and a mesh in both
   modes, checked against a fully coupled multi-conductor solve.</li>
+<li><a href="../trench/">Cables in one trench</a> — what parallel cables do to each other
+  when they are laid side by side.</li>
 </ul>
 
 

@@ -1163,6 +1163,8 @@
       
         
       
+        
+      
     
     
     
@@ -1496,6 +1498,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reduction-factors/" class="md-nav__link">
         
   
@@ -1759,6 +1789,8 @@
       
         
           
+        
+      
         
       
         
@@ -2096,6 +2128,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2399,6 +2459,8 @@
       
         
           
+        
+      
         
       
         
@@ -2900,6 +2962,34 @@
     
   
     Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -3444,6 +3534,7 @@ returns the numbers it returns — for example to validate results against
 measurements or analytical expressions. The pages next to it go deeper into
 single parts of the model: <a href="../formulas/">impedance formulas</a>,
 <a href="../phase-currents/">phase currents in rings and meshes</a>,
+<a href="../trench/">cables in one trench</a>,
 <a href="../reduction-factors/">reduction factors and the earthing impedance</a>,
 <a href="../decomposition/">splitting the network and the location response</a> and
 <a href="../dc/">direct current</a>.</p>
@@ -3664,8 +3755,9 @@ lists what has been checked against what.</p>
    current in a mesh with different cables, and the loop current of a
    Thevenin source is part of the solution — see
    <a href="../phase-currents/#why-the-shields-belong-in-the-split">Why the shields belong in the split</a>.
-   Mutual coupling between different branches (parallel cables in one
-   trench) is not modelled.</li>
+   Different branches couple only where the input says that they lie in the
+   same trench, see <a href="../trench/">Cables in one trench</a>. Without that entry the
+   model of parallel cables is that of cables far apart.</li>
 <li><strong>One phase conductor.</strong> The phase network contains the faulted conductor
    only. In a ring the healthy phases form closed loops of their own, and the
    currents the fault induces in them are not modelled. Against the full

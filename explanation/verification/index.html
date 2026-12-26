@@ -1163,6 +1163,8 @@
       
         
       
+        
+      
     
     
     
@@ -1291,6 +1293,34 @@
     
   
     Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -1722,6 +1752,8 @@
       
         
       
+        
+      
     
     
     
@@ -2015,6 +2047,34 @@
     
   
     Phase currents in rings, meshes and parallel cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -2338,6 +2398,8 @@
       
         
           
+        
+      
         
       
         
@@ -2839,6 +2901,34 @@
     
   
     Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
   
 
     
@@ -3428,7 +3518,10 @@ currents and uses the reversed earth-side frame, see
 <a href="../../reference/conventions/#signs-and-phase-angles">Conventions</a>). Against it,
 <code>run_fault</code> is checked to 1e-12 on 17 structural networks — chains, rings,
 meshes, parallel cables, mixed construction, open ends, two sources, a source
-on the fault bus, 0/50/150/250 Hz, inactive elements.</p>
+on the fault bus, 0/50/150/250 Hz, inactive elements. On 40 random networks
+with <a href="../trench/">cables in one trench</a>, and on further ones at the limits of
+distance, length and electrodes, it agrees to 1e-10; the reference solver reads
+the positions of the cables and evaluates their mutual impedance itself.</p>
 <p>On seeded random meshes the suite checks properties that any correct solution
 of the model must have, independent of a second implementation:</p>
 <ul>
@@ -3448,7 +3541,7 @@ repository's description of the model. A misunderstanding in both would not
 show. The test suite therefore also hands networks to programs that others
 wrote for other purposes:</p>
 <ul>
-<li>ngspice and OpenDSS solve the same circuit on 64 networks, from 0 to 350 Hz
+<li>ngspice and OpenDSS solve the same circuit on 104 networks, from 0 to 350 Hz
   and up to the limits of electrodes and lengths, with the same result to
   1e-9 and 1e-8;</li>
 <li>the short-circuit calculation of pandapower returns the earthing impedance
@@ -3484,8 +3577,11 @@ is part of the package or its documentation. The model assumptions that such a
 comparison would test — and that bound what to expect from it — are:</p>
 <ul>
 <li>phase conductor and shield of a branch are coupled through one 2x2
-  impedance matrix and solved together with the electrodes; coupling between
-  different branches is not modelled (<a href="../phase-currents/#why-the-shields-belong-in-the-split">Phase currents</a>);</li>
+  impedance matrix and solved together with the electrodes
+  (<a href="../phase-currents/#why-the-shields-belong-in-the-split">Phase currents</a>);</li>
+<li>different branches couple where the input names a common trench, as parallel
+  straight conductors at the surface of the earth
+  (<a href="../trench/#what-is-covered-and-what-is-not">Cables in one trench</a>);</li>
 <li>only the faulted phase conductor is modelled, not the healthy phases; what
   they change in a ring is <a href="../program-comparison/#healthy-phases">quantified</a>;</li>
 <li>electrodes are lumped impedances to remote earth, without resistive coupling
