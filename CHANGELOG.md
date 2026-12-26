@@ -90,6 +90,18 @@ version section when a release is cut.
   source, which joins its `elements` in a ring as well. With current sources a
   network without a ring needs no formula and stays silent.
 
+### Docs
+
+- **Two example notebooks with a voltage source** were wrong since 2026.12.0,
+  when the phase conductors became part of its loop. *Direct-current studies*
+  left them out of the check by hand and showed a difference of 64 % where the
+  text promises agreement; *MV ring (transient)* compared a transient without
+  them with a stationary solve that has them (539 V against 505 V). Both declare
+  the impedance now and agree. The state-space solver closes the loop of a
+  voltage source through `source_impedance` alone; the page on transient
+  simulation and the how-to now say that the phase conductors have to be added
+  there.
+
 ### Internal
 
 - **Newer versions in the lock file:** pydantic 2.14.4, SQLAlchemy 2.1.10,
