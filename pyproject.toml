@@ -66,7 +66,11 @@ hypothesis = "^6.0"
 # that both places agree. radon measures the cyclomatic complexity for the
 # complexity ratchet in that test module.
 ruff = "0.17.4"
-numpydoc = "1.11.0"
+# From Python 3.13 on only: numpydoc brings sphinx, and the last sphinx for
+# Python 3.12 (9.1.1) keeps docutils below 0.23, while the advisories
+# CVE-2026-144963 and CVE-2026-144966 are fixed in 0.23.1. The marker goes
+# together with Python 3.12.
+numpydoc = { version = "1.11.0", python = ">=3.13" }
 radon = "6.0.1"
 
 [tool.poetry.group.docs]
