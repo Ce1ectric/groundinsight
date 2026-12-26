@@ -4056,7 +4056,7 @@ frame.select([
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (2, 8)</small><table border="1" class="dataframe"><thead><tr><th>cut</th><th>side_buses</th><th>Z_side_Ohm</th><th>I_shield_A</th><th>current_share</th><th>I_earth_A</th><th>r_side</th><th>kcl_residual</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"towards_infeed"</td><td>"S0, S1, S2"</td><td>1.55659</td><td>2580.46836</td><td>0.860156</td><td>533.522334</td><td>0.177841</td><td>4.7370e-18</td></tr><tr><td>"towards_open_end"</td><td>"S4, S5"</td><td>1.642401</td><td>304.534316</td><td>0.101511</td><td>304.534316</td><td>null</td><td>4.7370e-18</td></tr></tbody></table></div>
+<small>shape: (2, 8)</small><table border="1" class="dataframe"><thead><tr><th>cut</th><th>side_buses</th><th>Z_side_Ohm</th><th>I_shield_A</th><th>current_share</th><th>I_earth_A</th><th>r_side</th><th>kcl_residual</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"towards_infeed"</td><td>"S0, S1, S2"</td><td>1.55659</td><td>2580.46836</td><td>0.860156</td><td>533.522334</td><td>0.177841</td><td>1.4211e-17</td></tr><tr><td>"towards_open_end"</td><td>"S4, S5"</td><td>1.642401</td><td>304.534316</td><td>0.101511</td><td>304.534316</td><td>null</td><td>1.4211e-17</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4143,7 +4143,7 @@ response.extremes().select([
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (3, 6)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>Z_bus_Ohm</th><th>Z_driving_point_Ohm</th><th>EPR_V</th><th>EPR_S0_V</th><th>r</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"open"</td><td>null</td><td>0.801147</td><td>672.649618</td><td>755.3298</td><td>0.279869</td></tr><tr><td>"ideal"</td><td>0.0</td><td>0.0</td><td>2.8422e-14</td><td>927.947731</td><td>0.279869</td></tr><tr><td>"worst_passive"</td><td>1.363059</td><td>0.990247</td><td>831.419235</td><td>880.311682</td><td>0.279869</td></tr></tbody></table></div>
+<small>shape: (3, 6)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>Z_bus_Ohm</th><th>Z_driving_point_Ohm</th><th>EPR_V</th><th>EPR_S0_V</th><th>r</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"open"</td><td>null</td><td>0.801147</td><td>672.649618</td><td>755.3298</td><td>0.279869</td></tr><tr><td>"ideal"</td><td>0.0</td><td>0.0</td><td>5.6843e-14</td><td>927.947731</td><td>0.279869</td></tr><tr><td>"worst_passive"</td><td>1.363059</td><td>0.990247</td><td>831.419235</td><td>880.311682</td><td>0.279869</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4611,7 +4611,7 @@ breaks agreement cannot reach a release.</p>
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (6, 6)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>quantity</th><th>closed_form</th><th>model</th><th>rel_deviation</th><th>agrees</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>bool</td></tr></thead><tbody><tr><td>"line_ideal_bonding"</td><td>"reduction factor r [-]"</td><td>0.5</td><td>0.5</td><td>1.2000e-11</td><td>true</td></tr><tr><td>"line_finite_earthing"</td><td>"reduction factor r [-]"</td><td>0.011067</td><td>0.011067</td><td>4.7022e-16</td><td>true</td></tr><tr><td>"en50522_chain"</td><td>"reduction factor r [-]"</td><td>0.063489</td><td>0.063489</td><td>2.1859e-16</td><td>true</td></tr><tr><td>"ladder_input_impedance"</td><td>"input impedance Z_in [Ohm]"</td><td>1.403196</td><td>1.403196</td><td>3.0823e-9</td><td>true</td></tr><tr><td>"ladder_potential_decay"</td><td>"potential ratio u_20/u_0 [-]"</td><td>0.078529</td><td>0.078529</td><td>2.6699e-7</td><td>true</td></tr><tr><td>"parallel_decomposition"</td><td>"driving-point impedance [Ohm]"</td><td>1.724272</td><td>1.724272</td><td>1.1590e-15</td><td>true</td></tr></tbody></table></div>
+<small>shape: (6, 6)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>quantity</th><th>closed_form</th><th>model</th><th>rel_deviation</th><th>agrees</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>bool</td></tr></thead><tbody><tr><td>"line_ideal_bonding"</td><td>"reduction factor r [-]"</td><td>0.5</td><td>0.5</td><td>1.2000e-11</td><td>true</td></tr><tr><td>"line_finite_earthing"</td><td>"reduction factor r [-]"</td><td>0.011067</td><td>0.011067</td><td>4.7022e-16</td><td>true</td></tr><tr><td>"en50522_chain"</td><td>"reduction factor r [-]"</td><td>0.063489</td><td>0.063489</td><td>4.3717e-16</td><td>true</td></tr><tr><td>"ladder_input_impedance"</td><td>"input impedance Z_in [Ohm]"</td><td>1.403196</td><td>1.403196</td><td>3.0823e-9</td><td>true</td></tr><tr><td>"ladder_potential_decay"</td><td>"potential ratio u_20/u_0 [-]"</td><td>0.078529</td><td>0.078529</td><td>2.6699e-7</td><td>true</td></tr><tr><td>"parallel_decomposition"</td><td>"driving-point impedance [Ohm]"</td><td>1.724272</td><td>1.724272</td><td>5.1510e-16</td><td>true</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
