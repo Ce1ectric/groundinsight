@@ -38,6 +38,9 @@ At 4000 buses a ring solves in 0.53 s, a radial feeder with three sources in
 0.57 s and a 50 × 50 mesh in 0.59 s; the dense kernel of earlier releases did
 not fit into 2 GB there. Peak memory of a 1000-bus ring went from 146 to 25 MB.
 The times are for this machine; yours scale with it.
+`bus_response` has since come to factorise the coupled system as well where the
+phase currents follow the electrode, as in this ring: 0.050 instead of 0.021 s
+for 2000 buses, both measured on one machine.
 
 ## What still costs time
 

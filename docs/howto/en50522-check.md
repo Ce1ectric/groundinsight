@@ -59,7 +59,8 @@ it, neither. The package does **not** compute:
 
 - `r` is the current an ideal electrode at the fault bus would take, over
   `3I_0` (Norton's theorem). With it the chain `U_E = r·3I_0·Z_E` holds
-  exactly; `r` does not depend on the electrode of the fault station
+  exactly; `r` does not depend on the electrode of the fault station as long as
+  the phase currents do not
   ([Reduction factors and earthing impedance](../explanation/reduction-factors.md#reduction-factor)).
 - `Z_E` is the driving-point impedance of the whole earthing network at the
   fault bus, the stations bonded through screens and earth wires included —
