@@ -538,12 +538,22 @@ def test_the_result_is_written_at_the_buses_and_the_tooltip_names_the_element(pa
 
 
 def test_elk_lays_the_network_out_in_the_browser(page):
-    before = [_centre(_node(page, n)) for n in ("bus1", "bus2", "bus3")]
+    """The three buses of the example stand in a row, before and after: one that was dragged out goes back."""
+    x, y = _settled(page, "bus2")
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + 120, steps=10)
+    page.mouse.up()
+    assert _settled(page, "bus2")[1] > y + 80
     page.get_by_role("button", name="Auto-Layout").click()
     page.get_by_text("Anordnen mit ELK (geschichtet)").click()
-    page.wait_for_timeout(1500)
-    after = [_centre(_node(page, n)) for n in ("bus1", "bus2", "bus3")]
-    assert after != before
+    page.wait_for_function(  # as long as it takes to load 2 MB of elkjs
+        "() => { const boxes = ['bus1', 'bus2', 'bus3'].map((name) =>"
+        " document.querySelector(`.vue-flow__node[data-id='${name}']`).getBoundingClientRect());"
+        " const [a, b, c] = boxes.map((box) => box.y + box.height / 2);"
+        " return Math.abs(a - b) < 1 && Math.abs(b - c) < 1; }")
+    columns = [_settled(page, n)[0] for n in ("bus1", "bus2", "bus3")]
+    assert columns == sorted(columns) and columns[2] - columns[0] > 200
     assert page.errors == []
 
 
