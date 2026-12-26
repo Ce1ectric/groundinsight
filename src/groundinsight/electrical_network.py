@@ -586,6 +586,38 @@ def restricted_columns(
     return columns
 
 
+def _refined_solve(matrix: csc_matrix, rhs: np.ndarray) -> Optional[np.ndarray]:
+    """
+    Solve a coupled phase/earth system, with one step of iterative refinement.
+
+    The phase and earth nodes of a long feeder make the system a Laplacian
+    with a condition of order ``n**2``; the step brings the phase currents
+    back to the accuracy the phase-only network had.
+
+    Parameters
+    ----------
+    matrix : scipy.sparse.csc_matrix
+        The system (:meth:`_CoupledStamps.matrix`).
+    rhs : numpy.ndarray
+        The right-hand side, or one column per right-hand side.
+
+    Returns
+    -------
+    numpy.ndarray or None
+        The solution, shaped like ``rhs``; ``None`` if the system is singular
+        or the solution not finite.
+    """
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", MatrixRankWarning)
+            factor = splu(matrix)
+            x = factor.solve(rhs)
+            x = x + factor.solve(rhs - matrix @ x)
+    except (RuntimeError, MatrixRankWarning):
+        return None
+    return x if np.all(np.isfinite(x)) else None
+
+
 class _StampPattern:
     """The sparsity structure of a matrix assembled from a fixed list of stamps.
 
@@ -1423,11 +1455,14 @@ class ElectricalNetwork:
         # the coupled system for such a frequency).
         self.phase_split_fixed = True
         # The coupled systems of the frequencies that needed one (stamps
-        # without the electrodes, right-hand side, size), and the earth
+        # without the electrodes, right-hand side, size, loops of the Thevenin
+        # sources as _coupled_sources gives them), and the earth
         # potentials they give in the package frame: solve_network takes them,
         # so a study session that re-solves the system with other electrodes
         # (coupled_solution) gets the same numbers as run_fault.
-        self._coupled_systems: Dict[float, Tuple[_CoupledStamps, np.ndarray, int]] = {}
+        self._coupled_systems: Dict[
+            float, Tuple[_CoupledStamps, np.ndarray, int, List[Tuple[int, int, complex, complex]]]
+        ] = {}
         self.coupled_potentials: Dict[float, np.ndarray] = {}
         # One-shot latch so the phase-impedance proxy warning is emitted once
         # per network, not once per frequency of the sweep.
@@ -2257,10 +2292,15 @@ class ElectricalNetwork:
         exported from ``groundinsight`` and free to change in any release.
 
         The stamps of :meth:`thevenin_loop_admittances` are subtracted source
-        by source, exactly as the dense definition of the earthing matrix
-        does it -- every entry is bit for bit the one the dense
+        bus by source bus, exactly as the dense definition of the earthing
+        matrix does it -- every entry is bit for bit the one the dense
         ``Y - loops`` gives for the same ``Y`` -- and entries that cancel to
-        zero leave the sparsity pattern. Used for the earthing matrix of the
+        zero leave the sparsity pattern. The sources of one bus are summed
+        first, in the order of the assembly: taken out one after the other,
+        two transformers at one station leave 1e-17 S of rounding between
+        the source bus and the fault bus, and the groups of buses
+        (:func:`_component_labels`) would count the two as connected through a
+        shield. Used for the earthing matrix of the
         solved system and, in :func:`~groundinsight.analysis.response.bus_response`,
         for the solved system with one electrode removed.
 
@@ -2280,11 +2320,14 @@ class ElectricalNetwork:
         """
         size = matrix.shape[0]
         earthing = matrix.copy()
+        closures: Dict[Tuple[int, int], complex] = {}
         for src_idx, loop_idx, y_src in self.thevenin_loop_admittances(freq):
+            closures[src_idx, loop_idx] = closures.get((src_idx, loop_idx), 0j) + y_src
+        for (src_idx, loop_idx), y_loop in closures.items():
             loop = _assemble_csc(
                 np.array([src_idx, loop_idx, src_idx, loop_idx], dtype=np.int64),
                 np.array([src_idx, loop_idx, loop_idx, src_idx], dtype=np.int64),
-                np.array([y_src, y_src, -y_src, -y_src], dtype=complex),
+                np.array([y_loop, y_loop, -y_loop, -y_loop], dtype=complex),
                 size,
             )
             earthing = csc_matrix(earthing - loop)
@@ -3222,23 +3265,8 @@ class ElectricalNetwork:
             nodes; ``None`` if the system is singular or the solution not
             finite.
         """
-        stamps, rhs, size = self._coupled_systems[freq]
-        matrix = stamps.matrix(size, y_bus)
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("error", MatrixRankWarning)
-                factor = splu(matrix)
-                x = factor.solve(rhs)
-                # One step of iterative refinement: the phase and earth nodes
-                # of a long feeder make the system a Laplacian with condition
-                # of order n**2, and the step brings the phase currents back to
-                # the accuracy the phase-only network had.
-                x = x + factor.solve(rhs - matrix @ x)
-        except (RuntimeError, MatrixRankWarning):
-            return None
-        if not np.all(np.isfinite(x)):
-            return None
-        return x
+        stamps, rhs, size, _ = self._coupled_systems[freq]
+        return _refined_solve(stamps.matrix(size, y_bus), rhs)
 
     def _coupled_stamps(self, freq: float) -> _CoupledSystem:
         """
@@ -3438,16 +3466,75 @@ class ElectricalNetwork:
         rhs = np.zeros(size, dtype=complex)
         rhs[fault_idx] = 1.0
         matrix = stamps.matrix(size, bus_admittances(tables.bus_z, tables.bus_present)[:, column])
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("error", MatrixRankWarning)
-                factor = splu(matrix)
-                x = factor.solve(rhs)
-                x = x + factor.solve(rhs - matrix @ x)
-        except (RuntimeError, MatrixRankWarning):
+        x = _refined_solve(matrix, rhs)
+        return x if x is not None and x[fault_idx] != 0 else None
+
+    def coupled_open_response(
+        self, freq: float, bus_idx: int
+    ) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+        """
+        The solved fault and one ampere at a bus, both without its electrode.
+
+        Internal API: used by
+        :func:`groundinsight.analysis.response.bus_response`; not exported
+        from ``groundinsight`` and free to change in any release.
+
+        An electrode is one entry on the diagonal of the coupled system, so
+        these two solutions give the network with any electrode at the bus
+        (Sherman-Morrison) -- including the phase currents and the loop
+        currents of the Thevenin sources, which follow the electrode. The
+        injection vector of the solved state (:attr:`i_vectors`) keeps them
+        as they were for the electrode that was installed.
+
+        Parameters
+        ----------
+        freq : float
+            A frequency of the network.
+        bus_idx : int
+            Row of the bus whose electrode is taken out.
+
+        Returns
+        -------
+        tuple or None
+            The bus potentials in the package frame, ``(buses, 2)``, and the
+            sums of the source currents (:attr:`total_source_currents`),
+            ``(2,)``: column 0 for the fault, column 1 for one ampere
+            injected at the bus with every source at zero. ``None`` where
+            the phase currents do not depend on the electrodes (no coupled
+            system at ``freq``).
+
+        Raises
+        ------
+        RuntimeError
+            If the system is singular without the electrode.
+        """
+        system = self._coupled_systems.get(freq)
+        if system is None:
             return None
-        usable = bool(np.all(np.isfinite(x))) and x[fault_idx] != 0
-        return x if usable else None
+        stamps, rhs, size, loops = system
+        electrodes = self.grounding_shunts(freq)[1].copy()
+        # No potentials at a frequency at which nothing feeds the fault.
+        potentials = self.coupled_potentials.get(freq)
+        installed = 0j if potentials is None else electrodes[bus_idx] * potentials[bus_idx]
+        electrodes[bus_idx] = 0.0
+        unit = np.zeros(size, dtype=complex)
+        unit[bus_idx] = 1.0
+        x = _refined_solve(stamps.matrix(size, electrodes), np.column_stack([-rhs, unit]))
+        if x is None:
+            raise RuntimeError(
+                f"coupled system singular at {freq} Hz without the electrode in row {bus_idx}"
+            )
+        # Only the loop of a Thevenin source follows the electrode: by
+        # superposition the sum of the source currents falls by ``per_ampere``
+        # for every ampere the electrode takes.
+        per_ampere = sum((y_src * (x[p, 1] - x[e, 1]) for p, e, _, y_src in loops), 0j)
+        drawn = per_ampere * installed
+        total = self.total_source_currents[freq] + drawn
+        if abs(total) <= 1e-12 * abs(drawn):
+            # The electrode was the only earth return of the fault current:
+            # without it none flows, and the difference is rounding.
+            total = 0j
+        return x[: self.num_buses], np.array([total, per_ampere])
 
     def _solve_coupled(
         self, freq: float, sources_with_path
@@ -3489,9 +3576,9 @@ class ElectricalNetwork:
         thevenin = self._coupled_sources(
             freq, set(sources_with_path), stamps, rhs, node, in_component, fault_idx
         )
+        self._coupled_systems[freq] = (stamps, rhs, size, list(thevenin.values()))
         if not rhs.any():
             return None
-        self._coupled_systems[freq] = (stamps, rhs, size)
         x = self.coupled_solution(freq, bus_admittances(tables.bus_z, tables.bus_present)[:, column])
         if x is None:
             del self._coupled_systems[freq]

@@ -42,7 +42,8 @@ written in NumPy, or a second solver.
 - **[Location response bracket](bus_response_extremes.ipynb)** — a station
   characterised without knowing its electrode: the response to every
   electrode from two solves, the bracket of no electrode, an ideal one and
-  the passive worst case, and what that bracket does not cover.
+  the passive worst case, what that bracket does not cover, and a voltage
+  source whose current depends on the electrode.
 - **[Phase currents in meshes](mesh_phase_currents.ipynb)** — how the fault
   current divides in rings, meshes and parallel cables, what the legacy
   `paths` mode makes of it, and what `phase_impedance_formula` changes —

@@ -9,8 +9,9 @@ on the same nodal model as the solve, described in
 
 ## Characterising a location without its electrode
 
-Adding an electrode `Y_B` at bus `b` is a rank-one change to the nodal matrix, so
-by Sherman-Morrison every nodal voltage is a **Möbius function** of it:
+Adding an electrode `Y_B` at bus `b` is a rank-one change to the system that
+`run_fault` solves, so by Sherman-Morrison every nodal voltage is a **Möbius
+function** of it:
 
 $$
 \underline{u}(Y_B) = \underline{u}_0
@@ -46,11 +47,48 @@ the opposite sign to the network's susceptance first *raises* `|Z_dp|` above
 row instead of assuming it away.
 
 The closed form also *derives* why the reduction factor does not depend on the
-electrode of the fault bus: there `u_b(Y_B) = u_{0,b}/(1 + Y_B Z_net)` and the
-earthing impedance `Z_E(Y_B) = Z_net/(1 + Y_B Z_net)` carry the same factor,
-so it cancels out of `r = |u_b| / (|Z_E| |I_F|)` exactly. It is algebra, not a
-numerical accident: `r` is the current into an ideal electrode there — see
+electrode of the fault bus where the phase currents are given: there
+`u_b(Y_B) = u_{0,b}/(1 + Y_B Z_net)` and the earthing impedance
+`Z_E(Y_B) = Z_net/(1 + Y_B Z_net)` carry the same factor, so it cancels out of
+`r = |u_b| / (|Z_E| |I_F|)` exactly. It is algebra, not a numerical accident:
+`r` is the current into an ideal electrode there — see
 [Reduction factors and earthing impedance](reduction-factors.md#reduction-factor).
+
+### Where the phase currents follow the electrode
+
+With current sources on a radial network the phase currents are given, and the
+electrode changes the potentials only. In two cases it changes the phase
+currents as well:
+
+- the current of a **voltage source** closes through the earthing network, so
+  it depends on every electrode in its loop;
+- in a **mesh of different cables** the shield currents act back on
+  [the division of the phase current](phase-currents.md#why-the-shields-belong-in-the-split).
+
+The electrode is then a shunt in the coupled system of phase conductors,
+shields and electrodes, and the three objects above are solutions of that
+system. `Z_net` includes the way through phase conductors and sources; the
+driving-point impedance of the earthing network alone, without the electrode,
+is `BusResponse.z_bus_open`, and `.fault_driving_point(z)` gives `Z_E` at the
+fault bus for every electrode. The fault current follows from the current
+`I_B` through the electrode, like the potentials:
+
+$$
+I_F(Y_B) = I_{F,0} - i_F\,I_B,
+\qquad I_B = \frac{Y_B\,u_{0,b}}{1 + Y_B Z_\text{net}},
+$$
+
+with `I_F,0` the fault current without the electrode and `i_F` the one per
+ampere injected at `b`. `.fault_current(z)` evaluates it.
+
+One voltage source on a radial network still leaves `r` at the fault bus
+constant, because the electrode scales every phase current and `I_F` alike. In
+a mesh of different cables, or with several voltage sources, it shifts the
+division and `r` with it: in a 20 kV ring of three cable sections and an
+overhead line without earth wire, `r` falls from 0.469 to 0.410 while the
+electrode of the fault bus goes from 0.1 Ω to 100 Ω
+(`tests/test_bus_response_coupled.py`). `.evaluate(z)` reports `r` for the
+electrode in hand.
 
 ## Splitting the network at the fault
 

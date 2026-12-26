@@ -44,6 +44,11 @@ version section when a release is cut.
 
 ### Added
 
+- **`BusResponse.fault_current(z_bus, frequency)`** gives the fault current for
+  any electrode at the studied bus, from the new fields `i_fault_open` (without
+  the electrode) and `i_fault_column` (per ampere injected at the bus). Only the
+  current of a voltage source depends on the electrode; with current sources it
+  is `i_fault`.
 - **Cables in one trench couple inductively.** The current of a cable induces a
   voltage in the screens of the cables beside it, almost as strongly as in its
   own; until now every branch was computed as if it lay on its own. A branch
@@ -84,6 +89,34 @@ version section when a release is cut.
 
 ### Fixed
 
+- **`bus_response` where the phase currents follow the electrode.** The closed
+  form kept the phase currents, and the loop currents of voltage sources, as
+  they were for the electrode that was installed when the response was built.
+  Every *other* electrode came out wrong with a voltage source, and with current
+  sources in a mesh of different cables. A feeder of 2 km cable sections behind a
+  20 kV infeed, built with 5 Ω at the fault, gave 330 V instead of 207 V for
+  0.2 Ω and 1931 V instead of 2197 V for 50 Ω; a ring with current sources was
+  off by up to 0.4 % with 16, 25 and 35 mm² screens and by up to 44 % with an
+  overhead section. The electrode is now a shunt in the coupled system
+  `run_fault` solves, and the response equals a new solve with that electrode.
+  In these networks `z_network`, `u_open` and `z_column` change, and with them
+  `Z_network_Ohm`, `Z_driving_point_Ohm` and the EPR columns: they include the
+  way through phase conductors and sources. The earthing network alone is
+  `z_bus_open`, and `Z_G_Ohm` keeps its meaning. `r` at the fault bus is evaluated
+  for the electrode in hand; it is constant only where the electrode does not
+  shift the division of the phase currents. Radial networks with current sources
+  and meshes of one cable type give the numbers they gave.
+- **`bus_response` for an infeed whose electrode is its only earth return**, for
+  example behind a line without earth wire. `r` was missing and `Z_G_Ohm` not a
+  number, although that electrode does not enter the earthing impedance of the
+  fault bus.
+- **Several voltage sources on one bus.** Taken out of the nodal matrix one by
+  one, their loop closures left a rounding residue of 1e-17 S between the source
+  bus and the fault bus for about three of four pairs of source impedances, and
+  that counted as a shield. `run_fault` then reported `Z_E` = 1e17 Ω and a
+  meaningless `r` for a fault side without electrode instead of `None` with
+  `EARTHING_IMPEDANCE_UNDEFINED`, and `Z_G_Ohm` of `bus_response` was wrong behind
+  a line without earth wire.
 - **The warning `TRANSIENT_PHASE_SPLIT` names a size that holds.** It said that
   the 50 Hz split of a DC offset moves the earth potential rise of a ring with
   an overhead section by less than 1 % of its peak. ngspice, which integrates
@@ -92,6 +125,9 @@ version section when a release is cut.
 
 ### Docs
 
+- Where the phase currents follow the electrode, and what that means for `Z_net`,
+  the fault current and `r`: new section of the page on the location response,
+  with a voltage source in its example notebook.
 - **New page *Comparison with ngspice and OpenDSS*.** It shows how a network
   translates into the terms of the two programs, with an example to repeat,
   and what the comparison found: 104 networks agree in every potential,
@@ -114,14 +150,6 @@ version section when a release is cut.
 
 ### Internal
 
-- **The solver is tested against ngspice, OpenDSS and pandapower**
-  (`tests/test_program_comparison.py`): the structural networks of the solver
-  tests, 40 random networks from the types of the library and 40 along one
-  trench, a ring at the limits of its electrodes and lengths, the state-space
-  solver in the time domain and full three-phase networks. ngspice is a system
-  package, OpenDSS comes with the new optional Poetry group `programs`; without
-  them the tests skip. The CI job `programs` installs both and fails if one is
-  missing.
 - **The lock file holds docutils 0.23.2 only.** Versions before 0.23.1 carry
   CVE-2026-144963 and CVE-2026-144966 (the LaTeX and the HTML writer, fed with
   reStructuredText from somebody else), which turned the dependency audit red.
@@ -139,6 +167,14 @@ version section when a release is cut.
   after that day the audit fails again. The tests of the audit script no longer
   read the shipped list, so an expired entry fails the audit and not the test
   suite.
+- **The solver is tested against ngspice, OpenDSS and pandapower**
+  (`tests/test_program_comparison.py`): the structural networks of the solver
+  tests, 40 random networks from the types of the library and 40 along one
+  trench, a ring at the limits of its electrodes and lengths, the state-space
+  solver in the time domain and full three-phase networks. ngspice is a system
+  package, OpenDSS comes with the new optional Poetry group `programs`; without
+  them the tests skip. The CI job `programs` installs both and fails if one is
+  missing.
 
 ---
 

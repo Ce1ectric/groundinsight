@@ -382,21 +382,32 @@ def test_cuts_split_the_earthing_impedance_with_the_trench():
 
 
 def test_the_response_of_a_station_with_the_trench():
-    """Z_E at the fault for another electrode at every station: a formula of one solve against a new network."""
-    compared = 0
-    for net in _current_streets(8):
+    """Another electrode at every station, a formula of one solve against the reference solver.
+
+    Potentials, fault current and Z_E of trees and rings, fed by current and
+    by voltage sources: the phase currents that follow the electrode couple
+    into the other cables of the trench as well.
+    """
+    compared, with_voltage_source = 0, 0
+    for seed in range(12):
+        net = street(seed, (50.0, 250.0))
         physics.solve(net)
         fault = net.faults["F1"].bus
-        model = ref.reference_network(net, 50.0, "F1")
+        model = ref.reference_network(net, 250.0, "F1")
         for bus in net.buses:
             response = gi.bus_response(net, fault="F1", bus=bus)
             for electrode in (0.2, 3.0 - 1j, 50.0):
                 changed = copy.deepcopy(model)
                 changed["buses"][bus]["z"] = complex(electrode)
-                expected = ref.driving_point_impedance(changed, fault)
-                assert complex(response.fault_driving_point(electrode, 50.0)) == pytest.approx(expected, rel=TOLERANCE)
+                expected = ref.solve_package(changed)
+                potentials = ref.to_package_frame(expected)["u"]
+                assert ref.max_relative_deviation(response.voltages(electrode, 250.0), potentials) <= TOLERANCE
+                assert response.fault_current(electrode, 250.0) == pytest.approx(-expected["I_F"], rel=TOLERANCE)
+                z_earthing = ref.driving_point_impedance(changed, fault)
+                assert complex(response.fault_driving_point(electrode, 250.0)) == pytest.approx(z_earthing, rel=TOLERANCE)
                 compared += 1
-    assert compared >= 90
+        with_voltage_source += any(s.source_type != "current" for s in net.sources.values())
+    assert compared >= 150 and 4 <= with_voltage_source <= 8
 
 
 def test_the_source_locations_add_up_with_the_trench():

@@ -11,7 +11,7 @@ varied afterwards -- including to its two extremes, an ideal electrode and none
 at all.
 
 That intuition turns out to be exact rather than approximate. Adding a shunt
-``Y_B`` at bus ``b`` is a rank-one change to the nodal matrix, so by the
+``Y_B`` at bus ``b`` is a rank-one change to the system of the solve, so by the
 Sherman-Morrison identity every nodal voltage is a **Möbius function** of it:
 
 $$
@@ -25,8 +25,8 @@ with three site-independent objects, all obtained without knowing the electrode:
     the nodal voltages of the fault solve with the electrode removed -- the
     **open-circuit response** of the location;
 ``z``
-    the column ``Y_0^{-1} e_b``, i.e. the voltage everywhere per ampere injected
-    at ``b``, source-free;
+    the column ``Y_0^{-1} e_b`` of that system, i.e. the voltage everywhere per
+    ampere injected at ``b``, source-free;
 ``Z_net = z_b``
     the driving-point impedance of everything *except* the local electrode --
     the parallel impedance the network offers at that point.
@@ -34,6 +34,20 @@ with three site-independent objects, all obtained without knowing the electrode:
 Two solves therefore determine the response for **every** electrode, exactly and
 at no further cost. Measured against real solves at ``Z_B`` from 0.05 Ω to 500 Ω
 and at a complex value, the closed form agrees to ``2e-15`` relative.
+
+The system of the solve
+-----------------------
+What the electrode is a shunt *in* depends on what else follows it. With current
+sources and no mesh in the phase conductors the phase currents are given, and
+the system is the nodal matrix of the earthing network. The current of a voltage
+source closes through the earthing network, and in a mesh of different cables
+the shield currents act back on the division of the phase current: there the
+phase currents follow the electrode, and the system is the coupled one of phase
+conductors, shields and electrodes that ``run_fault`` solves. ``Z_net`` then
+includes the way through phase conductors and sources, and the current of a
+voltage source follows the electrode as the potentials do
+(:meth:`BusResponse.fault_current`). The impedance of the earthing network alone
+is :attr:`BusResponse.z_bus_open`.
 
 The extremes
 ------------
@@ -62,13 +76,17 @@ assumed to be negligible.
 The reduction factor
 --------------------
 ``ResultReductionFactor.value`` is ``r = |u_F| / (|Z_E| |I_F|)`` at the
-**fault** bus. Both factors move with the electrode at ``bus`` -- ``u_F`` and
-the fault-bus driving point ``Z_E`` are Möbius in ``Y_B`` -- so ``r`` is
-evaluated per electrode from the two (:meth:`BusResponse.fault_driving_point`).
-When the bus being varied *is* the fault bus, ``r`` is the current into an
-ideal electrode there over ``I_F`` and does not depend on the electrode at
-all: ``u_F = u_0 / (1 + Y_B Z_net)`` and ``Z_E = Z_net / (1 + Y_B Z_net)``,
-and the factor cancels.
+**fault** bus. All three move with the electrode at ``bus`` -- ``u_F``, the
+fault-bus driving point ``Z_E`` and the current of a voltage source are Möbius
+in ``Y_B`` -- so ``r`` is evaluated per electrode
+(:meth:`BusResponse.fault_driving_point`, :meth:`BusResponse.fault_current`).
+When the bus being varied *is* the fault bus and the phase currents are given,
+``r`` is the current into an ideal electrode there over ``I_F`` and does not
+depend on the electrode at all: ``u_F = u_0 / (1 + Y_B Z_net)`` and
+``Z_E = Z_net / (1 + Y_B Z_net)``, and the factor cancels. One voltage source
+in a radial network changes nothing about that, because the electrode scales
+all phase currents and ``I_F`` alike; in a mesh of different cables, or with
+several voltage sources, it also shifts their division, and ``r`` moves with it.
 
 The three cases are extremes of the **local** quantities only -- the potential
 rise at the bus itself and its driving-point impedance. Quantities transferred
@@ -128,19 +146,29 @@ class BusResponse(BaseModel):
     z_network : dict of float to complex
         Driving-point impedance at ``bus`` with the local electrode removed --
         the parallel impedance the rest of the network offers at that location.
-        Independent of anything installed at ``bus``.
+        Independent of anything installed at ``bus``. With a voltage source or
+        a mesh of different cables the way through phase conductors and
+        sources is part of it; :attr:`z_bus_open` is the earthing network
+        alone.
     u_open : dict of float to dict of str to complex
         Nodal voltages with the local electrode removed.
     z_column : dict of float to dict of str to complex
         Voltage at every bus per ampere injected at ``bus``, source-free.
     r : dict of float to float or None
         The reduction factor of the **solved** fault, i.e. for the electrode
-        that was installed at ``bus`` when :func:`bus_response` ran. It is
-        constant along the curve for ``bus == fault_bus``; elsewhere use the
-        ``r`` column of :meth:`evaluate`, which is evaluated for the electrode
-        in hand.
+        that was installed at ``bus`` when :func:`bus_response` ran. The ``r``
+        column of :meth:`evaluate` is evaluated for the electrode in hand; it
+        is constant along the curve for ``bus == fault_bus`` unless the
+        electrode shifts the division of the phase currents (see the module
+        documentation).
     i_fault : dict of float to complex
-        Fault current, the negated sum of source injections. Constant.
+        Fault current of the solved fault, the negated sum of source
+        injections. :meth:`fault_current` gives it for any electrode.
+    i_fault_open : dict of float to complex
+        Fault current with the electrode at ``bus`` removed.
+    i_fault_column : dict of float to complex
+        Fault current per ampere injected at ``bus``, source-free. Zero
+        without a voltage source.
     z_fault_open : dict of float to complex
         Driving-point impedance of the earthing network at the **fault** bus
         with the electrode at ``bus`` removed (Thevenin loop closures
@@ -150,7 +178,8 @@ class BusResponse(BaseModel):
         -- ``Z0_Fb``.
     z_bus_open : dict of float to complex
         Driving-point impedance at ``bus`` in that network -- ``Z0_bb``; equal
-        to :attr:`z_network` when the network has no voltage source.
+        to :attr:`z_network` where the phase currents do not follow the
+        electrode (no voltage source, no mesh of different cables).
     z_fault_ideal : dict of float to complex
         Where the electrode at ``bus`` is the only one of the fault side --
         no other electrode is connected to the fault bus through shields --
@@ -186,6 +215,8 @@ class BusResponse(BaseModel):
     z_column: Dict[float, Dict[str, complex]]
     r: Dict[float, Optional[float]] = Field(default_factory=dict)
     i_fault: Dict[float, complex] = Field(default_factory=dict)
+    i_fault_open: Dict[float, complex] = Field(default_factory=dict)
+    i_fault_column: Dict[float, complex] = Field(default_factory=dict)
     z_fault_open: Dict[float, complex] = Field(default_factory=dict)
     z_fault_transfer: Dict[float, complex] = Field(default_factory=dict)
     z_bus_open: Dict[float, complex] = Field(default_factory=dict)
@@ -230,29 +261,23 @@ class BusResponse(BaseModel):
             return complex(np.inf, 0.0)
         return 1.0 / z
 
-    def _with_electrode(
-        self, u0: Dict[str, complex], z_bus: ElectrodeSpec, freq: float
-    ) -> Dict[str, complex]:
+    def _electrode_current(self, z_bus: ElectrodeSpec, freq: float) -> complex:
         """
-        Apply the Möbius form to one open-circuit voltage vector.
+        Current into the soil through the electrode at ``bus``.
 
-        The electrode is one shunt in the matrix behind ``u0``.
+        ``I_B = Y_B u_0b / (1 + Y_B Z_net)``, for an ideal electrode its limit
+        ``u_0b / Z_net``. By superposition everything the electrode changes
+        follows from this one current: the potentials are ``u_0 - z I_B``, the
+        fault current is ``I_F0 - i_F I_B``.
         """
-        z_col = self.z_column[freq]
-        u0_b = u0[self.bus]
+        u0_b = self.u_open[freq][self.bus]
         z_net = self.z_network[freq]
         y = self.admittance(z_bus)
-
         if np.isinf(y.real):
-            # Ideal electrode: the Y_B -> inf limit of the Möbius form.
-            if z_net == 0:
-                return dict(u0)
-            return {
-                name: u0[name] - z_col[name] * u0_b / z_net
-                for name in self.bus_names
-            }
-        if y == 0:
-            return dict(u0)
+            # Ideal electrode: the Y_B -> inf limit of the Möbius form. A
+            # network that holds the bus at remote earth by itself leaves it
+            # nothing to take.
+            return u0_b / z_net if z_net != 0 else 0.0 + 0.0j
         denominator = 1.0 + y * z_net
         if denominator == 0:
             # A reactive electrode exactly at the network's own pole. Physically
@@ -264,10 +289,7 @@ class BusResponse(BaseModel):
                 f"so the response has a pole there. That requires a negative "
                 f"conductance, which no passive electrode has."
             )
-        factor = y * u0_b / denominator
-        return {
-            name: u0[name] - z_col[name] * factor for name in self.bus_names
-        }
+        return y * u0_b / denominator
 
     @renamed_parameters(freq="frequency")
     def voltages(
@@ -293,7 +315,10 @@ class BusResponse(BaseModel):
         dict of str to complex
             The EPR phasor per bus.
         """
-        return self._with_electrode(self.u_open[frequency], z_bus, frequency)
+        u0 = self.u_open[frequency]
+        z_col = self.z_column[frequency]
+        i_b = self._electrode_current(z_bus, frequency)
+        return {name: u0[name] - z_col[name] * i_b for name in self.bus_names}
 
     @renamed_parameters(freq="frequency")
     def driving_point(self, z_bus: ElectrodeSpec, frequency: float) -> complex:
@@ -325,6 +350,33 @@ class BusResponse(BaseModel):
             return complex(np.inf, 0.0)
         return 1.0 / total
 
+    def fault_current(self, z_bus: ElectrodeSpec, frequency: float) -> complex:
+        """
+        ``I_F``, the fault current for one electrode at ``bus``.
+
+        A current source drives the same current whatever the electrode. The
+        current of a voltage source closes through the earthing network and
+        follows the electrode as the potentials do:
+        ``I_F(Y_B) = I_F0 - i_F I_B`` with ``I_F0`` (:attr:`i_fault_open`) the
+        fault current without the electrode, ``i_F`` (:attr:`i_fault_column`)
+        the one per ampere injected at ``bus`` and ``I_B`` the current through
+        the electrode.
+
+        Parameters
+        ----------
+        z_bus : complex, float or None
+            The electrode at ``bus``, as for :meth:`evaluate`.
+        frequency : float
+            Frequency in Hz.
+
+        Returns
+        -------
+        complex
+            The fault current in ampere, with the sign of :attr:`i_fault`.
+        """
+        i_b = self._electrode_current(z_bus, frequency)
+        return self.i_fault_open[frequency] - self.i_fault_column[frequency] * i_b
+
     def fault_driving_point(
         self, z_bus: ElectrodeSpec, frequency: float
     ) -> Optional[complex]:
@@ -341,8 +393,9 @@ class BusResponse(BaseModel):
 
         with both endpoints as exact limits. It is the quantity
         ``run_fault`` reports as ``ResultReductionFactor.z_earthing`` and as
-        the grounding impedance; for ``bus == fault_bus`` it
-        reduces to :meth:`driving_point` of a network without voltage source.
+        the grounding impedance; for ``bus == fault_bus`` it equals
+        :meth:`driving_point` where the phase currents do not follow the
+        electrode (no voltage source, no mesh of different cables).
 
         Where the electrode at ``bus`` is the only one of the fault side
         (:attr:`z_fault_ideal`), every ampere leaves through it and
@@ -377,10 +430,13 @@ class BusResponse(BaseModel):
             if np.isinf(y.real):
                 return ideal
             return ideal + 1.0 / y
+        if z_fb == 0:
+            # No shield joins ``bus`` to the fault side: its electrode does
+            # not act there, and ``z_bb`` is infinite where it is the only
+            # one of its own group.
+            return z_ff
         y = self.admittance(z_bus)
         if np.isinf(y.real):
-            if z_bb == 0:
-                return z_ff
             return z_ff - z_fb * z_fb / z_bb
         if y == 0:
             return z_ff
@@ -440,32 +496,16 @@ class BusResponse(BaseModel):
 
     # -- derived engineering quantities ---------------------------------------
 
-    def _electrode_current(
-        self, z_bus: ElectrodeSpec, freq: float, u: Dict[str, complex]
-    ) -> complex:
-        """Current into the soil through the electrode at ``bus``."""
-        y = self.admittance(z_bus)
-        if np.isinf(y.real):
-            # Ideal electrode: u_b is zero but the product is not. The limit of
-            # Y_B * u_b / (1 + Y_B Z_net) is u_0b / Z_net.
-            z_net = self.z_network[freq]
-            if z_net == 0:
-                return complex(np.nan, np.nan)
-            return self.u_open[freq][self.bus] / z_net
-        return y * u[self.bus]
-
-    def _reduction_factor(
-        self, z_bus: ElectrodeSpec, freq: float, u: Dict[str, complex]
-    ) -> Optional[float]:
+    def _reduction_factor(self, z_bus: ElectrodeSpec, freq: float) -> Optional[float]:
         """
-        ``r = |u_F| / (|Z_E| |I_F|)`` at the **fault** bus, for one electrode.
+        ``r = |I_E| / |I_F|`` with ``I_E = u_F / Z_E`` at the **fault** bus.
 
-        ``u_F`` comes from :meth:`voltages`, ``Z_E`` from
-        :meth:`fault_driving_point`, both for the electrode in hand; the same
-        definition as ``ResultReductionFactor.value``. At the fault bus itself
-        ``r`` does not depend on the electrode (module docstring), and the
-        value of the solved fault is returned -- also for the ideal electrode,
-        where ``u_F`` and ``Z_E`` are both zero.
+        The definition of ``ResultReductionFactor.value``, with ``u_F`` the
+        potential, ``Z_E`` (:meth:`fault_driving_point`) and ``I_F``
+        (:meth:`fault_current`) for the electrode in hand. At the fault bus
+        itself ``I_E`` is the current through the electrode plus what leaves
+        through everything else, ``u_F / Z0_FF``: the same number, and it has a
+        value for the ideal electrode, where ``u_F`` and ``Z_E`` are both zero.
 
         Parameters
         ----------
@@ -473,8 +513,6 @@ class BusResponse(BaseModel):
             The electrode at ``bus``.
         freq : float
             Frequency in Hz.
-        u : dict of str to complex
-            Nodal voltages for that electrode.
 
         Returns
         -------
@@ -482,13 +520,19 @@ class BusResponse(BaseModel):
             ``None`` where ``Z_E`` is undefined or the frequency carries no
             fault current.
         """
-        if self.bus == self.fault_bus:
-            return self.r.get(freq)
         z_e = self.fault_driving_point(z_bus, freq)
-        i_fault = self.i_fault.get(freq)
-        if z_e is None or z_e == 0 or not np.isfinite(z_e) or i_fault is None or i_fault == 0:
+        if z_e is None or not np.isfinite(z_e):
             return None
-        return float(abs(u[self.fault_bus]) / (abs(z_e) * abs(i_fault)))
+        i_fault = self.fault_current(z_bus, freq)
+        if i_fault == 0:
+            return None
+        i_b = self._electrode_current(z_bus, freq)
+        u_f = self.u_open[freq][self.fault_bus] - self.z_column[freq][self.fault_bus] * i_b
+        if self.bus != self.fault_bus:
+            return float(abs(u_f / z_e) / abs(i_fault)) if z_e != 0 else None
+        z_rest = self.z_fault_open.get(freq)
+        i_earth = i_b if z_rest is None else i_b + u_f / z_rest
+        return float(abs(i_earth) / abs(i_fault))
 
     def evaluate(
         self, z_bus: ElectrodeSpec, *, label: Optional[str] = None
@@ -515,14 +559,14 @@ class BusResponse(BaseModel):
 
         Notes
         -----
-        ``r`` is evaluated **for this electrode** at the fault bus (see the
-        module docstring); it is constant across electrodes when ``bus`` is
-        the fault bus. ``Z_G_Ohm`` is the EN 50522 earthing impedance
+        ``r`` is evaluated **for this electrode** at the fault bus; the module
+        documentation says when it is constant across the electrodes of the
+        fault bus. ``Z_G_Ohm`` is the EN 50522 earthing impedance
         ``|Z_E|``: the driving-point impedance of the earthing network at the
         **fault** bus for this electrode (:meth:`fault_driving_point`), the same
         definition :func:`~groundinsight.network_operations.run_fault` reports.
-        For ``bus == fault_bus`` it equals
-        ``Z_driving_point_Ohm`` when the network has no voltage source.
+        For ``bus == fault_bus`` it equals ``Z_driving_point_Ohm`` in a network
+        without voltage source and without a mesh of different cables.
         """
         return _frame(self._rows(z_bus, label, self.frequencies))
 
@@ -545,7 +589,7 @@ class BusResponse(BaseModel):
             u = self.voltages(z_bus, freq)
             z_dp = self.driving_point(z_bus, freq)
             u_b = u[self.bus]
-            r = self._reduction_factor(z_bus, freq, u)
+            r = self._reduction_factor(z_bus, freq)
             z_g = self.fault_driving_point(z_bus, freq)
             row = {
                 "case": label if label is not None else _render(z_bus),
@@ -557,9 +601,7 @@ class BusResponse(BaseModel):
                 "Z_driving_point_Ohm": float(abs(z_dp)),
                 "EPR_V": float(abs(u_b)),
                 "EPR_deg": float(np.degrees(np.angle(u_b))),
-                "I_electrode_A": float(
-                    abs(self._electrode_current(z_bus, freq, u))
-                ),
+                "I_electrode_A": float(abs(self._electrode_current(z_bus, freq))),
                 "r": r,
                 "Z_G_Ohm": None if z_g is None else float(abs(z_g)),
             }
@@ -729,12 +771,12 @@ def bus_response(
     """
     Build the closed-form response of the network to the electrode at one bus.
 
-    Requires a solved fault: the assembled nodal system is reused, the bus's own
-    shunt is taken back out of it, and three right-hand sides are solved against
-    the one factorisation -- the fault with the electrode removed, a unit
-    injection at the bus, and the same fault without the mutual Norton
-    equivalents. None of them depends on the electrode, which is why the result
-    covers every electrode.
+    Requires a solved fault: the system ``run_fault`` assembled is reused, the
+    bus's own shunt is taken back out of it, and two right-hand sides are solved
+    against the one factorisation -- the fault with the electrode removed and a
+    unit injection at the bus. Neither depends on the electrode, which is why
+    the result covers every electrode. The unit columns of the earthing network
+    alone give ``Z_E``.
 
     Parameters
     ----------
@@ -825,6 +867,8 @@ def bus_response(
     u_open: Dict[float, Dict[str, complex]] = {}
     z_column: Dict[float, Dict[str, complex]] = {}
     i_fault: Dict[float, complex] = {}
+    i_fault_open: Dict[float, complex] = {}
+    i_fault_column: Dict[float, complex] = {}
     z_fault_open: Dict[float, complex] = {}
     z_fault_transfer: Dict[float, complex] = {}
     z_bus_open: Dict[float, complex] = {}
@@ -876,19 +920,13 @@ def bus_response(
                 f"at least one other earthed bus behind it."
             )
 
-        unit = np.zeros(len(order), dtype=complex)
-        unit[k] = 1.0
-        # Two right-hand sides, one factorisation: the fault injection and the
-        # unit injection at the bus. The factorisation is a sparse LU of the
-        # assembled matrix: a dense solve on a copy of a dense ``Y`` is cubic in
-        # the number of buses -- 5.6 s on a 2000-bus ring at seven frequencies,
-        # the dense earthing columns included.
-        rhs = [np.asarray(i_vector, dtype=complex), unit]
+        # The factorisation is a sparse LU of the assembled matrix: a dense
+        # solve on a copy of a dense ``Y`` is cubic in the number of buses --
+        # 5.6 s on a 2000-bus ring at seven frequencies, the dense earthing
+        # columns included.
         try:
             factor = splu(Y0)
-            solved = factor.solve(np.column_stack(rhs))
-            u0 = solved[:, 0]
-            z_col = solved[:, 1]
+            solved, source_currents = _open_solutions(electrical, factor, k, freq)
         except (np.linalg.LinAlgError, RuntimeError) as exc:
             raise ValueError(
                 f"The nodal system of network '{network.name}' is singular at "
@@ -896,7 +934,7 @@ def bus_response(
                 f"even though other buses are earthed. Check for a subnetwork "
                 f"that reaches earth only through '{target}'."
             ) from exc
-        if not (np.all(np.isfinite(u0)) and np.all(np.isfinite(z_col))):
+        if not np.all(np.isfinite(solved)):
             raise ValueError(
                 f"The response of bus '{target}' at {freq} Hz came out "
                 f"non-finite. That points at an infinite or NaN impedance "
@@ -904,9 +942,12 @@ def bus_response(
                 f"itself."
             )
 
-        z_network[freq] = complex(z_col[k])
-        u_open[freq] = dict(zip(order, u0.tolist(), strict=True))
-        z_column[freq] = dict(zip(order, z_col.tolist(), strict=True))
+        z_network[freq] = complex(solved[k, 1])
+        u_open[freq] = dict(zip(order, solved[:, 0].tolist(), strict=True))
+        z_column[freq] = dict(zip(order, solved[:, 1].tolist(), strict=True))
+        # The reported fault current is the negated sum of the source currents.
+        i_fault[freq] = -complex(electrical.total_source_currents[freq])
+        i_fault_open[freq], i_fault_column[freq] = (-source_currents).tolist()
 
         # The earthing network without the electrode at ``target`` and without
         # the Thevenin loop closures: three numbers make the fault-bus driving
@@ -920,10 +961,6 @@ def bus_response(
                 z_fault_open[freq], z_fault_transfer[freq], z_bus_open[freq] = values
             else:
                 z_fault_ideal[freq] = values
-
-        total_source = electrical.total_source_currents.get(freq)
-        if total_source is not None:
-            i_fault[freq] = -complex(total_source)
 
     if not z_network:
         raise ValueError(
@@ -942,11 +979,56 @@ def bus_response(
         z_column=z_column,
         r=r,
         i_fault=i_fault,
+        i_fault_open=i_fault_open,
+        i_fault_column=i_fault_column,
         z_fault_open=z_fault_open,
         z_fault_transfer=z_fault_transfer,
         z_bus_open=z_bus_open,
         z_fault_ideal=z_fault_ideal,
     )
+
+
+def _open_solutions(electrical, factor, bus_idx: int, freq: float):
+    """
+    The fault and one ampere at a bus, both solved without the electrode there.
+
+    The electrode is one shunt in the system these are solutions of, and that
+    has to be the system in which everything that follows the electrode is an
+    unknown. Where the phase currents do -- a voltage source feeds the
+    fault, or the phase conductors form a mesh -- it is the coupled system of
+    phase conductors, shields and electrodes ``run_fault`` solved
+    (:meth:`~groundinsight.electrical_network.ElectricalNetwork.coupled_open_response`).
+    Everywhere else the phase currents are given, and the nodal system of the
+    earthing network with their induced currents as injection is enough.
+
+    Parameters
+    ----------
+    electrical : ElectricalNetwork
+        The solved system.
+    factor : scipy.sparse.linalg.SuperLU
+        Factorisation of its nodal matrix without the electrode at
+        ``bus_idx``.
+    bus_idx : int
+        Row of the bus.
+    freq : float
+        Frequency in Hz.
+
+    Returns
+    -------
+    potentials : numpy.ndarray
+        ``(buses, 2)``: column 0 for the fault, column 1 for one ampere
+        injected at the bus, source-free.
+    source_currents : numpy.ndarray
+        ``(2,)``: the sum of the source currents in the two cases.
+    """
+    coupled = electrical.coupled_open_response(freq, bus_idx)
+    if coupled is not None:
+        return coupled
+    injection = np.asarray(electrical.i_vectors[freq], dtype=complex)
+    unit = np.zeros_like(injection)
+    unit[bus_idx] = 1.0
+    potentials = factor.solve(np.column_stack([injection, unit]))
+    return potentials, np.array([electrical.total_source_currents[freq], 0j])
 
 
 def _earthing_columns(electrical, Y0: csc_matrix, factor, bus_idx: int,

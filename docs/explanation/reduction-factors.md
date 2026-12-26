@@ -57,7 +57,8 @@ does not reach.
 
 Three properties follow:
 
-- $r$ **does not depend on the electrode of the fault bus**: the short circuit
+- $r$ **does not depend on the electrode of the fault bus** as long as the
+  phase currents do not ([below](#exact-short-circuit)): the short circuit
   takes it out. The electrode enters $U_E$ through $Z_E$ only. On the
   six-station feeder of the
   [decomposition example](decomposition.md#splitting-the-network-at-the-fault),
@@ -87,7 +88,8 @@ reduction factor of a line
 in the sense of the standard counts the remote infeed only; divide `i_earth` by
 it where a local source is present.
 
-**Where the short circuit is exact.** Norton's theorem holds for the network
+**Where the short circuit is exact.**{ #exact-short-circuit } Norton's theorem
+holds for the network
 seen from the fault bus with the phase currents as they are. In a mesh whose
 routes are different cables, the coupled solve lets the shield currents act
 back on the split of the phase current, so earthing the fault bus ideally
@@ -96,7 +98,11 @@ electrode and $U_E / Z_E$ differ slightly — by 4·10⁻⁴ relative on a 20 kV
 ring with an Al 1×95 and a Cu 1×95 cable section (`tests/test_coupled_solve.py`).
 `r` keeps the definition $U_E/(Z_E I_F)$, the one that reproduces $U_E$ with the
 $Z_E$ a measurement sees. In radial networks and wherever every mesh has one
-cable type the two are the same.
+cable type the two are the same. The current of a voltage source closes through
+the earthing network and changes with the electrode itself. One such source on
+a radial network scales all phase currents and $I_F$ alike, and $r$ stays; with
+several, their shares shift, and $r$ with them
+([Where the phase currents follow the electrode](decomposition.md#where-the-phase-currents-follow-the-electrode)).
 
 ## Checked a second way
 
