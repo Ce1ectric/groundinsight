@@ -3551,9 +3551,9 @@ which has no code.</p>
 <td><code>PHASE_PROXY</code></td>
 <td><code>ModelAssumptionWarning</code></td>
 <td>warning</td>
-<td>the branches of the mesh, the fault</td>
-<td>The phase network is meshed (a ring, parallel cables) and branches of the mesh have no <code>phase_impedance_formula</code>, so the phase current is split with proxy impedances (the screen self impedance, or the length). Broken screens are named.</td>
-<td>Declare <code>phase_impedance_formula</code> on the branch types — the reduced phase impedance, see <a href="../../howto/types-from-datasheets/#phase-impedance-for-rings-and-meshes">Phase impedance for rings and meshes</a>.</td>
+<td>the branches concerned, the voltage sources, the fault</td>
+<td>Branches without a <code>phase_impedance_formula</code> decide the result: the phase network is meshed (a ring, parallel cables) and the phase current is split with proxy impedances (the screen self impedance, or the length), or a voltage source feeds the fault and its current follows from them, in a radial network as well. Broken screens are named.</td>
+<td>Declare <code>phase_impedance_formula</code> on the branch types — the reduced phase impedance, see <a href="../../howto/types-from-datasheets/#phase-impedance-for-rings-and-meshes">Phase impedance for rings and meshes</a> — or, instead of the voltage source, enter a known fault current as a current source.</td>
 </tr>
 <tr>
 <td><code>THEVENIN_COUPLING</code></td>

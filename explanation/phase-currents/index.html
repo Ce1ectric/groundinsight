@@ -3482,19 +3482,29 @@ gives. It is neither the positive-sequence impedance <span class="arithmatex">\(
 resistance of the conductor alone.
 <a href="../../howto/types-from-datasheets/#phase-impedance-for-rings-and-meshes">Bus and branch types from data sheets</a>
 computes <span class="arithmatex">\(Z_\text{red}\)</span> for a real cable.</p>
-<p>The formula is optional, because in a network without cycles the split is
-fixed by the topology alone and the impedance value cannot change it.</p>
+<p>The formula is optional, because a current source on a network without cycles
+sends its full current over the one route there is, whatever the impedance. It
+is needed in a ring or mesh, and wherever a voltage source feeds the fault: the
+current of that source follows from the impedance of its loop.</p>
 <h2 id="without-the-formula-the-proxy">Without the formula: the proxy<a class="headerlink" href="#without-the-formula-the-proxy" title="Permanent link">&para;</a></h2>
-<p>Where cycles exist and the formula is missing, the solve falls back to a
-proxy for <span class="arithmatex">\(Z_\text{red}\)</span> — <code>Z_self</code> for a branch with a grounding conductor,
-<code>length</code> for one without — and says so once per solve with a
-<code>ModelAssumptionWarning</code>, code <code>PHASE_PROXY</code>, whose <code>elements</code> are the branches. Those
-two quantities are not comparable, so the split between routes of different
-construction is then a heuristic. Declare the formula whenever the ring mixes
-cable and overhead line.</p>
-<p>The warning is raised only where it means something: in a network without a
-cycle around the fault, the proxy cannot change the result, and it stays
-silent. A branch whose shield is broken (<code>self_impedance_formula="nan"</code>) keeps
+<p>Where the formula is missing, the solve falls back to a proxy for
+<span class="arithmatex">\(Z_\text{red}\)</span> — <code>Z_self</code> for a branch with a grounding conductor, <code>length</code> for
+one without — and says so once per solve with a <code>ModelAssumptionWarning</code>, code
+<code>PHASE_PROXY</code>, wherever that decides the result:</p>
+<ul>
+<li><strong>In a ring or mesh</strong> the two quantities are not comparable, so the split
+  between routes of different construction is a heuristic. Declare the formula
+  whenever the ring mixes cable and overhead line.</li>
+<li><strong>With a voltage source</strong>, in a radial network as well, the proxy sets the
+  fault current. A 20 kV cable of 5 km behind <span class="arithmatex">\(0.5 + 2j\ \Omega\)</span> carries 3130 A
+  with its <span class="arithmatex">\(Z_\text{red}\)</span> and 2113 A with the proxy, a third less and on the
+  unsafe side. Declare the formula, or enter the fault current of a
+  short-circuit calculation as a current source.</li>
+</ul>
+<p>The <code>elements</code> of the warning are the branches, the voltage sources and the
+fault. With current sources on a network without a cycle around the fault the
+proxy cannot change the result, and the warning stays silent. A branch whose
+shield is broken (<code>self_impedance_formula="nan"</code>) keeps
 its phase conductor in the phase network with the length proxy — a broken
 screen does not open the conductor next to it.</p>
 <h2 id="why-the-shields-belong-in-the-split">Why the shields belong in the split<a class="headerlink" href="#why-the-shields-belong-in-the-split" title="Permanent link">&para;</a></h2>

@@ -3874,6 +3874,9 @@ Every magnitude below is independent of that choice.</p>
 <span class="n">CONSTANT_X</span> <span class="o">=</span> <span class="s2">"(0.25 + I*0.6) * l"</span>
 <span class="n">NO_COUPLING</span> <span class="o">=</span> <span class="s2">"(rho*0 + 0.0 + I*f*0) * l"</span>
 
+<span class="n">R_PHASE</span> <span class="o">=</span> <span class="mf">0.1</span>                    <span class="c1"># Ohm/km resistance of the phase conductor</span>
+<span class="n">PHASE</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"(rho*0 + </span><span class="si">{</span><span class="n">R_PHASE</span><span class="si">}</span><span class="s2"> + I*0.35*f/50) * l"</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">ab_formula</span><span class="p">,</span> <span class="n">bc_formula</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">frequencies</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,),</span>
           <span class="n">ab_length</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">bc_length</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">voltage_source</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
@@ -3891,10 +3894,12 @@ Every magnitude below is independent of that choice.</p>
     <span class="p">}</span>
     <span class="n">ab_type</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">BranchType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_ab"</span><span class="p">,</span> <span class="n">grounding_conductor</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                             <span class="n">self_impedance_formula</span><span class="o">=</span><span class="n">ab_formula</span><span class="p">,</span>
-                            <span class="n">mutual_impedance_formula</span><span class="o">=</span><span class="n">NO_COUPLING</span><span class="p">)</span>
+                            <span class="n">mutual_impedance_formula</span><span class="o">=</span><span class="n">NO_COUPLING</span><span class="p">,</span>
+                            <span class="n">phase_impedance_formula</span><span class="o">=</span><span class="n">PHASE</span><span class="p">)</span>
     <span class="n">bc_type</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">BranchType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_bc"</span><span class="p">,</span> <span class="n">grounding_conductor</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                             <span class="n">self_impedance_formula</span><span class="o">=</span><span class="n">bc_formula</span><span class="p">,</span>
-                            <span class="n">mutual_impedance_formula</span><span class="o">=</span><span class="n">NO_COUPLING</span><span class="p">)</span>
+                            <span class="n">mutual_impedance_formula</span><span class="o">=</span><span class="n">NO_COUPLING</span><span class="p">,</span>
+                            <span class="n">phase_impedance_formula</span><span class="o">=</span><span class="n">PHASE</span><span class="p">)</span>
     <span class="n">net</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">create_network</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">frequencies</span><span class="o">=</span><span class="n">freqs</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"DC earth-current study"</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">):</span>
         <span class="n">gi</span><span class="o">.</span><span class="n">create_bus</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">label</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">bus_types</span><span class="p">[</span><span class="n">label</span><span class="p">],</span> <span class="n">specific_earth_resistance</span><span class="o">=</span><span class="n">RHO</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">net</span><span class="p">)</span>
@@ -3942,6 +3947,9 @@ CARSON = "(0.25 + I*2*pi*f*2e-7*log(658*sqrt(rho/f)/0.01)) * l"
 CONSTANT_X = "(0.25 + I*0.6) * l"
 NO_COUPLING = "(rho*0 + 0.0 + I*f*0) * l"
 
+R_PHASE = 0.1                    # Ohm/km resistance of the phase conductor
+PHASE = f"(rho*0 + {R_PHASE} + I*0.35*f/50) * l"
+
 
 def build(name, ab_formula, bc_formula, *, frequencies=(0.0,),
           ab_length=10.0, bc_length=10.0, voltage_source=False):
@@ -3959,10 +3967,12 @@ def build(name, ab_formula, bc_formula, *, frequencies=(0.0,),
     }
     ab_type = gi.BranchType(name=f"{name}_ab", grounding_conductor=True,
                             self_impedance_formula=ab_formula,
-                            mutual_impedance_formula=NO_COUPLING)
+                            mutual_impedance_formula=NO_COUPLING,
+                            phase_impedance_formula=PHASE)
     bc_type = gi.BranchType(name=f"{name}_bc", grounding_conductor=True,
                             self_impedance_formula=bc_formula,
-                            mutual_impedance_formula=NO_COUPLING)
+                            mutual_impedance_formula=NO_COUPLING,
+                            phase_impedance_formula=PHASE)
     net = gi.create_network(name=name, frequencies=freqs, description="DC earth-current study")
     for label in ("A", "B", "C"):
         gi.create_bus(name=label, type=bus_types[label], specific_earth_resistance=RHO, network=net)
@@ -5204,10 +5214,10 @@ print(f"\nu_A - u_B: state space {settled['A'] - settled['B']:.1e} V,"
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>A: state space    57.065217 V   merged reference    57.065217 V   rel. error 2.7e-14
-B: state space    57.065217 V   merged reference    57.065217 V   rel. error 3.7e-14
-C: state space  -266.304348 V   merged reference  -266.304348 V   rel. error 2.2e-14
+B: state space    57.065217 V   merged reference    57.065217 V   rel. error 1.0e-13
+C: state space  -266.304348 V   merged reference  -266.304348 V   rel. error 1.9e-14
 
-u_A - u_B: state space 3.6e-12 V, stationary solve with the stand-in 4.8e-06 V
+u_A - u_B: state space 7.3e-12 V, stationary solve with the stand-in 4.8e-06 V
 </pre>
 </div>
 </div>
@@ -5428,19 +5438,23 @@ shape: (9, 6)
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>A voltage source is the second way to drive the study, and at DC it is worth
-seeing what it does. <code>groundinsight</code> closes the Thévenin loop between the
-source bus and the fault bus, so the current that ends up flowing is</p>
+seeing what it does. Its current flows out through the phase conductor and
+back through the earthing system, so it follows from three parts of one loop:</p>
 <p><div class="arithmatex">\[
-I = \frac{U}{Z_{\text{source}} + Z_{\text{loop}}},
+I = \frac{U}{Z_{\text{source}} + Z_{\text{phase}} + Z_{\text{earthing}}},
 \qquad
-Z_{\text{loop}} = \frac{u_A - u_C}{I_{\text{DC}}}
+Z_{\text{earthing}} = \frac{u_A - u_C}{I_{\text{DC}}}
 \]</div></p>
-<p>with <span class="arithmatex">\(u_A\)</span>, <span class="arithmatex">\(u_C\)</span> taken from the current-source study above. Since the system
-is linear, every bus potential of the voltage-source study must then be the
-corresponding current-source potential scaled by <span class="arithmatex">\(I / I_{\text{DC}}\)</span> — a
-cheap, exact check that the DC path is doing arithmetic and not something
-else. <code>source_impedance</code> needs a real part for this: a purely inductive
-internal impedance is zero at DC and the division above would not exist.</p>
+<p>with <span class="arithmatex">\(u_A\)</span>, <span class="arithmatex">\(u_C\)</span> taken from the same chain with a current source, and
+<span class="arithmatex">\(Z_{\text{phase}}\)</span> the resistance of 20 km of phase conductor, which the branch
+types declare as <code>phase_impedance_formula</code>. A current source does not need it;
+here a missing one would be replaced by a proxy, with a warning
+(<code>PHASE_PROXY</code>). Since the system is linear, every bus potential of the
+voltage-source study must then be the corresponding current-source potential
+scaled by <span class="arithmatex">\(I / I_{\text{DC}}\)</span> — a cheap, exact check that the DC path is doing
+arithmetic and not something else. <code>source_impedance</code> needs a real part for
+this: a purely inductive internal impedance is zero at DC, and
+<code>create_voltage_source</code> refuses zero.</p>
 </div>
 </div>
 </div>
@@ -5472,9 +5486,11 @@ internal impedance is zero at DC and the division above would not exist.</p>
 <span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">thevenin</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"F"</span><span class="p">)</span>
 <span class="n">u_th</span> <span class="o">=</span> <span class="p">{</span><span class="n">bus</span><span class="p">:</span> <span class="n">value</span><span class="o">.</span><span class="n">real</span> <span class="k">for</span> <span class="n">bus</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">epr</span><span class="p">(</span><span class="n">thevenin</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 
-<span class="n">z_loop</span> <span class="o">=</span> <span class="p">(</span><span class="n">u_ref</span><span class="p">[</span><span class="s2">"A"</span><span class="p">]</span> <span class="o">-</span> <span class="n">u_ref</span><span class="p">[</span><span class="s2">"C"</span><span class="p">])</span> <span class="o">/</span> <span class="n">I_DC</span>
-<span class="n">i_th</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">+</span> <span class="n">z_loop</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"loop impedance A-&gt;C      : </span><span class="si">{</span><span class="n">z_loop</span><span class="si">:</span><span class="s2">8.5f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
+<span class="n">z_earthing</span> <span class="o">=</span> <span class="p">(</span><span class="n">u_ref</span><span class="p">[</span><span class="s2">"A"</span><span class="p">]</span> <span class="o">-</span> <span class="n">u_ref</span><span class="p">[</span><span class="s2">"C"</span><span class="p">])</span> <span class="o">/</span> <span class="n">I_DC</span>
+<span class="n">z_phase</span> <span class="o">=</span> <span class="n">R_PHASE</span> <span class="o">*</span> <span class="p">(</span><span class="mf">10.0</span> <span class="o">+</span> <span class="mf">10.0</span><span class="p">)</span>
+<span class="n">i_th</span> <span class="o">=</span> <span class="mf">1000.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">+</span> <span class="n">z_phase</span> <span class="o">+</span> <span class="n">z_earthing</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"earthing system A-&gt;C     : </span><span class="si">{</span><span class="n">z_earthing</span><span class="si">:</span><span class="s2">8.5f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"phase conductor A-&gt;C     : </span><span class="si">{</span><span class="n">z_phase</span><span class="si">:</span><span class="s2">8.5f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"current driven by 1000 V : </span><span class="si">{</span><span class="n">i_th</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2"> A  (behind 0.5 Ohm)"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"  bus   voltage source / V   scaled current source / V   rel. difference"</span><span class="p">)</span>
@@ -5492,9 +5508,11 @@ thevenin = build("thevenin", CARSON, CARSON, frequencies=(0.0,), voltage_source=
 gi.run_fault(thevenin, fault="F")
 u_th = {bus: value.real for bus, value in epr(thevenin).items()}
 
-z_loop = (u_ref["A"] - u_ref["C"]) / I_DC
-i_th = 1000.0 / (0.5 + z_loop)
-print(f"loop impedance A-&gt;C      : {z_loop:8.5f} Ohm")
+z_earthing = (u_ref["A"] - u_ref["C"]) / I_DC
+z_phase = R_PHASE * (10.0 + 10.0)
+i_th = 1000.0 / (0.5 + z_phase + z_earthing)
+print(f"earthing system A-&gt;C     : {z_earthing:8.5f} Ohm")
+print(f"phase conductor A-&gt;C     : {z_phase:8.5f} Ohm")
 print(f"current driven by 1000 V : {i_th:8.4f} A  (behind 0.5 Ohm)")
 print()
 print("  bus   voltage source / V   scaled current source / V   rel. difference")
@@ -5514,14 +5532,15 @@ for bus in ("A", "B", "C"):
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>loop impedance A-&gt;C      :  2.27454 Ohm
-current driven by 1000 V : 360.4197 A  (behind 0.5 Ohm)
+<pre>earthing system A-&gt;C     :  2.27454 Ohm
+phase conductor A-&gt;C     :  2.00000 Ohm
+current driven by 1000 V : 209.4441 A  (behind 0.5 Ohm)
 
   bus   voltage source / V   scaled current source / V   rel. difference
   ------------------------------------------------------------------------
-  A              58.732839                  164.575190         6.431e-01
-  B             -79.289333                 -222.176507         6.431e-01
-  C            -233.830115                 -655.214976         6.431e-01
+  A              95.636581                   95.636581         1.040e-15
+  B            -129.109384                 -129.109384         0.000e+00
+  C            -380.753138                 -380.753138         0.000e+00
 </pre>
 </div>
 </div>
@@ -5602,8 +5621,8 @@ current driven by 1000 V : 360.4197 A  (behind 0.5 Ohm)
 <tr>
 <td>7</td>
 <td>a DC voltage source is the equivalent current source</td>
-<td>the loop impedance <span class="arithmatex">\(u_A-u_C\)</span> over <span class="arithmatex">\(I\)</span></td>
-<td><span class="arithmatex">\(\sim10^{-16}\)</span> relative</td>
+<td>the loop of source, phase conductor and earthing system</td>
+<td><span class="arithmatex">\(\sim10^{-15}\)</span> relative</td>
 </tr>
 </tbody>
 </table>

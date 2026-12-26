@@ -3986,6 +3986,11 @@ L_{\text{src}} \;=\; \mathrm{Im}\,Z_{\text{src}}\,/\,(2\pi f_{\text{eval}}).
    loop dynamics — including the L/R rise time of the fault current —
    without doing any Norton math by hand.</li>
 </ol>
+<p>In both cases the loop holds <span class="arithmatex">\(Z_{\text{src}}\)</span> and the earthing network, but not
+the phase conductors between <span class="arithmatex">\(a\)</span> and <span class="arithmatex">\(b\)</span>, which <code>run_fault</code> includes. Add their
+impedance to <code>source_impedance</code>; without it the fault current comes out too
+high. The notebook <a href="../examples/mv_ring_transient/">MV ring (transient)</a>
+does so and meets the stationary solve in steady state.</p>
 <h4 id="which-frequency-is-f_texteval">Which frequency is <span class="arithmatex">\(f_{\text{eval}}\)</span>?<a class="headerlink" href="#which-frequency-is-f_texteval" title="Permanent link">&para;</a></h4>
 <p>The state-space model carries one set of <code>R</code> / <code>L</code> / <code>C</code> values and treats
 them as frequency-independent, so one entry of <code>network.frequencies</code> has to

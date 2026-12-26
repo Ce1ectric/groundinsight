@@ -3457,6 +3457,10 @@ infinite. Current division has no such blind spot.</p>
 <p><strong>Currents — how the fault current actually divides.</strong> From a solved fault:
 <code>i_shield</code> per direction, and <code>current_share = |i_shield| / |i_inj|</code>. KCL at the
 fault bus closes, <code>i_inj = i_local + Σ i_shield</code>, and the residual is reported.
+It is not zero where the fault current of the result is not the one that flows:
+for a voltage source in the deprecated <code>phase_current_mode="paths"</code>, which
+reports its Norton current (<code>THEVENIN_COUPLING</code>), and for one that no phase
+conductor connects to the fault (<code>SOURCE_WITHOUT_PHASE_PATH</code>).
 Where the directions are disjoint — no ring — the far-side sums also give
 <code>i_earth</code>, <code>i_total</code> and the side reduction factor <code>r = |i_earth| / |i_total|</code>.
 Where they overlap, those three are <code>None</code> and <code>current_share</code> carries the
@@ -3471,10 +3475,14 @@ still separates the network, but its far side is no longer a parallel element of
 the fault location and the impedances would not sum. Incident branches that no
 cut claims form the implicit side <code>"rest"</code>, so the decomposition always covers
 the whole network.</p>
-<p>In a network without voltage sources the driving-point impedance that the cuts
-decompose is the earthing impedance <span class="arithmatex">\(Z_E\)</span> of the fault bus, the number
+<p>The driving-point impedance that the cuts decompose is the earthing impedance
+<span class="arithmatex">\(Z_E\)</span> of the fault bus, the number
 <a href="../reduction-factors/#grounding-impedance">Reduction factors and earthing impedance</a>
-defines.</p>
+defines. It is a property of the electrodes and shields: neither the sources nor
+an earlier <code>run_fault</code> change it, and the analysis gives the same impedances
+before and after a solve. A voltage source closes its loop through the phase
+conductor, which is no way out of the earthing system and no direction of its
+own.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../examples/bus_response_extremes/">Location response bracket</a> — the

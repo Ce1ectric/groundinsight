@@ -3687,9 +3687,8 @@ inductive coupling and without the Thevenin loop closures of voltage sources,
 which belong to the fault loop rather than to the earthing system. It is the
 impedance an earthing-impedance measurement at the station sees, the stations
 bonded to it through cable shields included; <code>gi.bus_response(...)</code> (Möbius
-form) and <code>gi.analyze_cuts(...)</code> (without voltage sources) reproduce it. Note
-that it is not the station electrodes in parallel either — the shield sections
-between them add to it.</p>
+form) and <code>gi.analyze_cuts(...)</code> reproduce it. Note that it is not the station
+electrodes in parallel either — the shield sections between them add to it.</p>
 <p><code>Z_E</code> is <code>None</code> (with a <code>ModelAssumptionWarning</code> <code>EARTHING_IMPEDANCE_UNDEFINED</code>)
 where the fault side reaches remote earth only through the loop closure of a
 voltage source: no bus connected to the fault bus through shields carries an

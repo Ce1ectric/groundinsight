@@ -3735,9 +3735,10 @@ branch without an earthing conductor it is <span class="arithmatex">\(Z_{pp}\)</
 can derive the formula from a line's <code>r_ohm_per_km</code>/<code>x_ohm_per_km</code>
 (<code>ImportDefaults.derive_phase_impedance</code>): that is the positive-sequence
 impedance, a proxy that splits a ring exactly only when all its routes have the
-same construction. In a radial network the split is fixed by the topology and
-the formula does not change the result; declare it anyway, so the type stays
-correct when the network gets a second infeed. How the split and the coupling
+same construction. In a radial network with current sources the split is fixed
+by the topology and the formula does not change the result; declare it anyway,
+so the type stays correct when the network gets a second infeed or a voltage
+source, whose current follows from it. How the split and the coupling
 are modelled is explained in <a href="../../explanation/phase-currents/#path-finding">Phase currents in rings and meshes</a>.</p>
 <h2 id="worked-example-na2xsf2y-1300-rm25-1220-kv">Worked example: NA2XS(F)2Y 1×300 RM/25 12/20 kV<a class="headerlink" href="#worked-example-na2xsf2y-1300-rm25-1220-kv" title="Permanent link">&para;</a></h2>
 <p>Data of the cable, ρ = 100 Ω·m, 50 Hz and the 5th harmonic (250 Hz):</p>

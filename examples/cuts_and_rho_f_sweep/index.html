@@ -4165,7 +4165,7 @@ cuts.to_polars().filter(pl.col("frequency_Hz") == 50.0).select(
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (2, 7)</small><table border="1" class="dataframe"><thead><tr><th>cut</th><th>Z_side_Ohm</th><th>Z_side_deg</th><th>Z_local_Ohm</th><th>Z_parallel_Ohm</th><th>Z_driving_point_Ohm</th><th>identity_residual</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"towards_infeed"</td><td>3.467593</td><td>4.093916</td><td>10.0</td><td>1.712031</td><td>1.712031</td><td>1.6357e-15</td></tr><tr><td>"towards_end"</td><td>5.104144</td><td>2.242042</td><td>10.0</td><td>1.712031</td><td>1.712031</td><td>1.6357e-15</td></tr></tbody></table></div>
+<small>shape: (2, 7)</small><table border="1" class="dataframe"><thead><tr><th>cut</th><th>Z_side_Ohm</th><th>Z_side_deg</th><th>Z_local_Ohm</th><th>Z_parallel_Ohm</th><th>Z_driving_point_Ohm</th><th>identity_residual</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"towards_infeed"</td><td>3.467593</td><td>4.093916</td><td>10.0</td><td>1.712031</td><td>1.712031</td><td>2.5958e-15</td></tr><tr><td>"towards_end"</td><td>5.104144</td><td>2.242042</td><td>10.0</td><td>1.712031</td><td>1.712031</td><td>2.5958e-15</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4267,7 +4267,7 @@ print(f"\nlargest relative deviation of groundinsight from the closed forms: {wo
   250 Hz  Z_infeed = 3.48967+1.23539j  Z_end = 5.10781+0.99810j  Z_parallel = 1.74546+0.40806j Ohm
   350 Hz  Z_infeed = 3.52024+1.72623j  Z_end = 5.11537+1.39691j  Z_parallel = 1.77848+0.56382j Ohm
 
-largest relative deviation of groundinsight from the closed forms: 6.0e-15
+largest relative deviation of groundinsight from the closed forms: 6.2e-15
 </pre>
 </div>
 </div>
@@ -4328,7 +4328,7 @@ frame.filter(pl.col("frequency_Hz") == 50.0).select(
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>largest KCL residual at the fault bus: 2.4e-16
+<pre>largest KCL residual at the fault bus: 1.5e-16
 </pre>
 </div>
 </div>
@@ -4506,7 +4506,7 @@ print(f"largest relative deviation of U_E from the nodal solve by hand: {worst:.
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>largest relative deviation of U_E from the nodal solve by hand: 1.3e-15
+<pre>largest relative deviation of U_E from the nodal solve by hand: 2.3e-15
 </pre>
 </div>
 </div>
@@ -4712,8 +4712,8 @@ print(f"U_E        against the nodal solve by hand:   {dev_u:.1e}")</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Z_local    against the form by hand:          0.0e+00
-Z_parallel against the ladder closed forms:   3.0e-15
-U_E        against the nodal solve by hand:   2.0e-15
+Z_parallel against the ladder closed forms:   3.7e-15
+U_E        against the nodal solve by hand:   2.8e-15
 </pre>
 </div>
 </div>
@@ -4914,13 +4914,7 @@ print("rows per class:", dict(counts.iter_rows()), "  by hand:", by_hand)</div>
 │ poor      ┆ 0.1   ┆ 96.655547  ┆ above 60 V │
 │ very poor ┆ 0.2   ┆ 105.709863 ┆ above 60 V │
 └───────────┴───────┴────────────┴────────────┘
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>
+
 rows per class: {'30 to 60 V': 4, 'above 60 V': 20, 'below 30 V': 6}   by hand: {'below 30 V': 6, '30 to 60 V': 4, 'above 60 V': 20}
 </pre>
 </div>
@@ -5009,7 +5003,7 @@ print(f"identity residual {max(ring_cuts.identity_residual.values()):.1e}")</div
 <pre>sides: {'towards_infeed': ['S0', 'S1', 'S2', 'S4', 'S5'], 'towards_end': ['S0', 'S1', 'S2', 'S4', 'S5']}   disjoint: False
 towards_infeed  Z_side 4.118583 Ohm, by hand 4.118583 Ohm,  r_side None
 towards_end     Z_side 4.118583 Ohm, by hand 4.118583 Ohm,  r_side None
-identity residual 2.3e-15
+identity residual 1.2e-15
 </pre>
 </div>
 </div>

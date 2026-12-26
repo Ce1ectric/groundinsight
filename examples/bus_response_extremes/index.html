@@ -4057,8 +4057,8 @@ for f in FREQUENCIES:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre> 50.0 Hz  Z_net closed form 3.400630+0.132439j Ohm, deviation 2.2e-15
-250.0 Hz  Z_net closed form 3.420565+0.659259j Ohm, deviation 7.8e-16
+<pre> 50.0 Hz  Z_net closed form 3.400630+0.132439j Ohm, deviation 2.1e-15
+250.0 Hz  Z_net closed form 3.420565+0.659259j Ohm, deviation 3.4e-16
 </pre>
 </div>
 </div>
@@ -4125,7 +4125,7 @@ extremes.select("case", "frequency_Hz", "Z_bus_Ohm", "Z_network_Ohm", "Z_driving
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (6, 9)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>frequency_Hz</th><th>Z_bus_Ohm</th><th>Z_network_Ohm</th><th>Z_driving_point_Ohm</th><th>EPR_V</th><th>I_electrode_A</th><th>r</th><th>EPR_S0_V</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"open"</td><td>50.0</td><td>null</td><td>3.403208</td><td>3.403208</td><td>111.035806</td><td>0.0</td><td>0.032627</td><td>110.287298</td></tr><tr><td>"open"</td><td>250.0</td><td>null</td><td>3.483517</td><td>3.483517</td><td>99.10561</td><td>0.0</td><td>0.142249</td><td>98.131791</td></tr><tr><td>"ideal"</td><td>50.0</td><td>0.0</td><td>3.403208</td><td>0.0</td><td>1.4211e-14</td><td>32.626802</td><td>0.032627</td><td>217.879306</td></tr><tr><td>"ideal"</td><td>250.0</td><td>0.0</td><td>3.483517</td><td>0.0</td><td>1.4648e-14</td><td>28.449874</td><td>0.142249</td><td>190.11097</td></tr><tr><td>"worst_passive"</td><td>50.0</td><td>87.450283</td><td>3.403208</td><td>3.405788</td><td>111.119981</td><td>1.270665</td><td>0.032627</td><td>110.556885</td></tr><tr><td>"worst_passive"</td><td>250.0</td><td>18.406866</td><td>3.483517</td><td>3.547627</td><td>100.929532</td><td>5.483255</td><td>0.142249</td><td>103.577407</td></tr></tbody></table></div>
+<small>shape: (6, 9)</small><table border="1" class="dataframe"><thead><tr><th>case</th><th>frequency_Hz</th><th>Z_bus_Ohm</th><th>Z_network_Ohm</th><th>Z_driving_point_Ohm</th><th>EPR_V</th><th>I_electrode_A</th><th>r</th><th>EPR_S0_V</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"open"</td><td>50.0</td><td>null</td><td>3.403208</td><td>3.403208</td><td>111.035806</td><td>0.0</td><td>0.032627</td><td>110.287298</td></tr><tr><td>"open"</td><td>250.0</td><td>null</td><td>3.483517</td><td>3.483517</td><td>99.10561</td><td>0.0</td><td>0.142249</td><td>98.131791</td></tr><tr><td>"ideal"</td><td>50.0</td><td>0.0</td><td>3.403208</td><td>0.0</td><td>1.4211e-14</td><td>32.626802</td><td>0.032627</td><td>217.879306</td></tr><tr><td>"ideal"</td><td>250.0</td><td>0.0</td><td>3.483517</td><td>0.0</td><td>1.4211e-14</td><td>28.449874</td><td>0.142249</td><td>190.11097</td></tr><tr><td>"worst_passive"</td><td>50.0</td><td>87.450283</td><td>3.403208</td><td>3.405788</td><td>111.119981</td><td>1.270665</td><td>0.032627</td><td>110.556885</td></tr><tr><td>"worst_passive"</td><td>250.0</td><td>18.406866</td><td>3.483517</td><td>3.547627</td><td>100.929532</td><td>5.483255</td><td>0.142249</td><td>103.577407</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4203,7 +4203,7 @@ print("EPR at S0, ideal over open electrode at the site:", {f: round(r, 3) for f
 <pre> 50.0 Hz  worst passive |Z_dp| = 1/Re(1/Z_net) = 3.405788 Ohm (table 3.405788), 0.076% above |Z_net|
 250.0 Hz  worst passive |Z_dp| = 1/Re(1/Z_net) = 3.547627 Ohm (table 3.547627), 1.840% above |Z_net|
 
-largest deviation of EPR and EPR_S0 from the nodal solve by hand: 7.7e-16
+largest deviation of EPR and EPR_S0 from the nodal solve by hand: 1.7e-15
 EPR at S0, ideal over open electrode at the site: {50.0: 1.976, 250.0: 1.937}
 </pre>
 </div>
@@ -4337,7 +4337,7 @@ pl.DataFrame(rows)</div>
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (5, 9)</small><table border="1" class="dataframe"><thead><tr><th>Z_B_Ohm</th><th>EPR closed form_V</th><th>EPR solved_V</th><th>EPR by hand_V</th><th>largest rel. deviation</th><th>r closed form</th><th>r solved</th><th>r by hand</th><th>diagnostics</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>str</td></tr></thead><tbody><tr><td>"0.05"</td><td>1.607737</td><td>1.607737</td><td>1.607737</td><td>4.8339e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"1.0"</td><td>25.220377</td><td>25.220377</td><td>25.220377</td><td>1.4087e-16</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"10.0"</td><td>82.854598</td><td>82.854598</td><td>82.854598</td><td>6.8606e-16</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"100.0"</td><td>107.383983</td><td>107.383983</td><td>107.383983</td><td>1.0587e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"(4+9j)"</td><td>93.033814</td><td>93.033814</td><td>93.033814</td><td>1.8330e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr></tbody></table></div>
+<small>shape: (5, 9)</small><table border="1" class="dataframe"><thead><tr><th>Z_B_Ohm</th><th>EPR closed form_V</th><th>EPR solved_V</th><th>EPR by hand_V</th><th>largest rel. deviation</th><th>r closed form</th><th>r solved</th><th>r by hand</th><th>diagnostics</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>str</td></tr></thead><tbody><tr><td>"0.05"</td><td>1.607737</td><td>1.607737</td><td>1.607737</td><td>8.4247e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"1.0"</td><td>25.220377</td><td>25.220377</td><td>25.220377</td><td>9.8607e-16</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"10.0"</td><td>82.854598</td><td>82.854598</td><td>82.854598</td><td>1.5436e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"100.0"</td><td>107.383983</td><td>107.383983</td><td>107.383983</td><td>1.7204e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr><tr><td>"(4+9j)"</td><td>93.033814</td><td>93.033814</td><td>93.033814</td><td>1.8330e-15</td><td>0.032627</td><td>0.032627</td><td>0.032627</td><td>"-"</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4735,7 +4735,7 @@ and 3.5210+0.3459j Ohm with the way through phase conductor and transformer (Z_n
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (6, 6)</small><table border="1" class="dataframe"><thead><tr><th>Z_B_Ohm</th><th>I_F_A</th><th>EPR_V</th><th>r</th><th>deviation from a solved network</th><th>deviation from the loop by hand</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"ideal"</td><td>1010.912175</td><td>1.1369e-13</td><td>0.994904</td><td>null</td><td>1.5744e-15</td></tr><tr><td>"0.5"</td><td>973.90762</td><td>440.840884</td><td>0.994904</td><td>1.9984e-15</td><td>1.9984e-15</td></tr><tr><td>"2"</td><td>902.516586</td><td>1286.500471</td><td>0.994904</td><td>2.6645e-15</td><td>3.5527e-15</td></tr><tr><td>"10"</td><td>787.931236</td><td>2630.872463</td><td>0.994904</td><td>5.5511e-15</td><td>7.1054e-15</td></tr><tr><td>"50"</td><td>728.314595</td><td>3324.210692</td><td>0.994904</td><td>6.4393e-15</td><td>9.1038e-15</td></tr><tr><td>"open"</td><td>708.100085</td><td>3558.379065</td><td>0.994904</td><td>2.2204e-15</td><td>9.8810e-15</td></tr></tbody></table></div>
+<small>shape: (6, 6)</small><table border="1" class="dataframe"><thead><tr><th>Z_B_Ohm</th><th>I_F_A</th><th>EPR_V</th><th>r</th><th>deviation from a solved network</th><th>deviation from the loop by hand</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>"ideal"</td><td>1010.912175</td><td>4.5475e-13</td><td>0.994904</td><td>null</td><td>6.7724e-15</td></tr><tr><td>"0.5"</td><td>973.90762</td><td>440.840884</td><td>0.994904</td><td>1.0880e-14</td><td>5.9952e-15</td></tr><tr><td>"2"</td><td>902.516586</td><td>1286.500471</td><td>0.994904</td><td>7.4385e-15</td><td>4.1078e-15</td></tr><tr><td>"10"</td><td>787.931236</td><td>2630.872463</td><td>0.994904</td><td>7.6605e-15</td><td>2.7414e-15</td></tr><tr><td>"50"</td><td>728.314595</td><td>3324.210692</td><td>0.994904</td><td>3.8858e-15</td><td>3.5902e-15</td></tr><tr><td>"open"</td><td>708.100085</td><td>3558.379065</td><td>0.994904</td><td>3.5527e-15</td><td>3.8532e-15</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
