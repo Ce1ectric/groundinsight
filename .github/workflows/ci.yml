@@ -19,7 +19,9 @@ permissions:
 # repository; a SHA cannot. Dependabot updates SHA and comment together.
 jobs:
   # Lint, never format (STD8): ruff and numpydoc at the versions the dev group
-  # pins (tests/test_audit_pass19_standards.py keeps the two in step). A
+  # pins. The job reads them from pyproject.toml: Dependabot raises a pin only
+  # there and in the lock, and with a second copy here every such pull request
+  # was red (tests/test_audit_pass19_standards.py runs the step's script). A
   # finding fails the workflow and is fixed by a deliberate edit, never by a
   # formatter. Python 3.13, because on 3.12 numpydoc still brings a docutils
   # with known advisories (pyproject.toml, dev group). Syntax newer than the
@@ -39,7 +41,17 @@ jobs:
           python-version: "3.13"
 
       - name: Install the pinned linters
-        run: python -m pip install "ruff==0.17.4" "numpydoc==1.11.0"
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/linters.txt"
+          import tomllib
+
+          with open("pyproject.toml", "rb") as file:
+              groups = tomllib.load(file)["tool"]["poetry"]["group"]
+          dev = groups["dev"]["dependencies"]
+          print(f"ruff=={dev['ruff']}")
+          print(f"numpydoc=={dev['numpydoc']['version']}")
+          PY
+          python -m pip install -r "$RUNNER_TEMP/linters.txt"
 
       - name: ruff (lint only, no formatter)
         run: ruff check src tests scripts gui docs/snippets --output-format=github

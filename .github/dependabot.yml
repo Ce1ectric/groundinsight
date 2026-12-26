@@ -49,6 +49,11 @@ updates:
         dependency-type: "development"
         patterns:
           - "*"
+    ignore:
+      # Held at 1.2.2 on purpose, for the reason given in pyproject.toml. As
+      # part of the group, the proposal of 1.2.3 kept the whole pull request
+      # from being merged as it came.
+      - dependency-name: "mkdocs-redirects"
 
   # The GUI distribution (gui/pyproject.toml). NiceGUI is held to one minor
   # release; a new one arrives as a pull request that the CI's GUI job tests.
@@ -59,6 +64,10 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 1
+    # There is no lock file here, only ranges. A range that already allows the
+    # new release needs no pull request; without this setting Dependabot
+    # raises the lower bound (pytest >=8.3.2 to >=9.2.0).
+    versioning-strategy: increase-if-necessary
     commit-message:
       prefix: "chore(deps)"
     ignore:

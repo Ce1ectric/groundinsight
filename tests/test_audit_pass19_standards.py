@@ -23,6 +23,7 @@ import importlib
 import importlib.util
 import inspect
 import re
+import subprocess
 import sys
 import tomllib
 import warnings
@@ -732,14 +733,19 @@ def _ci_jobs() -> Dict[str, Any]:
 
 
 def test_the_ci_lint_job_runs_the_pinned_linters():
-    """The ``lint`` job installs exactly the dev-group versions and runs both
-    linters over the lint trees, without ``continue-on-error``."""
+    """The ``lint`` job installs exactly the dev-group versions, which it reads
+    from ``pyproject.toml``, and runs both linters over the lint trees, without
+    ``continue-on-error``."""
     job = _ci_jobs()["lint"]
     assert not job.get("continue-on-error")
     script = "\n".join(step.get("run", "") for step in job["steps"])
-    for linter in LINTERS:
-        pin = f"{linter}=={_dev_pin(linter)}"
-        assert pin in script, f"lint job does not pin {pin}"
+    heredoc = re.search(r"python - <<'PY' > (\S+)\n(.*?)\nPY\n(.*)", script, re.DOTALL)
+    requirements, reader, rest = heredoc.groups()
+    pins = subprocess.run(
+        [sys.executable, "-"], input=reader, cwd=ROOT, check=True, capture_output=True, encoding="utf-8"
+    ).stdout.split()
+    assert pins == [f"{linter}=={_dev_pin(linter)}" for linter in LINTERS]
+    assert rest.startswith(f"python -m pip install -r {requirements}\n")
     assert re.search(r"ruff check src tests scripts gui docs/snippets\b", script)
     assert "numpydoc lint" in script
     assert all(not step.get("continue-on-error") for step in job["steps"])

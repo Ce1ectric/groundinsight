@@ -3,21 +3,22 @@
 // Where math is typeset -- and only there:
 //   * ".arithmatex": Markdown pages and API docstrings go through
 //     pymdownx.arithmatex (generic mode), which wraps every formula in an
-//     element of this class with \(...\) or \[...\] delimiters;
-//   * ".jp-RenderedMarkdown", ".jp-RenderedLatex": notebooks rendered by
-//     mkdocs-jupyter keep $...$ and $$...$$ in their markdown cells and LaTeX
-//     outputs.
+//     element of this class with \(...\) or \[...\] delimiters. mkdocs-jupyter
+//     does the same in the markdown cells of a notebook since 0.27. The cell
+//     itself (".jp-RenderedMarkdown") must not be listed as well: MathJax would
+//     find each formula twice and stop with an error;
+//   * ".jp-RenderedLatex": LaTeX outputs of a notebook keep $...$ and $$...$$.
 // MathJax is handed exactly these containers (startup.elements and every
 // typeset call), so a dollar sign in a table, a code block or a log line
 // elsewhere is never read as math: the $ delimiters act only inside notebook
-// cells. Material's own recipe (ignoreHtmlClass ".*|" plus processHtmlClass)
+// outputs. Material's own recipe (ignoreHtmlClass ".*|" plus processHtmlClass)
 // does not reach these: its ignore pattern also matches the empty class of
-// every <p> inside a notebook cell, so only text sitting directly in the
+// every element inside the output, so only text sitting directly in the
 // container would be typeset.
 //
 // MathJax itself is served from docs/javascripts/mathjax/ (vendored by
 // scripts/vendor_mathjax.py), not from a CDN.
-window.giMathElements = [".arithmatex", ".jp-RenderedMarkdown", ".jp-RenderedLatex"];
+window.giMathElements = [".arithmatex", ".jp-RenderedLatex"];
 
 window.MathJax = {
   tex: {
