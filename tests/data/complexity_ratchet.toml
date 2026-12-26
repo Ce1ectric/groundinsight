@@ -33,7 +33,6 @@ limit = 10
 "api/jobs.py::JobRunner._run_in_process" = 18
 "checks.py::_check_impedances" = 13
 "checks.py::_check_sources" = 20
-"checks.py::_check_topology" = 35
 "checks.py::_impedance_checks" = 18
 "database/crud.py::save_network" = 13
 "database/migration.py::_insert" = 17

@@ -531,8 +531,9 @@ def feeds_level(source: Source, level: Optional[float]) -> bool:
     """
     Whether a source feeds the faults of a voltage level.
 
-    Internal API: also used by :mod:`groundinsight.simulation.transient`; not
-    exported from ``groundinsight`` and free to change in any release.
+    Internal API: also used by :mod:`groundinsight.simulation.transient` and
+    the checks; not exported from ``groundinsight`` and free to change in any
+    release.
 
     Parameters
     ----------

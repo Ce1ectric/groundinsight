@@ -133,6 +133,12 @@ version section when a release is cut.
   state-space solver agrees to 1e-5 of the peak and the FFT solver to 2e-4. The FFT
   solver takes longer for it: 0.19 s instead of 0.15 s for 25 stations in a line
   and 20 000 samples, 0.24 s in a ring.
+- **`gi.check_network` refuses the stations without a path to earth that
+  `run_fault` refuses** (`FLOATING_ISLAND`). It passed over every group of
+  stations with a voltage source, whether or not that source feeds the fault, and
+  reported a group although such a source ties it to earth through the fault. On
+  2242 random cases the two disagreed in 271 and now in none. Where a group
+  floats for some of the faults only, the message names them.
 
 ### Docs
 
