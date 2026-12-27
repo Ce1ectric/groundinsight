@@ -254,8 +254,7 @@ class CutAnalysis(BaseModel):
         is not zero where the reported fault current is not the one that
         flows, which ``run_fault`` says with a warning: for a voltage source
         in the deprecated ``phase_current_mode="paths"``
-        (``THEVENIN_COUPLING``) and for one without a phase conductor to the
-        fault (``SOURCE_WITHOUT_PHASE_PATH``).
+        (``THEVENIN_COUPLING``).
 
     Examples
     --------

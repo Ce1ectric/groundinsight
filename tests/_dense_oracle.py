@@ -584,7 +584,7 @@ def _coupled(network, model, f, division, refine, sparse, bus_z, grid, y_grid,
             blocks[b] = (a, c, pa, pc, k * -y_p, y_p)
     rhs = np.zeros(size, dtype=complex)
     thevenin = []
-    outside = []
+    prescribed = []
     for name in reaching:
         source = network.sources[name]
         s_idx = index.get(source.bus)
@@ -602,12 +602,10 @@ def _coupled(network, model, f, division, refine, sparse, bus_z, grid, y_grid,
             continue
         rhs[p_s] += inj
         rhs[s_idx] -= inj
-        if y_src is not None and s_idx in node:
+        if y_src is not None:
             thevenin.append((s_idx, p_s, inj, y_src))
-            continue
-        # The package reports a source outside the phase component with its
-        # Norton current, its loop closure sitting in the earthing matrix.
-        outside.append((s_idx, inj))
+        else:
+            prescribed.append((s_idx, inj))
     if not rhs.any():
         return None
     matrix = system.sparse() if sparse else system.dense()
@@ -621,7 +619,7 @@ def _coupled(network, model, f, division, refine, sparse, bus_z, grid, y_grid,
     ip = np.zeros(m, dtype=x.dtype)
     for b, (a, c, pa, pc, y_sp, y_p) in blocks.items():
         ip[b] = y_sp * (x[a] - x[c]) + y_p * (x[pa] - x[pc])
-    effective = list(outside)
+    effective = prescribed
     closures = []
     for s_idx, p_s, inj, y_src in thevenin:
         effective.append((s_idx, complex(inj - y_src * (x[p_s] - x[s_idx]))))

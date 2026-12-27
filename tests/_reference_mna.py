@@ -825,6 +825,13 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
     current through the fault bond ``V_F - u_F = R_F * I_F``. Every branch
     needs ``zpp``.
 
+    A source that active branches join to the fault bus, but no phase
+    conductor, feeds straight into the earthing node of the fault bus: the
+    documented model of the package (``SOURCE_WITHOUT_PHASE_PATH``). Its
+    current is an unknown like that of every other source, so a voltage source
+    gets the current of the loop its EMF drives through ``Zsrc`` and the
+    earthing network.
+
     Parameters
     ----------
     net : dict
@@ -836,7 +843,8 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
     -------
     dict
         Physical frame: ``u``, ``V``, ``I_s``, ``I_p``, ``I_a``, ``I_src``,
-        ``I_F``.
+        ``I_F`` (all that enters the earthing node of the fault bus from the
+        sources).
     """
     buses = _active_buses(net)
     fault_bus = net["fault_bus"]
@@ -872,7 +880,9 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
         if has_shield[n]:
             column[("Is", n)] = c
             c += 1
-    sources = [s for s, d in net["sources"].items() if d["bus"] in phase_component]
+    reach = _components(buses, [(net["branches"][n]["a"], net["branches"][n]["b"]) for n in branches], fault_bus)
+    sources = [s for s, d in net["sources"].items() if d["bus"] in reach]
+    outside = [s for s in sources if net["sources"][s]["bus"] not in phase_component]
     for s in sources:
         column[("I", s)] = c
         c += 1
@@ -913,7 +923,7 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
             if net["sources"][s]["bus"] == b:
                 A[r, column[("I", s)]] += 1.0
         if b == fault_bus:
-            A[r, column[("IF",)]] -= 1.0
+            A[r, [column[("IF",)], *(column[("I", s)] for s in outside)]] -= 1.0
         r += 1
     neighbours = _neighbours(net)
     for n in branches:  # branch laws
@@ -946,7 +956,7 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
             A[r, column[("I", s)]] = 1.0
             rhs[r] = scaling * complex(d["I"])
         else:  # V_phase - u = E - Z_src * I
-            A[r, column[("V", d["bus"])]] += 1.0
+            A[r, column[("u", fault_bus) if s in outside else ("V", d["bus"])]] += 1.0
             A[r, column[("u", d["bus"])]] -= 1.0
             A[r, column[("I", s)]] += complex(d["Zsrc"])
             rhs[r] = scaling * complex(d["E"])
@@ -968,7 +978,7 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
         "I_a": {b: (0j if net["buses"][b]["z"] is None or _isinf(net["buses"][b]["z"])
                     else u[b] / complex(net["buses"][b]["z"])) for b in buses},
         "I_src": {s: complex(x[column[("I", s)]]) for s in sources},
-        "I_F": complex(x[column[("IF",)]]),
+        "I_F": complex(x[column[("IF",)]] + sum(x[column[("I", s)]] for s in outside)),
     }
 
 

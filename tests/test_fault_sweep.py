@@ -241,10 +241,7 @@ def test_every_location_by_the_reference_solver(seed):
     except ValueError as exc:
         assert "No fault location has a solution" in str(exc)
         return
-    # The reference solver leaves out a source without a phase conductor to the fault.
-    apart = {name for record in sweep.diagnostics if record.code == "SOURCE_WITHOUT_PHASE_PATH"
-             for kind, name in record.elements if kind == "bus"}
-    _assert_equals_reference(case.network, sweep, [bus for bus in sweep.buses if bus not in apart])
+    _assert_equals_reference(case.network, sweep, sweep.buses)
 
 
 @pytest.mark.parametrize("seed", range(8))

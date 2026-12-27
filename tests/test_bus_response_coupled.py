@@ -26,6 +26,7 @@ import pytest
 
 import groundinsight as gi
 from tests import _reference_mna as ref
+from tests._warning_policy import acknowledge
 
 FREQS = [50.0, 250.0]
 LIBRARY = gi.standard_branch_types()
@@ -34,6 +35,8 @@ SCREEN_25 = LIBRARY["NA2XS(F)2Y 1x150RM/25 12/20 kV"]
 SCREEN_35 = LIBRARY["NA2XS(F)2Y 1x500RM/35 12/20 kV"]
 #: Interrupts the shields: no earth wire.
 LINE = LIBRARY["70-AL1/11-ST1A 10 kV overhead line, no earth wire"]
+#: Its phase conductor is open: only shield and soil join a source beyond it to the fault.
+OPEN_25 = SCREEN_25.model_copy(update={"name": "25 mm2, conductor open", "phase_impedance_formula": "nan"})
 #: Ohm; ``None`` for no electrode. The low one is the infeed.
 STATIONS = {"S": 0.2, "A": 5.0, "F": 5.0, "R": 5.0}
 #: Name: branches as (from, to, type, km), buses with a voltage source, buses
@@ -51,10 +54,15 @@ NETWORKS = {
     "ring with a line": (
         [("S", "A", SCREEN_25, 1.0), ("A", "F", SCREEN_25, 2.0), ("F", "R", SCREEN_25, 3.0),
          ("R", "S", LINE, 1.5)], [], ["S"]),
+    "feeder with an open conductor": (
+        [("S", "A", SCREEN_16, 2.0), ("A", "F", OPEN_25, 2.0), ("F", "R", SCREEN_35, 2.0)], ["S"], []),
+    "infeeds on both sides of an open conductor": (
+        [("S", "A", SCREEN_16, 2.0), ("A", "F", OPEN_25, 2.0), ("F", "R", SCREEN_35, 2.0)], ["S", "R"], ["A"]),
     "ring with both sources": (
         [("S", "A", SCREEN_16, 1.0), ("A", "F", SCREEN_25, 2.0), ("F", "R", SCREEN_35, 3.0),
          ("R", "S", LINE, 1.5)], ["S"], ["A"]),
 }
+pytestmark = acknowledge("SOURCE_WITHOUT_PHASE_PATH")  # the open conductors
 ELECTRODES = [None, 1e-3, 0.2, 5.0, 50.0, 3.0 + 4.0j, 2.0 - 5.0j, 1e4]
 TOL = 1e-9
 
