@@ -42,7 +42,15 @@ version section when a release is cut.
 
 ## [Unreleased]
 
-_No changes yet._
+### Internal
+
+- **The suite on macOS is started by hand.** Its two jobs no longer run with every
+  pull request and push. GitHub often has no free macOS machine and cancels a job
+  that waited 15 minutes for one; from 25 to 27 December 2026 that happened to 22
+  of 89, and pull requests stayed open or red without a test having run. The jobs
+  are now the workflow *Tests on macOS* (`.github/workflows/macos.yml`), started on
+  the Actions page or with `gh workflow run macos.yml`. Linux and Windows run as
+  before.
 
 ---
 

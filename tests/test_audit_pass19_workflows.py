@@ -8,10 +8,11 @@ F10 / REL6 -- with the floor at ``^3.12`` the CI has to back the claim: the
 suite runs on 3.12, 3.13 and 3.14. Before this pass the matrix was 3.13/3.14,
 which matched the old ``^3.13`` floor.
 
-REL7 -- CI ran on ubuntu only. macOS and Windows now run the two ends of the
-supported range, with the settings those runners need: bash as the shell,
-the Agg matplotlib backend, no cached virtualenv on Windows, and a single
-coverage upload.
+REL7 -- CI ran on ubuntu only. Windows now runs the two ends of the supported
+range, with the settings its runners need: bash as the shell, the Agg
+matplotlib backend, no cached virtualenv, and a single coverage upload. macOS
+runs them in a workflow of its own that is started by hand: GitHub often has
+no free macOS machine, and a pull request must not wait for one.
 
 SEC3 -- every action was referenced by a moving tag, and
 ``pypa/gh-action-pypi-publish`` by the moving *branch* ``release/v1`` inside
@@ -111,7 +112,7 @@ def _yaml(name: str) -> dict:
     -------
     dict
         The parsed document. Note that YAML 1.1 reads the key ``on`` as
-        ``True``; no test here needs the triggers from the parsed form.
+        ``True``.
     """
     yaml = pytest.importorskip("yaml")
     return yaml.safe_load(_text(name))
@@ -644,18 +645,61 @@ def test_pip_audit_itself_is_pinned_and_kept_current():
 
 
 # ---------------------------------------------------------------------------
-# REL7 / F10 -- macOS and Windows
+# REL7 / F10 -- Windows and macOS
 # ---------------------------------------------------------------------------
 
 
-def test_macos_and_windows_run_the_floor_and_the_newest_python():
+def test_windows_runs_the_floor_and_the_newest_python():
     """REL7: the maintainer and most users are not on Linux. The two ends of
     the supported range cover what differs by platform (paths, encodings,
     SQLite file locking); the middle version adds nothing there."""
     combos = _text_test_matrix(_text("ci.yml"))
     pythons = _declared_pythons()
-    for os_name in ("macos-latest", "windows-latest"):
-        assert {(os_name, pythons[0]), (os_name, pythons[-1])} <= combos, os_name
+    assert {("windows-latest", pythons[0]), ("windows-latest", pythons[-1])} <= combos
+
+
+def test_macos_runs_only_when_started_by_hand():
+    """GitHub often has no free macOS machine and cancels a job that waited 15
+    minutes for one. A workflow that starts by itself must not need any."""
+    needing = {
+        name
+        for name in WORKFLOW_NAMES
+        if any("macos-" in line for line in _text(name).splitlines() if _is_content(line))
+    }
+    assert needing == {"macos.yml"}
+    lines = _text("macos.yml").splitlines()
+    assert _mapping_below(lines, lines.index("on:")) == {"workflow_dispatch": ""}
+
+
+def test_the_macos_workflow_runs_the_suite_as_ci_does():
+    """The two ends of the range again, in strict mode and without a window."""
+    text = _text("macos.yml")
+    pythons = _declared_pythons()
+    assert _flow_list(text, "python-version") == [pythons[0], pythons[-1]]
+    job = "\n".join(_jobs(text)["test"])
+    for line in (
+        "runs-on: macos-latest",
+        "MPLBACKEND: Agg",
+        'GROUNDINSIGHT_CI: "1"',
+        "run: poetry install --no-interaction --with dev",
+        "run: poetry run pytest",
+    ):
+        assert re.search(rf"^\s*{re.escape(line)}$", job, re.MULTILINE), line
+
+
+def test_the_macos_workflow_agrees_with_yaml():
+    """Second method for the two checks above."""
+    document = _yaml("macos.yml")
+    assert document[True] == {"workflow_dispatch": None}
+    job, ci = document["jobs"]["test"], _yaml("ci.yml")["jobs"]["test"]
+    pythons = _declared_pythons()
+    assert job["runs-on"] == "macos-latest"
+    assert job["strategy"]["matrix"] == {"python-version": [pythons[0], pythons[-1]]}
+    assert job["env"] == ci["env"]
+    commands = [step["run"] for step in job["steps"] if "run" in step]
+    assert commands == ["poetry install --no-interaction --with dev", "poetry run pytest"]
+    actions = {step["uses"] for step in job["steps"] if "uses" in step}
+    assert actions <= {step["uses"] for step in ci["steps"] if "uses" in step}
 
 
 def _test_job() -> str:
@@ -674,8 +718,8 @@ def test_the_test_job_runs_the_same_way_on_every_runner():
     job = _test_job()
     # snok/install-poetry requires bash on Windows; PowerShell is the default.
     assert re.search(r"^\s*shell:\s*bash\s*$", job, re.MULTILINE)
-    # macOS and Windows runners default to GUI backends; tests that plot
-    # must not depend on a window server.
+    # The Windows runners default to a GUI backend; tests that plot must not
+    # depend on a display.
     assert re.search(r"^\s*MPLBACKEND:\s*Agg\s*$", job, re.MULTILINE)
 
 
@@ -695,7 +739,7 @@ def test_the_virtualenv_cache_is_not_restored_on_windows():
 
 def test_coverage_is_uploaded_by_exactly_one_matrix_job():
     """upload-artifact refuses a second artifact of the same name in a run,
-    and 3.14 now runs on three operating systems."""
+    and 3.14 runs on two operating systems."""
     uploads = [
         step for step in _steps(_jobs(_text("ci.yml"))["test"]) if "upload-artifact@" in step
     ]

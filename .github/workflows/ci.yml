@@ -71,16 +71,12 @@ jobs:
         # release workflow use. Every minor version in between is tested so
         # the declared range is a claim the CI actually backs.
         python-version: ["3.12", "3.13", "3.14"]
-        # macOS and Windows (audit pass 19, REL7) run the two ends of the
-        # range. What differs by platform -- paths, the default text
-        # encoding, SQLite file locking, the matplotlib backend -- does not
-        # depend on the minor version in between, and every extra runner is
-        # a full suite run. Seven jobs in total.
+        # Windows (audit pass 19, REL7) runs the two ends of the range. What
+        # differs by platform -- paths, the default text encoding, SQLite
+        # file locking, the matplotlib backend -- does not depend on the
+        # minor version in between, and every extra runner is a full suite
+        # run. Five jobs in total. macOS is started by hand, see macos.yml.
         include:
-          - os: macos-latest
-            python-version: "3.12"
-          - os: macos-latest
-            python-version: "3.14"
           - os: windows-latest
             python-version: "3.12"
           - os: windows-latest
@@ -91,8 +87,8 @@ jobs:
       run:
         shell: bash
     env:
-      # macOS and Windows runners default to GUI backends; plotting tests
-      # must not depend on a window server.
+      # The Windows runners default to a GUI backend; plotting tests must
+      # not depend on a display.
       MPLBACKEND: Agg
       # Strict mode (tests/conftest.py): a test that would skip for a missing
       # import or tool fails instead -- this job installs the dev group, so
@@ -136,7 +132,7 @@ jobs:
         run: poetry run pytest --cov=groundinsight --cov-report=xml --cov-report=term
 
       # Exactly one job uploads: upload-artifact refuses a second artifact
-      # of the same name in a run, and 3.14 runs on three systems.
+      # of the same name in a run, and 3.14 runs on two systems.
       - name: Upload coverage artifact
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
