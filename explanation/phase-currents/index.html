@@ -3493,7 +3493,9 @@ the fault through the earthing network but has no phase-conductor connection
 to it cannot feed the fault; <code>run_fault</code> still injects its current into the
 earthing system — as if it returned entirely through soil and shields, which
 is conservative for its share — and says so with a <code>ModelAssumptionWarning</code>,
-code <code>SOURCE_WITHOUT_PHASE_PATH</code>. A source that no active branch joins to the
+code <code>SOURCE_WITHOUT_PHASE_PATH</code>. For a voltage source that is the current its
+EMF drives through <code>Z_src</code>, soil and shields: the loop lacks the phase
+conductor, not the earthing network. A source that no active branch joins to the
 fault bus, such as a second substation beyond a branch that is switched off,
 takes no part at all.</p>
 <h2 id="what-phase_impedance_formula-describes">What <code>phase_impedance_formula</code> describes<a class="headerlink" href="#what-phase_impedance_formula-describes" title="Permanent link">&para;</a></h2>

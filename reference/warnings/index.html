@@ -3620,7 +3620,7 @@ names the fault buses concerned, or none if it holds for all of them
 <td><code>ModelAssumptionWarning</code></td>
 <td>warning</td>
 <td>the source, the fault</td>
-<td>A source reaches the fault through the earthing network but has no phase-conductor connection to the fault bus. Its current is still injected, as if it returned entirely through soil and screens (reduction factor 1 for its share, no coupling).</td>
+<td>A source reaches the fault through the earthing network but has no phase-conductor connection to the fault bus. Its current is still injected, as if it returned entirely through soil and screens, of which the screens carry their galvanic share alone. For a voltage source that is the current its EMF drives through <code>Z_src</code>, soil and screens.</td>
 <td>Check the topology and the <code>active</code> flags; a phase path needs branches that carry a phase conductor.</td>
 </tr>
 <tr>

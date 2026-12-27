@@ -3489,8 +3489,7 @@ infinite. Current division has no such blind spot.</p>
 fault bus closes, <code>i_inj = i_local + Σ i_shield</code>, and the residual is reported.
 It is not zero where the fault current of the result is not the one that flows:
 for a voltage source in the deprecated <code>phase_current_mode="paths"</code>, which
-reports its Norton current (<code>THEVENIN_COUPLING</code>), and for one that no phase
-conductor connects to the fault (<code>SOURCE_WITHOUT_PHASE_PATH</code>).
+reports its Norton current (<code>THEVENIN_COUPLING</code>).
 Where the directions are disjoint — no ring — the far-side sums also give
 <code>i_earth</code>, <code>i_total</code> and the side reduction factor <code>r = |i_earth| / |i_total|</code>.
 Where they overlap, those three are <code>None</code> and <code>current_share</code> carries the
