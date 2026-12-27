@@ -46,7 +46,8 @@ ACKNOWLEDGEABLE: Dict[str, Tuple[str, str]] = {
     "PHASE_PROXY_VOLTAGE_SOURCE": (
         "ModelAssumptionWarning", r"Fault .* is fed by the voltage source\(s\) .*, whose current follows from"),
     "SOURCE_WITHOUT_PHASE_PATH": (
-        "ModelAssumptionWarning", r"Source .* reaches fault .* but has no phase-conductor connection"),
+        "ModelAssumptionWarning",
+        r"Source .* reaches (fault .* but has no phase-conductor connection|a fault at .* earthing network only)"),
     "SC_KAPPA_MIXED": (
         "ModelAssumptionWarning", r"Fault .* is fed by sources with different R/X"),
     "THERMAL_DC_EXCLUDED": (

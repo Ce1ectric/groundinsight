@@ -65,6 +65,24 @@ version section when a release is cut.
 
 ### Fixed
 
+- **The fault current of a voltage source whose phase conductor is open.** Where
+  only shields and soil join the source to the fault
+  (`SOURCE_WITHOUT_PHASE_PATH`), the fault current was reported as `E / Z_src`,
+  although it flows through soil and shields as well and the potentials were
+  solved that way. For 2 km of cable between a substation (11.5 kV behind
+  0.5 + j2 Ω, earthed with 0.5 Ω) and a fault at a station of 5 Ω that was 5601 A
+  instead of 3524 A, and the reduction factor, which divides by it, was 0.53
+  instead of 0.84. The potentials, `Z_E`, `I_E` and the shield currents were
+  right and stay as they are. `ResultBus.i_inj` at the source and at the fault bus
+  had the same wrong value, and with it `gi.check_node_limits` for the earthing
+  conductors there, `gi.bus_response` and the split of `gi.analyze_cuts`. Current
+  sources, and voltage sources with a phase conductor to the fault, are not
+  affected.
+- **`r` where no fault current can flow.** Without an electrode at the station of
+  a voltage source and without a shield from there to the fault, nothing closes
+  the loop. With some impedances rounding left 1e-16 A of the current, and the
+  reduction factor was the ratio of two such remainders, 5.2 in one case. The
+  fault current is now 0 there and `r` is `None`.
 - **The note `EARTH_CURRENT_EXCEEDS_FAULT_CURRENT` at `r` = 1.** With
   neutral-point elements and a line without an earth wire in front of the fault
   the whole fault current returns through the soil, and `r` is 1. In 20 of 68
@@ -88,6 +106,9 @@ version section when a release is cut.
   open phase conductors, voltage sources, neutral-point elements and two voltage
   levels. The new call is compared with `run_fault` at every bus of 120 of them
   and with the reference solver at every bus of 48.
+- **The reference solver of the tests** (`tests/_reference_mna.py`) takes in sources
+  without a phase conductor to the fault. It had left them out, which is why the
+  tests did not notice their wrong fault current.
 
 ---
 

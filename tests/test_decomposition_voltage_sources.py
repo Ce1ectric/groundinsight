@@ -26,6 +26,7 @@ import pytest
 
 import groundinsight as gi
 from tests import _reference_mna as ref
+from tests._warning_policy import acknowledge
 
 TOL = 1e-12
 FREQUENCIES = (50.0, 250.0)
@@ -37,6 +38,8 @@ CABLE_25 = _LIBRARY["NA2XS(F)2Y 1x150RM/25 12/20 kV"]
 CABLE_35 = _LIBRARY["NA2XS(F)2Y 1x500RM/35 12/20 kV"]
 #: No earth wire: the shields end at both sides of this section.
 OVERHEAD = _LIBRARY["70-AL1/11-ST1A 10 kV overhead line, no earth wire"]
+#: Its phase conductor is open: the current of ``S`` returns through shield and soil alone.
+OPEN_16 = CABLE_16.model_copy(update={"name": "16 mm2, conductor open", "phase_impedance_formula": "nan"})
 
 #: The faulted station ``F`` between a side towards the infeed at ``S`` and a
 #: side with the passive station ``R``: (branch, from, to, type, km).
@@ -46,7 +49,10 @@ LAYOUTS = {
              ("RS", "R", "S", CABLE_25, 3.0)],
     "overhead line": [("SA", "S", "A", OVERHEAD, 4.0), ("AF", "A", "F", CABLE_25, 2.0),
                       ("FR", "F", "R", CABLE_35, 2.0)],
+    "open conductor": [("SA", "S", "A", OPEN_16, 2.0), ("AF", "A", "F", CABLE_25, 2.0),
+                       ("FR", "F", "R", CABLE_35, 2.0)],
 }
+pytestmark = acknowledge("SOURCE_WITHOUT_PHASE_PATH")  # the open conductor
 CUTS = [gi.Cut(name="left", branches=["AF"]), gi.Cut(name="right", branches=["FR"])]
 
 

@@ -40,8 +40,9 @@ from tests._warning_policy import acknowledge
 DC_STAND_IN = acknowledge("DC_LIMIT")
 
 #: A voltage source drives the coupled branches on purpose: its loop closure
-#: is what the session must not reuse.
-THEVENIN = acknowledge("THEVENIN_COUPLING")
+#: is what the session must not reuse, with a phase conductor to the fault
+#: and without.
+THEVENIN = acknowledge("THEVENIN_COUPLING", "SOURCE_WITHOUT_PHASE_PATH")
 
 #: The paths mode on parallel routes, compared with the full search.
 PATHS_MODE = acknowledge("PARALLEL_COEFFICIENT_DEFAULT")
@@ -125,12 +126,22 @@ def _inactive_selected() -> gi.Network:
     return net
 
 
+def _open_conductors() -> gi.Network:
+    """Both voltage sources and the current source reach the fault through shields and soil only."""
+    net = perf.thevenin_ring(40, F=3)
+    kind = perf.CABLE.model_copy(update={"name": "conductor open", "phase_impedance_formula": "nan"})
+    for name in ("L15", "L26"):  # the fault is at B21
+        net.update_branch(name, type=kind)
+    return net
+
+
 RHO_CASES = {
     "ring60_all": (lambda: perf.ring(60, F=7), None),
     "ring60_five": (lambda: perf.ring(60, F=7), ["B28", "B29", "B30", "B31", "B32"]),
     "mesh8_four_sources": (lambda: perf.mesh(8, F=3, n_sources=4), 12),
     "radial120_three_sources": (lambda: perf.radial(120, F=3, n_sources=3), 20),
     "thevenin_ring": (lambda: perf.thevenin_ring(40, F=3), None),
+    "open_conductors": (_open_conductors, None),
     "rlc_bus_types": (_rho_ring, None),
     "inactive_bus_selected": (_inactive_selected, ["B5", "B6", "B7", "B8"]),
 }
@@ -357,6 +368,7 @@ RHO_F_CASES = {
     "mesh6_four_sources": (lambda: perf.mesh(6, F=3, n_sources=4),
                            ["M0_1", "M2_2", "M3_3", "M5_4"], {}),
     "thevenin_ring": (lambda: perf.thevenin_ring(30, F=3), ["B4", "B15", "B22"], {}),
+    "open_conductors": (_open_conductors, ["B4", "B15", "B22"], {}),
     "user_fault_reused": (_with_user_fault, ["B2", "B7", "B12"], {}),
     "fault_scalings": (lambda: perf.ring(30, F=3), ["B2", "B12"],
                        {"fault_scalings": {50.0: 1.0, 100.0: 0.3, 150.0: 0.1}}),

@@ -55,7 +55,7 @@ from scipy.sparse import csc_matrix, csr_matrix, diags
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 
-from ..electrical_network import ElectricalNetwork, floating_group_message
+from ..electrical_network import ElectricalNetwork, floating_group_message, without_rounding
 from ..models.core_models import Network
 
 logger = logging.getLogger(__name__)
@@ -146,12 +146,15 @@ class _Feeders(NamedTuple):
     prescribed : complex
         Sum of the currents that do not depend on the network.
     loops : list of tuple
-        Per voltage source ``(phase node, earth node, E/Z_src, 1/Z_src)``.
+        Per voltage source ``(node it feeds, earth node, E/Z_src, 1/Z_src)``.
+    magnitude : float
+        Sum of the magnitudes of all currents, ``E/Z_src`` for a voltage source.
     """
 
     origins: np.ndarray
     prescribed: complex
     loops: List[Tuple[int, int, complex, complex]]
+    magnitude: float
 
     def excite(self, buses: np.ndarray) -> np.ndarray:
         """Per fault bus whether a source with a current stands elsewhere."""
@@ -162,7 +165,7 @@ class _Feeders(NamedTuple):
         total = np.full(x.shape[1], self.prescribed)
         for near, earth, norton, admittance in self.loops:
             total += norton - admittance * (x[near] - x[earth])
-        return total
+        return without_rounding(total, self.magnitude)
 
 
 def _connected(first: np.ndarray, second: np.ndarray, size: int) -> np.ndarray:
@@ -707,12 +710,13 @@ class FaultPorts(ElectricalNetwork):
         """
         scaling = self.network.faults[self.network.active_fault].scaling_at(freq)
         origins: List[int] = []
-        prescribed = 0j
+        prescribed, magnitude = 0j, 0.0
         for name, row in feeding:
             current = self._source_injection(self.sources[name], freq, scaling)
             if not current:
                 continue
             origins.append(row if self._takes_at_bus(name) else -1)
+            magnitude += abs(current)
             if name not in loops:
                 prescribed += current
-        return _Feeders(np.array(origins, dtype=np.int64), prescribed, list(loops.values()))
+        return _Feeders(np.array(origins, dtype=np.int64), prescribed, list(loops.values()), magnitude)

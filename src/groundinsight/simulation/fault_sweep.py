@@ -535,8 +535,9 @@ class _Sweep:
                 ModelAssumptionWarning,
                 f"Source '{source}' at bus '{self.network.sources[source].bus}' reaches a fault at {_listed(names)} "
                 "through the earthing network only: no phase conductor joins the two. Its current is still injected "
-                "into the earthing system, as if it returned entirely through soil and shields (reduction factor 1 "
-                "for its share, no coupling), although physically the source cannot feed these faults. Check whether "
+                "into the earthing system, as if it returned entirely through soil and shields; the shields then "
+                "carry only their galvanic share of it, which is conservative, although physically the source cannot "
+                "feed these faults. Check whether "
                 "a branch that should carry the phase conductor is inactive or declared open "
                 "(phase_impedance_formula 'nan').",
                 code="SOURCE_WITHOUT_PHASE_PATH",

@@ -544,6 +544,34 @@ def _component_labels(matrix) -> np.ndarray:
     return labels
 
 
+def without_rounding(current, magnitude: float) -> np.ndarray:
+    """
+    A sum of source currents, 0 where only rounding is left of it.
+
+    Internal API: also used by :mod:`groundinsight.simulation._fault_ports`; not
+    exported from ``groundinsight`` and free to change in any release.
+
+    A voltage source whose loop nothing closes, no electrode and no shield,
+    feeds nothing. Its current is the difference of ``E / Z_src`` and an equal
+    current from the potentials, and rounding leaves about 1e-16 of the two,
+    1e-13 with a hundred stations and no electrode on the side of the source.
+    The reduction factor would divide by that.
+
+    Parameters
+    ----------
+    current : complex or numpy.ndarray
+        The sum.
+    magnitude : float
+        The sum of the magnitudes it is formed from.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``current``, 0 where it is not larger than 1e-12 of ``magnitude``.
+    """
+    return np.where(np.abs(current) > 1e-12 * magnitude, current, 0.0)
+
+
 def _on_the_way(
     ends: np.ndarray, conducting: np.ndarray, starts: np.ndarray, target: int, size: int
 ) -> np.ndarray:
@@ -704,8 +732,8 @@ def warn_source_without_phase_path(source: Source, fault: Fault, where: str = ""
         f"so it contributes no phase "
         f"current and induces no coupling. Its current is still injected "
         f"into the earthing system, as if it returned entirely through "
-        f"soil and shields (reduction factor 1 for its share, no "
-        f"coupling relief) -- conservative for its share, although "
+        f"soil and shields; the shields then carry only their galvanic "
+        f"share of it, which is conservative, although "
         f"physically the source cannot feed this fault at all. Check "
         f"whether a branch that should "
         f"carry the phase conductor is inactive or declared open "
@@ -2605,6 +2633,7 @@ class ElectricalNetwork:
             u_vector = np.zeros(self.num_buses, dtype=complex)
             i_vector = np.zeros(self.num_buses, dtype=complex)
             total_source_current = 0j
+            magnitude = 0.0
             self.i_mutuals[freq] = {}
 
             # Source injections at the source buses; combined fault current at the fault bus.
@@ -2636,6 +2665,7 @@ class ElectricalNetwork:
                 if injection is None:
                     continue
                 current = injection
+                magnitude += abs(injection)
                 if source_name in loops:
                     current, injection = loops[source_name]
                 total_source_current += current
@@ -2646,6 +2676,7 @@ class ElectricalNetwork:
                 i_vector[bus_idx] += at_bus * injection
                 effective[bus_idx] += at_bus * current
 
+            total_source_current = complex(without_rounding(total_source_current, magnitude))
             i_vector[fault_bus_idx] -= total_injection
             effective[fault_bus_idx] -= total_source_current
             self.total_source_currents[freq] = total_source_current
@@ -2676,10 +2707,10 @@ class ElectricalNetwork:
         open). No phase current flows from it, so it induces no coupling, yet
         its current is still injected into the earthing system at its bus and
         drawn out at the fault bus: it is treated as if it returned entirely
-        through soil and shields, reduction factor 1 for its share. That is the
-        conservative reading of its share -- no coupling relief -- and is kept;
-        the message makes it explicit (PH9). Physically such a source cannot
-        feed the fault at all.
+        through soil and shields, of which the shields carry their galvanic
+        share alone. That is the conservative reading -- no coupling relief --
+        and is kept; the message makes it explicit (PH9). Physically such a
+        source cannot feed the fault at all.
 
         Parameters
         ----------
@@ -3403,12 +3434,13 @@ class ElectricalNetwork:
 
         Without a mesh in the phase network around the fault bus -- or without
         any coupling of its phase conductors, as at 0 Hz -- the phase currents do
-        not depend on the shields and electrodes -- unless a Thevenin source
-        sits in that network,
-        whose loop current depends on the earth potentials. There the split of
+        not depend on the shields and electrodes. There the split of
         the phase network is returned as it is, bit for bit, and the phase
         currents do not depend on the bus impedances
-        (:attr:`phase_split_fixed`).
+        (:attr:`phase_split_fixed`). The current of a Thevenin source always
+        depends on them, with a phase conductor to the fault or without: its
+        loop closes through the earthing network
+        (:meth:`thevenin_loop_admittances`).
 
         Parameters
         ----------
@@ -3444,14 +3476,7 @@ class ElectricalNetwork:
         to_neighbour = np.isin(rows[phase], self._trench_shields.first) & (freq > 0)
         coupling = (to_shield | to_neighbour) & in_component[ends_a]
         meshed = coupling.any() and int(in_component[ends_a].sum()) > int(in_component.sum()) - 1
-        thevenin = any(
-            source.source_type == "voltage"
-            and self.bus_indices.get(source.bus) is not None
-            and self.bus_indices[source.bus] != fault_idx
-            and in_component[self.bus_indices[source.bus]]
-            for source in self.sources.values()
-        )
-        return meshed or thevenin
+        return bool(meshed or self.thevenin_loop_admittances(freq))
 
     def coupled_solution(self, freq: float, y_bus: np.ndarray) -> Optional[np.ndarray]:
         """
@@ -3747,11 +3772,9 @@ class ElectricalNetwork:
         # for every ampere the electrode takes.
         per_ampere = sum((y_src * (x[p, 1] - x[e, 1]) for p, e, _, y_src in loops), 0j)
         drawn = per_ampere * installed
-        total = self.total_source_currents[freq] + drawn
-        if abs(total) <= 1e-12 * abs(drawn):
-            # The electrode was the only earth return of the fault current:
-            # without it none flows, and the difference is rounding.
-            total = 0j
+        # Where the electrode was the only earth return of the fault current
+        # none flows without it.
+        total = complex(without_rounding(self.total_source_currents[freq] + drawn, abs(drawn)))
         return x[: self.num_buses], np.array([total, per_ampere])
 
     def _solve_coupled(
@@ -3775,10 +3798,10 @@ class ElectricalNetwork:
         Returns
         -------
         tuple of (dict, dict) or None
-            Phase current per branch, and per Thevenin source in the phase
-            network its loop current and the injection of the earth-side
-            system that carries it; ``None`` when nothing feeds the phase
-            network or the system is singular.
+            Phase current per branch, and per Thevenin source away from the
+            fault bus its loop current and the injection of the earth-side
+            system that carries it; ``None`` when nothing feeds the fault
+            from another bus or the system is singular.
         """
         fault = self.network.faults[self.network.active_fault]
         fault_idx = self.bus_indices[fault.bus]
@@ -3833,8 +3856,10 @@ class ElectricalNetwork:
         A current source drives its current from its earth node into its
         phase node; a Thevenin source is ``E/Z_src`` with ``1/Z_src`` between
         the two. A source outside the phase component feeds no phase
-        current: its current is injected between its earth node and the
-        fault's, as in the earth-side system (``SOURCE_WITHOUT_PHASE_PATH``).
+        current: it stands between its earth node and the fault's, as in the
+        earth-side system (``SOURCE_WITHOUT_PHASE_PATH``). The loop of a
+        Thevenin source then closes through shields and soil alone, and its
+        current follows from them like that of any other.
         A source that does not reach the fault takes no part, as in the
         earth-side matrix (:meth:`thevenin_loop_admittances`).
 
@@ -3859,8 +3884,10 @@ class ElectricalNetwork:
         Returns
         -------
         dict
-            Per Thevenin source in the component: ``(phase node, earth node,
-            Norton current, 1/Z_src)``.
+            Per Thevenin source away from the fault bus: ``(node it feeds,
+            earth node, Norton current, 1/Z_src)``. The first is its phase
+            node, or the earth node of the fault bus for a source outside the
+            component.
         """
         scaling = self.network.faults[self.network.active_fault].scaling_at(freq)
         thevenin: Dict[str, Tuple[int, int, complex, complex]] = {}
@@ -3878,7 +3905,7 @@ class ElectricalNetwork:
                 continue
             rhs[phase_node] += norton
             rhs[bus] -= self._takes_at_bus(name) * norton
-            if y_src is not None and in_component[bus]:
+            if y_src is not None:
                 thevenin[name] = (phase_node, int(bus), norton, y_src)
         return thevenin
 
