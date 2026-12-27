@@ -5310,6 +5310,15 @@ version section when a release is cut.</p>
   the loop. With some impedances rounding left 1e-16 A of the current, and the
   reduction factor was the ratio of two such remainders, 5.2 in one case. The
   fault current is now 0 there and <code>r</code> is <code>None</code>.</li>
+<li><strong>Edits on a copy of a network with a pydantic older than 2.14.2.</strong> After
+  <code>network.model_copy(deep=True)</code> or <code>copy.deepcopy(network)</code> a new soil
+  resistivity, length or type on the copy left the impedances as they were, and
+  <code>run_fault</code> returned the results of the unchanged network without a message:
+  such a pydantic does not tell the copied elements which network they belong to.
+  groundinsight now requires pydantic 2.14.2, and an update brings it along. New
+  installations since 2026.11.0, the first version affected, had it already.</li>
+<li><strong><code>Max</code> and <code>Min</code> of the frequency in a formula</strong> raised a <code>ValueError</code> with
+  sympy 1.13. groundinsight now requires sympy 1.14.</li>
 <li><strong>The note <code>EARTH_CURRENT_EXCEEDS_FAULT_CURRENT</code> at <code>r</code> = 1.</strong> With
   neutral-point elements and a line without an earth wire in front of the fault
   the whole fault current returns through the soil, and <code>r</code> is 1. In 20 of 68
