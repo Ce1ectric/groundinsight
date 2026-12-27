@@ -262,6 +262,26 @@ def test_sweeps_rho_f_points_by_the_reference_solver(sweeps):
             assert row["EPR_V"][0] == pytest.approx(expected, rel=1e-9)
 
 
+def test_sweeps_fault_locations_by_the_reference_solver(sweeps):
+    """U_E, Z_E and r of a fault at every bus: the reference solver, one location at a time."""
+    ns, _stdout, _records = sweeps
+    rows = {(row["fault_bus"], row["frequency_Hz"]): row for row in ns["locations"].iter_rows(named=True)}
+    frequencies = ns["net"].frequencies
+    assert list(rows) == [(bus, f) for bus in ns["names"] for f in [*frequencies, None]]
+    for bus in ns["names"]:
+        voltages = []
+        for f in frequencies:
+            model = {**_feeder_reference(ns, f), "fault_bus": bus}
+            voltages.append(abs(ref.solve_oneway(model)["u"][bus]))
+            impedance = ref.driving_point_impedance(model, bus)
+            row = rows[bus, f]
+            assert row["U_E_V"] == pytest.approx(voltages[-1], rel=1e-9, abs=1e-9)
+            assert row["Z_E_Ohm"] == pytest.approx(abs(impedance), rel=1e-9)
+            assert row["r"] == pytest.approx(voltages[-1] / abs(impedance) / row["I_F_A"], rel=1e-9, abs=1e-12)
+        assert rows[bus, None]["U_E_V"] == pytest.approx(math.hypot(*voltages), rel=1e-9, abs=1e-9)
+    assert ns["highest"]["fault_bus"] == "S5"
+
+
 def test_sweeps_leave_the_network_as_found(sweeps):
     ns, _stdout, _records = sweeps
     assert ns["net"].model_dump_json() == ns["before"]
@@ -289,7 +309,8 @@ def test_sweeps_statistics_by_hand(sweeps):
 def test_sweeps_page_states_the_rules():
     text = _flat(_page("howto/sweeps.md"))
     for phrase in ("`bus_rho`", "`bus_impedance`", "`rho_f_points`", "`summarize`", "`classify`",
-                   "`on_error`", "left as it was", "specific_earth_resistance` of the branches"):
+                   "`on_error`", "left as it was", "specific_earth_resistance` of the branches",
+                   "`gi.run_fault_sweep(network)`", "`everywhere.failures`"):
         assert phrase in text, phrase
 
 

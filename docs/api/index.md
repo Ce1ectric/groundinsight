@@ -41,6 +41,8 @@ public name with its page.
 - [Outage studies](outage.md) — what-if studies on the `active` flag
   (`Outage`, `outage_context`, `run_outage_study`).
 - [Parameter sweeps](sweep.md) — `run_sweep`, `SweepPoint`, `rho_f_points`.
+- [Fault at every bus](fault_sweep.md) — `U_E`, `Z_E` and the other key figures
+  of a fault at every bus in one call (`run_fault_sweep`, `FaultSweepResult`).
 - [Analysis](analysis.md) — the inverse rho and rho-f searches, the
   short-circuit characteristics and the thermal checks of conductors and
   nodes.
@@ -93,7 +95,10 @@ not meant for application code: the matrix helpers of `ElectricalNetwork`
 that the response and decomposition analyses reuse (`resolved_impedance`,
 `grounding_shunts`, `earthed_buses`, `remove_loop_closures`, `bus_groups`,
 `solvable_rows`, `coupled_solution` for the study
-sessions), the trenches as the solver reads them (`trench_groups`,
+sessions), the solver of the fault sweep (`FaultPorts`) with what it shares
+with a single run (`overlay_of`, `require_source`, `largest_per_column`) and
+the fault locations that the same sources feed (`feeding_groups`), the
+trenches as the solver reads them (`trench_groups`,
 `TrenchImpedances`), the
 window statistics of a transient frame (`window_statistics`), the frequency rules that `gi.check_network`
 applies again (`validate_frequencies`), the bookkeeping of a network

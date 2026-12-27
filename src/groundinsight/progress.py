@@ -10,6 +10,7 @@ Python cannot stop a thread from outside, so cancellation has to be
 on. Without such a hook a thread running a sweep could only be waited for.
 
 The protocol is shared by :func:`~groundinsight.run_sweep`,
+:func:`~groundinsight.run_fault_sweep`,
 :func:`~groundinsight.run_outage_study`,
 :func:`~groundinsight.find_max_rho_scaling`,
 :func:`~groundinsight.find_max_rho_f_scaling` and
@@ -17,15 +18,15 @@ The protocol is shared by :func:`~groundinsight.run_sweep`,
 which takes two optional keyword arguments:
 
 ``progress(done, total, label)``
-    Called after every unit of work: a sweep point, an outage scenario (the
-    base case included), one solve of a bisection search, a block of FFT
-    bins, a stage of the state-space solver. ``done`` counts the finished
-    units from 1, ``label`` names the unit. ``total`` is fixed for sweeps,
-    outage studies and transients. A bisection search announces the
-    evaluations its bracket and tolerance require; it ends below that when it
-    stops early (a fully admissible bracket) and raises it if a
-    floating-point boundary case needs one step more. ``done <= total`` holds
-    at every call.
+    Called after every unit of work: a sweep point, a block of fault
+    locations, an outage scenario (the base case included), one solve of a
+    bisection search, a block of FFT bins, a stage of the state-space
+    solver. ``done`` counts the finished units from 1, ``label`` names the
+    unit. ``total`` is fixed for sweeps, outage studies and transients. A
+    bisection search announces the evaluations its bracket and tolerance
+    require; it ends below that when it stops early (a fully admissible
+    bracket) and raises it if a floating-point boundary case needs one step
+    more. ``done <= total`` holds at every call.
 ``should_cancel()``
     Asked before every unit, the first one included. A true answer ends the
     study with :class:`StudyCancelled`.

@@ -178,6 +178,52 @@ two convenience entry points:
   long-format Polars DataFrames with absolute and relative deltas
   against a chosen reference scenario.
 
+## Fault at every bus
+
+`run_fault_sweep` returns for every bus what `run_fault` returns for one, and
+factorises the equations once per frequency for all of them. From one location
+to the next only the fault differs: it bonds the phase node $p$ of the fault bus
+to its earth node $e$. Without that bond the
+[coupled system](phase-currents.md#one-coupled-solve) of phase conductors,
+shields and electrodes is the same everywhere, one matrix $A(f)$ per frequency.
+
+The bond comes back as a *port*. A current $I$ leaves the phase node and enters
+the earth node, as large as it takes to bring the two to one potential:
+
+$$
+\underline{x} = \underline{x}_0 + I\,A^{-1}(\underline{e}_e - \underline{e}_p),
+\qquad x_p = x_e
+\quad\Longrightarrow\quad
+I = \frac{x_{0,p} - x_{0,e}}
+         {(\underline{e}_p - \underline{e}_e)^{\mathsf T}\,A^{-1}
+          (\underline{e}_p - \underline{e}_e)},
+$$
+
+with $\underline{x}_0$ the solution of the sources alone and $\underline{e}_p$,
+$\underline{e}_e$ the unit vectors of the two nodes. The numerator is the voltage
+between phase conductor and earth before the fault, the denominator the
+impedance seen between the two: the superposition method of short-circuit
+programs. A location costs two solves with the factorised matrix per frequency,
+this one and the one for $Z_E$.
+
+Two cases take a few more equations per location, with the same factorisation:
+
+- **Conductors without a potential.** Current sources leave the phase conductors
+  floating until the fault ties them to an electrode; a station without an
+  electrode behind an overhead line without an earth wire floats in the same way.
+  Such a group of nodes is solved up to its common potential. That potential is
+  one more unknown, and the currents into the group adding up to zero one more
+  equation. With a single current source it says that the fault current is the
+  source current.
+- **Sources without a phase conductor to the fault** feed into the earth node of
+  the fault bus, as in `run_fault`: a second port with a current of its own.
+
+Fault locations that different sources feed, in separate supply areas or at
+different voltage levels, are solved group by group. The results are those of
+`run_fault` up to rounding;
+[Large and meshed networks](../howto/performance.md#a-fault-at-every-bus) has the
+times.
+
 ## Inverse rho analysis
 
 The forward solve answers "given $\rho_E$, what is the EPR?" The

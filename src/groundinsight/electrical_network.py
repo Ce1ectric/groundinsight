@@ -127,6 +127,10 @@ from groundinsight.trench import ConductorPairs, TrenchGroup, TrenchImpedances, 
 
 logger = logging.getLogger(__name__)
 
+#: What counts as a reduction factor above 1. Where nothing couples it is 1 up
+#: to rounding, which must not read as an earth current above the fault current.
+FACTOR_ABOVE_ONE = 1.0 + 1e-9
+
 
 def _shortlist(names, limit: int = 5) -> str:
     """Render a list of names for an error message without flooding it.
@@ -2591,7 +2595,7 @@ class ElectricalNetwork:
         sources_with_path = self._sources_with_path_to_active_fault()
         if self._input_checks:
             # The run_fault checks of the input (see ``input_checks``).
-            self._check_source_coverage(sources_with_path, fault)
+            self._check_source_coverage(sources_with_path, f"fault '{fault.name}'")
             self._warn_incomplete_scalings(fault)
             if not self.auto_phase_currents:
                 # The coupled solve of "auto" carries the loop current.
@@ -2688,7 +2692,7 @@ class ElectricalNetwork:
             )
         self._sources_without_phase_path = {}
 
-    def _check_source_coverage(self, sources_with_path, fault: Fault) -> None:
+    def _check_source_coverage(self, sources_with_path, reached: str) -> None:
         """
         Refuse a source that covers no solved frequency, announce a partial one.
 
@@ -2708,8 +2712,8 @@ class ElectricalNetwork:
         ----------
         sources_with_path : iterable of str
             Sources that reach the active fault.
-        fault : Fault
-            The active fault.
+        reached : str
+            What they reach, for the messages.
 
         Raises
         ------
@@ -2728,8 +2732,8 @@ class ElectricalNetwork:
             covered = [f for f in frequencies if f in key_set]
             if not covered:
                 raise ValueError(
-                    f"Source '{name}' at bus '{source.bus}' reaches fault "
-                    f"'{fault.name}' but carries values only at "
+                    f"Source '{name}' at bus '{source.bus}' reaches {reached} "
+                    f"but carries values only at "
                     f"{render_frequencies(keys) if keys else 'no frequency at all'}"
                     f", none of the network frequencies "
                     f"({render_frequencies(frequencies)}). It would contribute "
@@ -2743,7 +2747,7 @@ class ElectricalNetwork:
                     InputWarning,
                     f"Source '{name}' at bus '{source.bus}' has no value at "
                     f"{render_frequencies(missing)} of the network frequencies "
-                    f"and contributes 0 A there (fault '{fault.name}'). Covered: "
+                    f"and contributes 0 A there ({reached}). Covered: "
                     f"{render_frequencies([f for f in keys if f in solved])}.",
                     code="SOURCE_FREQUENCY_GAP",
                     elements=[("source", name)],
@@ -3474,7 +3478,7 @@ class ElectricalNetwork:
         stamps, rhs, size, _ = self._coupled_systems[freq]
         return _refined_solve(stamps.matrix(size, y_bus), rhs)
 
-    def _coupled_stamps(self, freq: float) -> _CoupledSystem:
+    def _coupled_stamps(self, freq: float, open_component: Optional[np.ndarray] = None) -> _CoupledSystem:
         """
         The coupled system of one frequency without electrodes and sources.
 
@@ -3484,6 +3488,12 @@ class ElectricalNetwork:
         ----------
         freq : float
             Frequency in Hz.
+        open_component : numpy.ndarray, optional
+            Boolean mask of the buses of a phase component. The system is
+            then that of this component without a fault: every bus of it has
+            a phase node of its own (:mod:`groundinsight.simulation._fault_ports`).
+            By default it is the component of the fault bus, whose phase node
+            is its earth node (the fault bond).
 
         Returns
         -------
@@ -3491,8 +3501,6 @@ class ElectricalNetwork:
             The stamps of shields and phase conductors, and what
             :meth:`_solve_coupled` needs to read the currents back.
         """
-        fault = self.network.faults[self.network.active_fault]
-        fault_idx = self.bus_indices[fault.bus]
         n = self.num_buses
         tables = self._network_tables()
         column = tables.column[float(freq)]
@@ -3510,19 +3518,23 @@ class ElectricalNetwork:
             shield & tables.mutual_present[rows, column], tables.mutual[rows, column], 0.0
         )
 
-        # The phase nodes of the component around the fault bus; the phase
-        # node of the fault bus is its earth node (the fault bond).
         phase = y_red != 0
-        graph = csr_matrix(
-            (np.ones(int(phase.sum())), (ends_a[phase], ends_b[phase])), shape=(n, n)
-        )
-        _, labels = connected_components(graph, directed=False)
-        in_component = labels == labels[fault_idx]
-        phase &= in_component[ends_a]
         node = np.full(n, -1, dtype=np.int64)
-        others = np.flatnonzero(in_component & (np.arange(n) != fault_idx))
+        if open_component is None:
+            # The component around the fault bus; the phase node of the fault
+            # bus is its earth node (the fault bond).
+            fault_idx = self.bus_indices[self.network.faults[self.network.active_fault].bus]
+            graph = csr_matrix(
+                (np.ones(int(phase.sum())), (ends_a[phase], ends_b[phase])), shape=(n, n)
+            )
+            _, labels = connected_components(graph, directed=False)
+            in_component = labels == labels[fault_idx]
+            node[fault_idx] = fault_idx
+        else:
+            in_component = open_component
+        phase &= in_component[ends_a]
+        others = np.flatnonzero(in_component & (node < 0))
         node[others] = n + np.arange(others.size)
-        node[fault_idx] = fault_idx
         size = n + others.size
 
         k = np.where(phase, z_mutual * y_shield, 0.0)
@@ -4168,30 +4180,59 @@ class ElectricalNetwork:
             infinite, which fell back to the length proxy.
         """
         tables = self._network_tables()
-        rows = np.flatnonzero(tables.branch_in_net)
-        ends = np.stack([tables.branch_from[rows], tables.branch_to[rows]])
-        connecting = (y_phase != 0) & in_component[ends].all(axis=0)
-
         fault_name = self.network.active_fault
         fault_bus_idx = self.bus_indices[self.network.faults[fault_name].bus]
         loops, _, usable = tables.thevenin_loops(fault_bus_idx)
         loops = loops[usable[:, column] & in_component[tables.vs_bus[loops]]]
-
-        # A connected component is a tree exactly when it has one fewer edge
-        # than it has nodes; anything above that means at least one cycle.
-        meshed = int(connecting.sum()) >= int(in_component.sum())
-        relevant = proxied & (
-            connecting if meshed else _on_the_way(ends, connecting, tables.vs_bus[loops], fault_bus_idx, self.num_buses)
-        )
+        meshed, decisive = self._decisive_branches(y_phase, in_component, tables.vs_bus[loops], np.array([fault_bus_idx]))
+        relevant = proxied & decisive
         if not relevant.any():
             return
         self._phase_proxy_warned = True
 
-        names = np.array(tables.branch_names, dtype=object)[rows]
+        names = np.array(tables.branch_names, dtype=object)[np.flatnonzero(tables.branch_in_net)]
         warn_phase_proxy(
             str(fault_name), sorted(names[relevant]), sorted(names[broken & relevant]),
             [tables.vs_names[i] for i in loops], meshed=meshed, stacklevel=6,
         )
+
+    def _decisive_branches(
+        self, y_phase: np.ndarray, in_component: np.ndarray, sources: np.ndarray, buses: np.ndarray
+    ) -> Tuple[bool, np.ndarray]:
+        """
+        The branches whose phase impedance decides the result (:meth:`_warn_phase_impedance_proxy`).
+
+        Parameters
+        ----------
+        y_phase : numpy.ndarray
+            Phase admittance per branch of the solve.
+        in_component : numpy.ndarray
+            Boolean mask of the buses of one phase component.
+        sources : numpy.ndarray
+            Bus rows of the voltage sources in it.
+        buses : numpy.ndarray
+            Bus rows of the fault locations in it.
+
+        Returns
+        -------
+        meshed : bool
+            Whether the component has a cycle.
+        decisive : numpy.ndarray
+            Boolean mask over the branches of the solve: with a cycle all of
+            the component, else those between a voltage source and a fault.
+        """
+        tables = self._network_tables()
+        rows = np.flatnonzero(tables.branch_in_net)
+        ends = np.stack([tables.branch_from[rows], tables.branch_to[rows]])
+        connecting = (y_phase != 0) & in_component[ends].all(axis=0)
+        # A connected component is a tree exactly when it has one fewer edge
+        # than it has nodes; anything above that means at least one cycle.
+        if int(connecting.sum()) >= int(in_component.sum()):
+            return True, connecting
+        between = np.zeros(rows.size, dtype=bool)
+        for source in np.unique(sources).tolist():
+            between |= _on_the_way(ends, connecting, buses, source, self.num_buses)
+        return False, between
 
     def _add_mutual_currents(self, i_vector, freq, phase_currents):
         """
@@ -4558,6 +4599,13 @@ class ElectricalNetwork:
         names = list(self.bus_indices)
         return [names[i] for i in np.flatnonzero(~earthed_groups[labels])]
 
+    def _has_ground_reference(self, freq: float) -> bool:
+        """Whether any active bus stores a finite, non-zero earthing impedance at ``freq``."""
+        tables = self._network_tables()
+        stored = tables.bus_z_raw[:, tables.column[float(freq)]]
+        present = tables.bus_present[:, tables.column[float(freq)]]
+        return bool(np.any(present & np.isfinite(stored) & (stored != 0)))
+
     def _no_ground_reference_message(self, freq, grouped):
         """Build the diagnosis for a network with no path to reference earth.
 
@@ -4659,7 +4707,6 @@ class ElectricalNetwork:
         # been rebuilt since (a changed rho, a flipped active flag), and a
         # stale factor would silently answer with the old topology.
         self._lu_factors = {}
-        tables = self._network_tables()
         for freq in self.network.frequencies:
             Y_matrix = self.Y_sparse[freq]
             i_vector = self.i_vectors[freq]
@@ -4682,14 +4729,9 @@ class ElectricalNetwork:
             # versions -- it may raise ``RuntimeError``, return a non-finite
             # solution, or return an arbitrary finite one (a floating network has
             # no unique EPR) -- so the common floating case is caught structurally
-            # here, before the solve, with no numerical tolerance. The test runs
-            # on the stored values as a whole; the per-bus classification is
-            # only needed for the message.
-            stored = tables.bus_z_raw[:, tables.column[float(freq)]]
-            present = tables.bus_present[:, tables.column[float(freq)]]
-            if not np.any(present & np.isfinite(stored) & (stored != 0)):
-                grouped = self._classify_bus_grounding(freq)
-                raise ValueError(self._no_ground_reference_message(freq, grouped))
+            # here, before the solve, with no numerical tolerance.
+            if not self._has_ground_reference(freq):
+                raise ValueError(self._no_ground_reference_message(freq, self._classify_bus_grounding(freq)))
             # The same question for every group of buses the matrix couples:
             # one group without an electrode is enough to make Y singular, and
             # once it holds two or more buses only up to rounding -- splu then
@@ -5089,7 +5131,7 @@ class ElectricalNetwork:
         """
         if not self.feeding.active:
             return
-        above = [freq for freq, value in factors.items() if value is not None and value > 1.0]
+        above = [freq for freq, value in factors.items() if value is not None and value > FACTOR_ABOVE_ONE]
         if above:
             note(
                 ModelAssumptionWarning,

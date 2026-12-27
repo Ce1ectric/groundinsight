@@ -40,8 +40,9 @@ Two alternatives were rejected:
 
 import copy
 import logging
+from typing import Optional
 
-from .models.core_models import Network, Result
+from .models.core_models import Fault, Network, Result
 from .network_operations import run_fault
 
 logger = logging.getLogger(__name__)
@@ -78,14 +79,17 @@ def solved_overlay(network: Network, fault: str, *, phase_current_mode: str = "a
     ValueError
         As :func:`groundinsight.run_fault`.
     """
-    overlay = _overlay(network)
+    overlay = overlay_of(network)
     run_fault(overlay, fault, phase_current_mode=phase_current_mode)
     return overlay
 
 
-def _overlay(network: Network) -> Network:
+def overlay_of(network: Network, probe: Optional[Fault] = None) -> Network:
     """
     A network object that shares the elements of ``network`` but not its state.
+
+    Internal API: also used by :mod:`groundinsight.simulation.fault_sweep`;
+    not exported from ``groundinsight`` and free to change in any release.
 
     The element objects (``Bus``, ``Branch``, ``Source``) are shared: the solve
     pipeline only reads them, and sharing them is what keeps the overlay cheap
@@ -106,6 +110,9 @@ def _overlay(network: Network) -> Network:
     ----------
     network : Network
         The network to mirror.
+    probe : Fault, optional
+        A fault that takes the place of those of ``network`` and is the
+        active one.
 
     Returns
     -------
@@ -134,15 +141,16 @@ def _overlay(network: Network) -> Network:
     for name, value in list(overlay.__dict__.items()):
         if isinstance(value, (dict, list, set)):
             overlay.__dict__[name] = copy.copy(value)
-    overlay.__dict__["faults"] = {
-        name: fault.model_copy() for name, fault in network.faults.items()
-    }
+    faults = network.faults if probe is None else {probe.name: probe}
+    overlay.__dict__["faults"] = {name: fault.model_copy() for name, fault in faults.items()}
     private = overlay.__pydantic_private__
     if private is not None:
         for name, value in list(private.items()):
             if isinstance(value, (dict, list, set)):
                 private[name] = copy.copy(value)
         private["_electrical_network"] = None
+    if probe is not None:
+        overlay.set_active_fault(probe.name)
     return overlay
 
 
@@ -231,7 +239,7 @@ def solve(
     >>> result.fault, net.results, net.active_fault
     ('ef', {}, None)
     """
-    overlay = _overlay(network)
+    overlay = overlay_of(network)
     try:
         return run_fault(overlay, fault, phase_current_mode=phase_current_mode)
     finally:

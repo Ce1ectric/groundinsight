@@ -4,7 +4,8 @@ A single solve answers one question; a study asks it over a range — the soil
 resistivity, the characteristic of an electrode, the harmonic content, the
 fault location. This guide runs one fault over such a grid with
 `gi.run_sweep`, stacks the results into one frame and reduces it with
-`gi.summarize` and `gi.classify`. The script is
+`gi.summarize` and `gi.classify`; where only the fault location changes,
+`gi.run_fault_sweep` does it in one call. The script is
 [`sweeps.py`](../snippets/sweeps.py); its output is at the
 [end of the page](#output).
 
@@ -25,7 +26,7 @@ A `gi.SweepPoint` is a label plus the changes that define it:
 |---|---|---|
 | `bus_rho` | `specific_earth_resistance` of the named buses, with their bus-type formula evaluated again | the soil around the electrodes |
 | `bus_impedance` | the impedance table `Bus.impedance` of the named buses, written directly — the formula is bypassed | a measured or fitted characteristic |
-| `fault` | the fault solved at this point | the fault location |
+| `fault` | the fault solved at this point | the fault location together with other changes |
 | `fault_scalings` | the scalings of the fault for this point | the harmonic content |
 | `parameters` | nothing — copied into every result row as columns | plotting against the physical parameter |
 
@@ -58,6 +59,37 @@ and the frequency, because the solver would reject it anyway.
 ```python
 --8<-- "docs/snippets/sweeps.py:characteristic"
 ```
+
+## A fault at every station
+
+Which station has the highest earthing voltage, and how large is the earthing
+impedance at each of them? `gi.run_fault_sweep(network)` puts a fault at every
+active bus, one after another, and returns the key figures of `res_fault` for
+each location in one frame
+([columns](../reference/results.md#faultsweepresultto_polars)):
+
+```python
+--8<-- "docs/snippets/sweeps.py:locations"
+```
+
+`U_E_V` is the EPR at the bus where that fault sits, `Z_E_Ohm` the earthing
+impedance seen from there. No fault has to be defined, and nothing is stored on
+the network. `buses=` limits the study to some locations; `scalings=` and
+`voltage_level=` mean what they mean on a `gi.Fault` and hold for all of them.
+
+`U_E` is 0 V for a fault at `UW`, the station of the only source: the fault
+current returns to the source inside that station and does not enter the
+earthing network. The diagnostic `FAULT_AT_FEEDING_BUS` in
+`everywhere.diagnostics` says so; `Z_E` is still the impedance of the station.
+A bus where `run_fault` would refuse the fault is missing from the frame, and
+`everywhere.failures` gives the reason.
+
+The numbers are those of `run_fault` at each bus. They take one factorisation
+per frequency instead of one per location, so a network with thousands of
+stations is a matter of seconds
+([measured times](performance.md#a-fault-at-every-bus)). For the potentials and
+shield currents of the whole network, solve the few locations that matter with
+`run_fault`.
 
 ## Reading the results
 
@@ -99,12 +131,23 @@ where they come from. The bands below are illustrative.
   ring electrode        384.5  300 V to 600 V
      meshed grid        283.1  up to 300 V
 n = 7, min = 200.7 V, median = 384.6 V, max = 788.8 V
+        fault at    Z_E / Ohm      r  U_E / V   (50 Hz)
+              UW        0.429  0.000      0.0
+              S1        0.720  0.253    182.0
+              S2        0.969  0.303    293.9
+              S3        1.189  0.323    384.4
+              S4        1.480  0.334    494.9
+              S5        1.937  0.341    660.1
+highest U_E RMS: 660.3 V, fault at S5
 network unchanged: True
 ```
 
 `U_E RMS` is the total RMS of the earth potential rise of `S3` over 50 Hz and
 250 Hz. The point `rho=100` reproduces the worked example of the EN 50522
 how-to (384.6 V); `ring electrode` describes the same electrode by its rho-f
-fit and differs only by the small reactance the fit carries. The test suite
-recomputes every point with the independent reference solver of the tests,
-with the station impedances evaluated from the formulas.
+fit and differs only by the small reactance the fit carries. The second table
+has the fault at every bus: the further it is from `UW`, the higher `Z_E` and
+`U_E`, and a fault at the end of the line, `S5`, is the worst one. The test
+suite recomputes every point and every fault location with the independent
+reference solver of the tests, with the station impedances evaluated from the
+formulas.

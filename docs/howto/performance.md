@@ -67,10 +67,32 @@ matrix values again with the same code, factorises them and solves the
 injection of the first solve — bit for bit what a full `run_fault` would give,
 so the searches take the same steps and return the same answer
 ([Admissible soil resistivity](inverse-rho.md)). `run_sweep` and
-`run_outage_study` solve each point in full. Different networks can be solved
+`run_outage_study` solve each point in full. For a study over fault locations
+alone there is a call of its own, see
+[below](#a-fault-at-every-bus). Different networks can be solved
 in parallel threads, one network per thread; threads share one interpreter,
 so for CPU-bound studies in parallel use processes — for example the process
 backend of the [service layer's job runner](service-layer.md#jobs).
+
+## A fault at every bus
+
+`run_fault_sweep` gives $U_E$, $Z_E$ and the other key figures of a fault at
+every bus and factorises the equations once per frequency for all of them
+([the method](../explanation/theory.md#fault-at-every-bus)). Against one
+`run_fault` per bus (CPU time on the development container, median of three
+runs; the time of the single runs is that of one times the number of buses):
+
+| Network | Single runs → sweep | |
+|---|---|---|
+| ring, 1000 buses | 119 → 0.91 s | seven frequencies |
+| ring, 2000 buses | 529 → 4.9 s | seven frequencies |
+| radial, 2000 buses, three sources | 422 → 3.7 s | seven frequencies |
+| 40 × 40 mesh, four sources | 803 → 4.9 s | seven frequencies |
+| 2000 stations in open rings at one substation | 335 → 1.8 s | three frequencies |
+
+The time grows with the number of buses times the number of locations; `buses=`
+limits the study to some of them. The potentials of all buses are not kept for
+every location, only the highest: `run_fault` gives the rest for one location.
 
 ## Do not enumerate paths in meshed networks
 

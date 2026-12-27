@@ -237,7 +237,12 @@ def _phase_component(network: Network, start: str, level: Optional[float]) -> Tu
     branches : list of str
         The branches between them, in the order of the network.
     """
-    adjacency = phase_adjacency(network, level)
+    reached, members = _reached(phase_adjacency(network, level), start)
+    return reached, [name for name in network.branches if name in members]
+
+
+def _reached(adjacency: Dict[str, List[Tuple[str, str]]], start: str) -> Tuple[Set[str], Set[str]]:
+    """The buses that :func:`phase_adjacency` joins to ``start``, itself included, and the branches between them."""
     reached, frontier, members = {start}, [start], set()
     while frontier:
         here = frontier.pop()
@@ -246,7 +251,7 @@ def _phase_component(network: Network, start: str, level: Optional[float]) -> Tu
             if other not in reached:
                 reached.add(other)
                 frontier.append(other)
-    return reached, [name for name in network.branches if name in members]
+    return reached, members
 
 
 def _levels_in_use(network: Network) -> List[float]:
@@ -520,11 +525,96 @@ def fault_level(network: Network, fault: str) -> Optional[float]:
             candidates.append(level)
     if len(candidates) > 1:
         raise ValueError(
-            f"Fault '{fault}' at bus '{definition.bus}' is reached by the feeding elements of several "
-            f"voltage levels ({', '.join(f'{level:g} kV' for level in candidates)}). Say which system "
+            f"Fault '{fault}' at bus '{definition.bus}' {_fed_by_several(candidates)}. Say which system "
             "the fault is in: Fault.voltage_level."
         )
     return candidates[0] if candidates else None
+
+
+def _fed_by_several(levels: List[float]) -> str:
+    """The part of the message that says why the voltage level of a fault is not known."""
+    return (f"is reached by the feeding elements of several voltage levels "
+            f"({', '.join(f'{level:g} kV' for level in levels)})")
+
+
+def _fed_buses(network: Network, level: float) -> Dict[str, Optional[int]]:
+    """
+    The buses that the feeding elements of a voltage level reach over its phase conductors.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    level : float
+        Voltage level in kV.
+
+    Returns
+    -------
+    dict of str to int or None
+        Active bus to a number for its supply area; ``None`` where only
+        sources feed the area, so that no current is derived from it.
+    """
+    adjacency = phase_adjacency(network, level)
+    fed: Dict[str, Optional[int]] = {}
+    seen: Set[str] = set()
+    for number, (start, bus) in enumerate(network.buses.items()):
+        if start in seen or not bus.active:
+            continue
+        buses, _ = _reached(adjacency, start)
+        seen |= buses
+        neutrals, sources = _elements_of(network, level, buses)
+        if neutrals or sources:
+            fed.update(dict.fromkeys(buses, number if neutrals else None))
+    return fed
+
+
+def feeding_groups(
+    network: Network, buses: List[str], voltage_level: Optional[float] = None
+) -> Tuple[List[List[str]], Dict[str, str]]:
+    """
+    Sort fault locations by what feeds them.
+
+    Internal API: used by :mod:`groundinsight.simulation.fault_sweep`; not
+    exported from ``groundinsight`` and free to change in any release.
+
+    :func:`feeding` depends on the location of the fault only through its
+    voltage level and, with neutral-point elements, through its supply area.
+    Locations that share both are fed by the same sources.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    buses : list of str
+        Active buses, one fault each.
+    voltage_level : float, optional
+        ``Fault.voltage_level`` of all these faults.
+
+    Returns
+    -------
+    groups : list of list of str
+        The buses for which :func:`feeding` gives the same, in the order
+        given.
+    ambiguous : dict of str to str
+        Buses that belong to no group because the elements of several levels
+        reach them and ``voltage_level`` does not say which one it is, with
+        the message.
+    """
+    in_use = _levels_in_use(network)
+    if not in_use:
+        return [list(buses)], {}
+    fed = {level: _fed_buses(network, level) for level in (in_use if voltage_level is None else [voltage_level])}
+    groups: Dict[Tuple[Optional[float], Optional[int]], List[str]] = {}
+    ambiguous: Dict[str, str] = {}
+    for bus in buses:
+        levels = [level for level, reached in fed.items() if bus in reached]
+        if len(levels) > 1:
+            ambiguous[bus] = (f"The bus '{bus}' {_fed_by_several(levels)}. Say which system the faults are in: "
+                              "voltage_level.")
+            continue
+        level = levels[0] if levels else voltage_level
+        groups.setdefault((level, fed[level].get(bus) if levels else None), []).append(bus)
+    return list(groups.values()), ambiguous
 
 
 def feeds_level(source: Source, level: Optional[float]) -> bool:

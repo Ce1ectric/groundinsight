@@ -237,6 +237,7 @@ nav:
           - "I/O — network importers": api/io.md
           - Outage studies: api/outage.md
           - Parameter sweeps: api/sweep.md
+          - Fault at every bus: api/fault_sweep.md
           - Analysis: api/analysis.md
           - Fault-location decomposition: api/decomposition.md
           - Location response: api/response.md
