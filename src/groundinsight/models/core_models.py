@@ -506,17 +506,44 @@ def _root_sum_of_squares(values: List[Optional[complex]]) -> Optional[float]:
 _EPR_TIE_RTOL = 1e-9
 
 
-def _largest_epr(
-    magnitudes: List[Tuple[str, Optional[float]]], fault_bus: str
-) -> Tuple[Optional[str], Optional[float]]:
+def largest_per_column(magnitudes: np.ndarray, preferred: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """
-    The largest EPR magnitude and its bus, with ties resolved deterministically.
+    The largest magnitude of every column and its row, with ties resolved deterministically.
+
+    Internal API: also used by :mod:`groundinsight.simulation.fault_sweep`;
+    not exported from ``groundinsight`` and free to change in any release.
 
     Both ends of a symmetric line carry the same EPR magnitude; a strict
     ``>`` then names whichever bus the last bit of the solution favours, and
     that differs between platforms. Magnitudes within ``_EPR_TIE_RTOL`` of
-    the largest count as a tie, and a tie names the fault bus if it is part
-    of it, otherwise the first tied bus in the given order.
+    the largest count as a tie, and a tie names the preferred row -- the
+    fault bus -- if it is part of it, otherwise the first tied row.
+
+    Parameters
+    ----------
+    magnitudes : numpy.ndarray
+        ``(rows, columns)`` with at least one row.
+    preferred : numpy.ndarray
+        The preferred row of every column, ``-1`` for none.
+
+    Returns
+    -------
+    rows : numpy.ndarray
+        Row per column.
+    values : numpy.ndarray
+        The largest magnitude per column.
+    """
+    top = magnitudes.max(axis=0)
+    tied = magnitudes >= top * (1.0 - _EPR_TIE_RTOL)
+    wins = (preferred >= 0) & tied[preferred, np.arange(top.size)]
+    return np.where(wins, preferred, tied.argmax(axis=0)), top
+
+
+def _largest_epr(
+    magnitudes: List[Tuple[str, Optional[float]]], fault_bus: str
+) -> Tuple[Optional[str], Optional[float]]:
+    """
+    The largest EPR magnitude and its bus (:func:`largest_per_column` for one fault).
 
     Parameters
     ----------
@@ -534,9 +561,10 @@ def _largest_epr(
     present = [(name, value) for name, value in magnitudes if value is not None]
     if not present:
         return None, None
-    top = max(value for _, value in present)
-    tied = [name for name, value in present if value >= top * (1.0 - _EPR_TIE_RTOL)]
-    return (fault_bus if fault_bus in tied else tied[0]), top
+    names = [name for name, _ in present]
+    preferred = names.index(fault_bus) if fault_bus in names else -1
+    rows, top = largest_per_column(np.array([[value] for _, value in present]), np.array([preferred]))
+    return names[int(rows[0])], float(top[0])
 
 
 def _fault_key_figures(network: "Network", fault: str, result: "Result") -> pl.DataFrame:

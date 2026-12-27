@@ -15,8 +15,8 @@ written in NumPy, or a second solver.
   tutorial [Your first fault calculation](../getting-started/first-calculation.md)
   takes the same steps more slowly.
 - **[MV ring (stationary)](mv_ring.ipynb)** — a 20 kV ring with 20
-  substations in the frequency domain: earth potential rise per bus, both
-  reduction factors and the earthing impedance at the fault.
+  substations in the frequency domain: earth potential rise per bus, the
+  reduction factor and the earthing impedance at the fault.
 - **[MV ring (transient)](mv_ring_transient.ipynb)** — the same ring in the
   time domain: the FFT and the state-space solver, each against the
   stationary solve it must reproduce, a fault current with DC offset, and a
@@ -24,9 +24,10 @@ written in NumPy, or a second solver.
 - **[Pandapower import](pandapower_import.ipynb)** — preview and convert a
   pandapower network with `preview_pandapower_import` and `from_pandapower`,
   add a fault, solve, and run an outage study on the result.
-- **[Fault sweep](fault_sweep.ipynb)** — the fault moved over every bus of
-  a 10-bus cable line at five frequencies: earthing impedance and both
-  reduction factors per fault location, with `Network.res_all_impedances()`.
+- **[Fault sweep](fault_sweep.ipynb)** — a fault at every station of a cable
+  line in one call: earthing voltage, earthing impedance and reduction factor
+  per fault location with `run_fault_sweep`, why one matrix serves them all, a
+  section without a shield and the electrodes between their two limits.
 
 ## Analysis
 

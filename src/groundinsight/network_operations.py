@@ -824,6 +824,32 @@ def create_paths(network: Network):
     network.define_paths()
 
 
+def require_source(network: Network) -> None:
+    """
+    Reject a network that has no source at all.
+
+    Internal API: also used by :mod:`groundinsight.simulation.fault_sweep`;
+    not exported from ``groundinsight`` and free to change in any release.
+
+    Parameters
+    ----------
+    network : Network
+        The network to check.
+
+    Raises
+    ------
+    ValueError
+        If the network defines neither a source nor an active neutral-point
+        element.
+    """
+    if not network.sources and not any(neutral.active for neutral in network.neutrals.values()):
+        raise ValueError(
+            f"Network '{network.name}' defines no sources, so no source-to-fault "
+            "path exists and the calculation would return 0 V at every bus. "
+            "Add a source with gi.create_source(...) or gi.create_voltage_source(...)."
+        )
+
+
 def _assert_network_is_excited(network: Network) -> None:
     """
     Reject a network that has no source or no fault at all.
@@ -853,12 +879,7 @@ def _assert_network_is_excited(network: Network) -> None:
     islands the fault bus produces, and the all-zero result is then the
     correct answer.
     """
-    if not network.sources and not any(neutral.active for neutral in network.neutrals.values()):
-        raise ValueError(
-            f"Network '{network.name}' defines no sources, so no source-to-fault "
-            "path exists and the calculation would return 0 V at every bus. "
-            "Add a source with gi.create_source(...) or gi.create_voltage_source(...)."
-        )
+    require_source(network)
     if not network.faults:
         raise ValueError(
             f"Network '{network.name}' defines no faults, so no source-to-fault "

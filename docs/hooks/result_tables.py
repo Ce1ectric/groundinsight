@@ -152,6 +152,28 @@ _RES_FREQUENCY = {
     "is_rms": (NO_UNIT, "true on the one RMS row per element, which combines all frequencies as √Σ|X(f)|²"),
 }
 
+_KEY_FIGURES = {
+    "fault": (NO_UNIT, "name of the fault"),
+    "fault_bus": (NO_UNIT, "bus the result was computed for"),
+    **_RES_FREQUENCY,
+    "I_F_A": ("A", "fault current I_F (3I_0 of EN 50522): the currents of the sources that reach the fault, times the fault scalings (`ResultReductionFactor.i_fault`); RMS row √Σ|I_F(f)|²"),
+    "I_F_degree": ("°", f"angle of I_F; {_RMS_ROW}"),
+    "EPR_fault_V": ("V", "earth potential rise of the fault bus; RMS row: its stored RMS value"),
+    "EPR_fault_degree": ("°", f"angle of that EPR; {_RMS_ROW}"),
+    "EPR_max_V": ("V", "largest earth potential rise of any bus at that frequency (RMS row: largest RMS value)"),
+    "EPR_max_bus": (NO_UNIT, "the bus where `EPR_max_V` occurs"),
+    "r": (NO_UNIT, f"reduction factor r = |I_E| / |I_F| of EN 50522 (`value`); {_RMS_ROW} and where it is undefined"),
+    "I_E_A": ("A", "earth current I_E = U_E / Z_E (`i_earth`), the current into an ideal electrode at the fault bus; RMS row √Σ|I_E(f)|²"),
+    "U_E_V": ("V", "earthing voltage U_E of EN 50522: the EPR at the fault bus (`u_earthing`); RMS row √Σ|U_E(f)|², the value compared with U_Tp"),
+    "Z_E_Ohm": ("Ω", f"earthing impedance Z_E of EN 50522, the driving point of the earthing network at the fault bus (`z_earthing`); {_RMS_ROW}"),
+    "Z_E_degree": ("°", f"angle of Z_E; {_RMS_ROW}"),
+    "n_diagnostics": (NO_UNIT, "number of records in `Result.diagnostics`, the same on every row"),
+    "U_vT_max_V": ("V", "largest prospective touch voltage U_vT of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated touch factor"),
+    "U_vT_max_bus": (NO_UNIT, "the bus where `U_vT_max_V` occurs"),
+    "U_transfer_max_V": ("V", "largest transferred potential of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated transfer factor"),
+    "U_transfer_max_bus": (NO_UNIT, "the bus where `U_transfer_max_V` occurs"),
+}
+
 FRAMES: Dict[str, FrameSpec] = {
     "res_buses": FrameSpec(("groundinsight.models.core_models", "RES_BUSES_SCHEMA"), {
         "bus_name": (NO_UNIT, "name of the bus"),
@@ -181,27 +203,7 @@ FRAMES: Dict[str, FrameSpec] = {
         "grounding_impedance_deg": ("°", "angle of Z_E"),
         "reduction_factor": (NO_UNIT, "reduction factor r = |U_E / (Z_E·I_F)| of EN 50522 (`value`); null where it is undefined"),
     }),
-    "res_fault": FrameSpec(("groundinsight.models.core_models", "RES_FAULT_SCHEMA"), {
-        "fault": (NO_UNIT, "name of the fault"),
-        "fault_bus": (NO_UNIT, "bus the result was computed for"),
-        **_RES_FREQUENCY,
-        "I_F_A": ("A", "fault current I_F (3I_0 of EN 50522): the currents of the sources that reach the fault, times the fault scalings (`ResultReductionFactor.i_fault`); RMS row √Σ|I_F(f)|²"),
-        "I_F_degree": ("°", f"angle of I_F; {_RMS_ROW}"),
-        "EPR_fault_V": ("V", "earth potential rise of the fault bus; RMS row: its stored RMS value"),
-        "EPR_fault_degree": ("°", f"angle of that EPR; {_RMS_ROW}"),
-        "EPR_max_V": ("V", "largest earth potential rise of any bus at that frequency (RMS row: largest RMS value)"),
-        "EPR_max_bus": (NO_UNIT, "the bus where `EPR_max_V` occurs"),
-        "r": (NO_UNIT, f"reduction factor r = |I_E| / |I_F| of EN 50522 (`value`); {_RMS_ROW} and where it is undefined"),
-        "I_E_A": ("A", "earth current I_E = U_E / Z_E (`i_earth`), the current into an ideal electrode at the fault bus; RMS row √Σ|I_E(f)|²"),
-        "U_E_V": ("V", "earthing voltage U_E of EN 50522: the EPR at the fault bus (`u_earthing`); RMS row √Σ|U_E(f)|², the value compared with U_Tp"),
-        "Z_E_Ohm": ("Ω", f"earthing impedance Z_E of EN 50522, the driving point of the earthing network at the fault bus (`z_earthing`); {_RMS_ROW}"),
-        "Z_E_degree": ("°", f"angle of Z_E; {_RMS_ROW}"),
-        "n_diagnostics": (NO_UNIT, "number of records in `Result.diagnostics`, the same on every row"),
-        "U_vT_max_V": ("V", "largest prospective touch voltage U_vT of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated touch factor"),
-        "U_vT_max_bus": (NO_UNIT, "the bus where `U_vT_max_V` occurs"),
-        "U_transfer_max_V": ("V", "largest transferred potential of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated transfer factor"),
-        "U_transfer_max_bus": (NO_UNIT, "the bus where `U_transfer_max_V` occurs"),
-    }),
+    "res_fault": FrameSpec(("groundinsight.models.core_models", "RES_FAULT_SCHEMA"), _KEY_FIGURES),
     "compare_buses": FrameSpec(_compare_buses, {
         "bus_name": (NO_UNIT, "name of the bus"),
         "frequency_Hz": (NO_UNIT, 'frequency as **text** (`"50.0"`) or `"RMS"` -- the join key of the comparison, not a number'),
@@ -219,6 +221,9 @@ FRAMES: Dict[str, FrameSpec] = {
         "scenario": (NO_UNIT, "scenario label"),
         "delta_vs_base": ("unit of the metric", "value minus the reference scenario's value"),
         "delta_pct_vs_base": ("%", "100 · delta / reference value; null where the reference value is 0"),
+    }),
+    "fault_sweep": FrameSpec(("groundinsight.simulation.fault_sweep", "FAULT_SWEEP_SCHEMA"), {
+        column: described for column, described in _KEY_FIGURES.items() if column not in ("fault", "n_diagnostics")
     }),
     "cut_analysis": FrameSpec(("groundinsight.analysis.decomposition", "CUT_FRAME_SCHEMA"), {
         "fault": (NO_UNIT, "the analysed fault"),

@@ -29,13 +29,14 @@ at the fault), branch currents for the physical fault, counted from
 [Signs and phase angles](conventions.md#signs-and-phase-angles).
 
 **Frequencies and the RMS row.** `frequency_Hz` is `Float64` in every frame
-of a solve. `res_buses`, `res_branches` and `res_fault` add **one RMS row**
-per element that combines all frequencies as $\sqrt{\sum_f |X(f)|^2}$; that
-row has `is_rms` true and `frequency_Hz` null, and its angles, ratios and
-impedances are null, because they have no RMS. `res_all_impedances` and the
-decomposition frame have no RMS row. The **exception** are the comparison
-frames of an outage study: there `frequency_Hz` is text — `"50.0"`, or
-`"RMS"` for the RMS row — because it is the key the scenarios are joined on.
+of a solve. `res_buses`, `res_branches`, `res_fault` and the frame of a fault
+sweep add **one RMS row** per element that combines all frequencies as
+$\sqrt{\sum_f |X(f)|^2}$; that row has `is_rms` true and `frequency_Hz` null,
+and its angles, ratios and impedances are null, because they have no RMS.
+`res_all_impedances` and the decomposition frame have no RMS row. The
+**exception** are the comparison frames of an outage study: there
+`frequency_Hz` is text — `"50.0"`, or `"RMS"` for the RMS row — because it is
+the key the scenarios are joined on.
 Filter with `pl.col("is_rms")` in the frames of a solve and with
 `pl.col("frequency_Hz") == "RMS"` in a comparison frame.
 
@@ -160,6 +161,18 @@ of `SweepPoint.parameters` — `rho_f_points` adds `bus`, `rho_Ohm_m` and
 `k1` … `k5` — and then the columns of the frame it stacks, with the types
 listed above. A frame with nothing collected is an empty frame without
 columns. See [Parameter sweeps and statistics](../howto/sweeps.md).
+
+### `FaultSweepResult.to_polars()`
+
+The key figures of a fault at every bus of `gi.run_fault_sweep`: per fault
+location one row per network frequency plus one RMS row, in the order of
+`FaultSweepResult.buses`. The columns are those of `res_fault` without the name
+of the fault, because none is defined, and without `n_diagnostics`, because
+`FaultSweepResult.diagnostics` holds for the whole sweep. A location without a
+solution has no row; `FaultSweepResult.failures` has the reason. The schema is
+`gi.FAULT_SWEEP_SCHEMA`.
+
+<!-- result-table: fault_sweep -->
 
 ### `OutageStudyResult.compare_buses()` and `.compare_branches()`
 

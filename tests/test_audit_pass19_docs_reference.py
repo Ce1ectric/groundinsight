@@ -75,7 +75,7 @@ def test_results_page_markers_name_known_frames(hook):
 
 @pytest.mark.parametrize("key", [
     "res_buses", "res_branches", "res_all_impedances", "res_fault", "compare_buses",
-    "compare_branches", "cut_analysis", "conductor_limits", "node_limits", "transient",
+    "compare_branches", "fault_sweep", "cut_analysis", "conductor_limits", "node_limits", "transient",
     "reference_cases", "rho_f_catalog", "pandapower_preview", "shortcircuit_results",
     "touch_voltages", "characteristic",
     "shortcircuit_report",
@@ -136,6 +136,7 @@ def test_schema_constants_are_the_frames_of_a_real_solve(hook):
         "res_branches": net.res_branches(fault="F"),
         "res_all_impedances": net.res_all_impedances(),
         "res_fault": net.res_fault("F"),
+        "fault_sweep": gi.run_fault_sweep(net).to_polars(),
         "cut_analysis": gi.analyze_cuts(net, fault="F", cuts=[gi.Cut(name="up", branches=["BC"])]).to_polars(),
         "conductor_limits": gi.check_conductor_limits(net, "F", t_k_s=0.5, r_to_x=0.1),
         "node_limits": gi.check_node_limits(net, "F", t_k_s=0.5, r_to_x=0.1),

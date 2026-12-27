@@ -117,6 +117,11 @@ from .plotting import (
     plot_epr_transient,
     plot_branch_current_transient,
 )
+from .simulation.fault_sweep import (
+    FAULT_SWEEP_SCHEMA,
+    FaultSweepResult,
+    run_fault_sweep,
+)
 from .simulation.outage import (
     Outage,
     OutageStudyResult,
@@ -289,6 +294,10 @@ __all__ = [
     "SweepResult",
     "rho_f_points",
     "run_sweep",
+    # A fault at every bus from one factorisation per frequency.
+    "FAULT_SWEEP_SCHEMA",
+    "FaultSweepResult",
+    "run_fault_sweep",
     "TransientStudy",
     "ResultTransient",
     "waveforms",

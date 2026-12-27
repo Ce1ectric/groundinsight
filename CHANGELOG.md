@@ -42,7 +42,52 @@ version section when a release is cut.
 
 ## [Unreleased]
 
-_No changes yet._
+### Added
+
+- **`gi.run_fault_sweep(network)` puts a fault at every bus, in one call.** The
+  result is a table with the key figures of `res_fault` for each location:
+  fault current, earthing voltage `U_E`, earthing impedance `Z_E`, reduction
+  factor, earth current, and the highest earth potential rise, touch voltage
+  and transferred potential in the network. The numbers are those of one
+  `run_fault` per bus, with voltage sources, meshes, trenches, neutral-point
+  elements and several supply areas as well. The equations are factorised once
+  per frequency for all locations instead of once for each, and that makes the
+  difference on large networks: 119 → 0.91 s for a ring of 1000 buses and
+  529 → 4.9 s for one of 2000, 422 → 3.7 s for a radial network of 2000 buses
+  with three sources, 803 → 4.9 s for a 40 × 40 mesh with four (CPU time, seven
+  frequencies), and 335 → 1.8 s for 2000 stations in open rings at one
+  substation (three frequencies). No fault has to be defined, and the network is
+  left as it is. `buses=` limits the study to some locations, `scalings=` and
+  `voltage_level=` mean what they mean on a `Fault`, and `progress=` and
+  `should_cancel=` work as in the other studies. A bus where `run_fault` would
+  refuse the fault is missing from the table; `FaultSweepResult.failures` has the
+  reason, and the new warning `FAULT_LOCATIONS_FAILED` names it.
+
+### Fixed
+
+- **The note `EARTH_CURRENT_EXCEEDS_FAULT_CURRENT` at `r` = 1.** With
+  neutral-point elements and a line without an earth wire in front of the fault
+  the whole fault current returns through the soil, and `r` is 1. In 20 of 68
+  simple networks of this kind rounding made it 1.0000000000000002, and
+  `Result.diagnostics` said that the earth current exceeds the fault current.
+  The note now takes a factor that is higher by more than 1e-9.
+
+### Docs
+
+- **The example notebook *Fault sweep*** is rewritten around the new call: a fault
+  at every station of a cable line, the model equation that lets one matrix serve
+  all of them with a check in NumPy, a section without a shield, where the highest
+  potential is not at the fault, and the electrodes between their two limits. The
+  how-to on parameter sweeps, the page on large networks and the model page
+  describe the call.
+
+### Internal
+
+- **Random networks for the test suite.** `tests/_random_networks.py` mixes cables
+  with screens of 16, 25 and 35 mm², lines without an earth wire, broken screens,
+  open phase conductors, voltage sources, neutral-point elements and two voltage
+  levels. The new call is compared with `run_fault` at every bus of 120 of them
+  and with the reference solver at every bus of 48.
 
 ---
 

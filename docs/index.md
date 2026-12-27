@@ -107,6 +107,9 @@ network step by step and checks every number by hand.
 - **Splitting the network at the fault** (`gi.Cut`, `gi.analyze_cuts`) —
   what each direction contributes, from source-free current division, see
   [Fault-location decomposition](api/decomposition.md)
+- **A fault at every bus** (`run_fault_sweep`) in one call: earthing voltage,
+  earthing impedance and reduction factor per fault location, see
+  [Fault at every bus](api/fault_sweep.md)
 - **Parameter sweeps** (`run_sweep`, `rho_f_points`) into long-format
   frames, with `summarize` and `classify` for statistics and
   user-supplied limit bands, see [Parameter sweeps and statistics](howto/sweeps.md)

@@ -126,12 +126,13 @@ warnings raised during the check keep their own codes (`FREQUENCY_ORDER`,
 
 ## Progress and cancellation
 
-The five long-running entry points — `run_sweep`, `run_outage_study`,
-`find_max_rho_scaling`, `find_max_rho_f_scaling` and `TransientStudy.solve` —
-take two optional keyword arguments:
+The six long-running entry points — `run_sweep`, `run_fault_sweep`,
+`run_outage_study`, `find_max_rho_scaling`, `find_max_rho_f_scaling` and
+`TransientStudy.solve` — take two optional keyword arguments:
 
 - `progress(done, total, label)` is called after every unit of work: a sweep
-  point, an outage scenario (the base case included), one solve of a
+  point, up to 64 locations of a fault sweep, an outage scenario (the base
+  case included), one solve of a
   bisection search (one bus solve of the rho-f search), a batch of FFT bins
   (at most 512, fewer under a tight `fft_block_bytes`), a stage of the
   state-space solver. `done` counts up by one, `label` names the unit,
@@ -201,6 +202,7 @@ category and the function whose docstring describes the condition:
 | `CHARACTERISTIC_EXTRAPOLATED` | `ModelAssumptionWarning` | `run_fault`, `check_network`: a bus evaluated outside the grid of its earthing characteristic |
 | `DC_LIMIT` | `DCLimitWarning` | impedance evaluation at 0 Hz |
 | `EARTHING_IMPEDANCE_UNDEFINED` | `ModelAssumptionWarning` | `run_fault`: `Z_E` undefined at a frequency |
+| `FAULT_LOCATIONS_FAILED` | `InputWarning` | `run_fault_sweep`: fault locations without a solution, missing from the table |
 | `FREQUENCY_ORDER` | `NetworkFrequencyOrderWarning` | `Network.frequencies` not strictly increasing |
 | `IMPORT_BUS_SKIPPED` | `InputWarning` | `from_pandapower` / preview: a bus with an unparsable `vn_kv` |
 | `IMPORT_ELEMENT_NOT_IMPORTED` | `InputWarning` | `from_pandapower`: transformers and impedance elements |

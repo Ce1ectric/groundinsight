@@ -27,7 +27,8 @@ Where you find them:
   records with `code`, `severity`, `category`, `message` and `elements`. The
   record is made even when the warning is filtered out or shown only once, so
   the result always carries its full set; `Network.res_fault` counts them in
-  `n_diagnostics`.
+  `n_diagnostics`. `gi.run_fault_sweep` does the same for all its fault
+  locations together, in `FaultSweepResult.diagnostics`.
 - **Around any other call** (importing, creating elements, a thermal check,
   a transient study), collect them yourself with
   `groundinsight.diagnostics.collecting()`:
@@ -65,7 +66,10 @@ which has no code.
 These are raised by `gi.run_fault` and `gi.solve` and stored in
 `Result.diagnostics`. A transient study raises `PHASE_PROXY` and
 `SOURCE_WITHOUT_PHASE_PATH` as well, for the same reasons; its result stores no
-diagnostics.
+diagnostics. `gi.run_fault_sweep` raises each of them once for all its fault
+locations. It defines no fault: where the table says "the fault", its record
+names the fault buses concerned, or none if it holds for all of them
+(`SCALINGS_INCOMPLETE`).
 
 | Code | Category | Severity | Elements | Raised when | What to do |
 |---|---|---|---|---|---|
@@ -91,6 +95,7 @@ These are raised by the function named in the row; collect them with
 | Code | Category | Severity | Elements | Raised when | What to do |
 |---|---|---|---|---|---|
 | `SOURCE_FREQUENCY_OUTSIDE_NETWORK` | `InputWarning` | warning | the source | `create_source`, `create_voltage_source` or `Network.add_source` get values at frequencies the network does not solve; they are ignored. Also reported by `gi.check_network`. | Add the frequency to `Network.frequencies`, or drop the value. |
+| `FAULT_LOCATIONS_FAILED` | `InputWarning` | warning | the fault buses | `run_fault_sweep`: a fault at these buses has no solution because `run_fault` would refuse it — the bus is inactive, no electrode defines its potential, the feeding elements of several voltage levels reach it. They are missing from the table; `FaultSweepResult.failures` has the reason for each. | Correct the network, pass `voltage_level=`, or leave these buses out with `buses=`. |
 | `THERMAL_DATA_INCOMPLETE` | `InputWarning` | warning | the branches or buses, the fault | `check_conductor_limits` / `check_node_limits`: a type declares half of its thermal data (a material without a cross-section, or the reverse), so `within_limit` is null for it. | Declare both, or neither. |
 | `THERMAL_DC_EXCLUDED` | `ModelAssumptionWarning` | warning | the branches or buses, the fault | The 0 Hz component is left out of the adiabatic check, because `m` already carries the DC content of an alternating fault current. A genuine direct current during T_k adds about I_dc² to I_th²; the message quotes the increase. | If a direct current really flows during the fault (DC railway, rectifier), check with the increased I_th. |
 | `TOUCH_FACTORS_MISSING` | `InputWarning` | warning | the fault | `check_touch_voltages`: no bus of the result has a tabulated touch factor, so every `U_vT_V` is null -- not a passed check. | Give the station buses an earthing characteristic with `k_touch` and run the fault again. |

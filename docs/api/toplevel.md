@@ -34,6 +34,7 @@ with a `DeprecationWarning` for at least two releases and six months).
 | Reference cases | `ReferenceCase`, `REFERENCE_CASES`, `run_reference_cases` | [Reference cases](reference.md) |
 | Standard types | `standard_branch_types`, `standard_bus_types`, `cable_system_type`, `lv_cable_type`, `overhead_line_type`, `CableDesign`, `OverheadLineDesign`, `BranchTypeDesign`, `design_branch_type`, `branch_design_options` | [Standard library of types](library.md) |
 | Parameter sweeps | `SweepPoint`, `SweepResult`, `rho_f_points`, `run_sweep` | [Parameter sweeps](sweep.md) |
+| Fault at every bus | `run_fault_sweep`, `FaultSweepResult`, `FAULT_SWEEP_SCHEMA` | [Fault at every bus](fault_sweep.md) |
 | Statistics | `summarize`, `classify` | [Statistics](statistics.md) |
 | Outage studies | `Outage`, `OutageStudyResult`, `outage_context`, `run_outage_study` | [Outage studies](outage.md) |
 | Transient studies | `TransientStudy`, `ResultTransient`, `waveforms` | [Transient simulations](transient.md) |

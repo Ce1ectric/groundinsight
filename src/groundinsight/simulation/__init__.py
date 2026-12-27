@@ -14,6 +14,11 @@ Public re-exports are pulled into ``groundinsight`` itself so users can write
 directly.
 """
 
+from .fault_sweep import (
+    FAULT_SWEEP_SCHEMA,
+    FaultSweepResult,
+    run_fault_sweep,
+)
 from .outage import (
     Outage,
     OutageStudyResult,
@@ -33,6 +38,9 @@ from .transient import (
 from . import waveforms
 
 __all__ = [
+    "FAULT_SWEEP_SCHEMA",
+    "FaultSweepResult",
+    "run_fault_sweep",
     "Outage",
     "OutageStudyResult",
     "outage_context",
