@@ -3526,6 +3526,10 @@ suite and the example notebooks exercise.</p>
 <p>Locally, a test that needs an optional package or tool that is not
 installed skips. With <code>GROUNDINSIGHT_CI=1</code>, as in the CI jobs, such a skip
 fails instead, because there it means the environment is incomplete.</p>
+<p>CI runs the suite on Linux and Windows. On macOS it is started by hand: on the
+Actions page under <em>Tests on macOS</em>, or with <code>gh workflow run macos.yml --ref
+&lt;branch&gt;</code>. GitHub often has no free macOS machine, and a pull request should not
+wait for one. If you work on a Mac, your local run covers it.</p>
 <p>The comparison of the solver with ngspice and OpenDSS needs both programs:
 <code>apt install ngspice</code> (or <code>brew install ngspice</code>) and
 <code>poetry install --with programs</code>. Without them its tests skip, also in the
