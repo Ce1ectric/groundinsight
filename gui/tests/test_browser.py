@@ -733,9 +733,9 @@ def test_the_side_columns_of_the_plan_fold_in_a_narrow_window(page):
     assert page.errors == []
 
 
-def _luminance(page, selector, what="backgroundColor"):
-    """Relative luminance (0 black, 1 white) of a colour of the first element of a selector."""
-    colour = page.locator(selector).first.evaluate(f"e => getComputedStyle(e).{what}")
+def _luminance(root, selector, what="backgroundColor"):
+    """Relative luminance (0 black, 1 white) of a colour of the first element of a selector in a page or a panel."""
+    colour = root.locator(selector).first.evaluate(f"e => getComputedStyle(e).{what}")
     red, green, blue = (int(part) / 255 for part in re.findall(r"\d+", colour)[:3])
     linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (red, green, blue)]
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
@@ -768,8 +768,10 @@ def test_the_dark_appearance_reaches_page_plan_tables_and_charts(page):
     assert chart.evaluate("e => getElement(e).chart.giTheme") == "dark"
     _screenshot(page, "results_dark")
     page.get_by_role("tab", name="Netz", exact=True).click()
-    page.locator(".ag-row").first.wait_for()
-    assert _luminance(page, ".ag-root-wrapper") < 0.05
+    # The results, with tables of their own, stay in the page until they have slid out.
+    network = page.locator(".q-tab-panel", has=page.get_by_label("In den Tabellen suchen"))
+    network.locator(".ag-row").first.wait_for()
+    assert _luminance(network, ".ag-root-wrapper") < 0.05
     _screenshot(page, "tables_dark")
     _choose_theme(page, "Hell")
     assert _luminance(page, ".gi-toolbar") > 0.8
