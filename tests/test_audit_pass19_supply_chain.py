@@ -270,6 +270,22 @@ def test_locked_pillow_is_the_first_clean_release_or_newer():
     assert locked[0] in _pillow_specifier()
 
 
+@pytest.mark.parametrize(
+    "package, last_bad",
+    [
+        # The elements of a copied network are attached to no network, see
+        # test_edits_on_a_copy_rederive_the_copy_only.
+        ("pydantic", "2.14.1"),
+        # Max and Min of the frequency raise, see
+        # test_the_repairs_leave_finite_values_alone.
+        ("sympy", "1.13.3"),
+    ],
+)
+def test_floor_excludes_the_releases_this_suite_fails_with(package, last_bad):
+    floor = _pyproject()["tool"]["poetry"]["dependencies"][package].lstrip("^")
+    assert Version(floor) > Version(last_bad)
+
+
 def test_installation_page_names_every_runtime_dependency():
     """DOC5: the runtime list on the installation page left out pillow."""
     dependencies = _pyproject()["tool"]["poetry"]["dependencies"]

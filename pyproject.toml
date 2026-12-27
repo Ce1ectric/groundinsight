@@ -22,11 +22,14 @@ packages = [
 # CI runs 3.12, 3.13 and 3.14. Poetry derives the "Programming Language ::
 # Python :: 3.x" classifiers from this constraint, so they are not repeated.
 python = "^3.12"
-pydantic = "^2.12"
+# With an older pydantic the elements of a copied network do not know the copy,
+# and a new soil resistivity, length or type there changes nothing.
+pydantic = "^2.14.2"
 numpy = "^2.1.0"
 sqlalchemy = "^2.0.32"
 polars = ">=1.5,<3.0"
-sympy = "^1.13.2"
+# sympy 1.13 turns Max and Min of the frequency into NumPy code that fails.
+sympy = "^1.14"
 matplotlib = "^3.10"
 scipy = "^1.16"
 # Security floor only (audit pass 19, SEC2): groundinsight never imports PIL;
