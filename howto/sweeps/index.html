@@ -931,6 +931,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-fault-at-every-station" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A fault at every station
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-the-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1912,7 +1923,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2418,6 +2429,8 @@
       
         
       
+        
+      
     
     
     
@@ -2767,6 +2780,34 @@
     
   
     Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
   
 
     
@@ -3307,6 +3348,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-fault-at-every-station" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A fault at every station
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-the-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3366,7 +3418,8 @@
 resistivity, the characteristic of an electrode, the harmonic content, the
 fault location. This guide runs one fault over such a grid with
 <code>gi.run_sweep</code>, stacks the results into one frame and reduces it with
-<code>gi.summarize</code> and <code>gi.classify</code>. The script is
+<code>gi.summarize</code> and <code>gi.classify</code>; where only the fault location changes,
+<code>gi.run_fault_sweep</code> does it in one call. The script is
 <a href="../../snippets/sweeps.py"><code>sweeps.py</code></a>; its output is at the
 <a href="#output">end of the page</a>.</p>
 <p>The example is the 20 kV feeder of the
@@ -3426,7 +3479,7 @@ stations bonded through the screens of a cable system, earth fault at <code>S3</
 <tr>
 <td><code>fault</code></td>
 <td>the fault solved at this point</td>
-<td>the fault location</td>
+<td>the fault location together with other changes</td>
 </tr>
 <tr>
 <td><code>fault_scalings</code></td>
@@ -3474,6 +3527,33 @@ and the frequency, because the solver would reject it anyway.</p>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">characteristic</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">run_sweep</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"F"</span><span class="p">,</span> <span class="n">points</span><span class="o">=</span><span class="n">gi</span><span class="o">.</span><span class="n">rho_f_points</span><span class="p">(</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">bus</span><span class="o">=</span><span class="n">FAULT_BUS</span><span class="p">,</span> <span class="n">k_vectors</span><span class="o">=</span><span class="n">K_VECTORS</span><span class="p">,</span> <span class="n">frequencies</span><span class="o">=</span><span class="n">net</span><span class="o">.</span><span class="n">frequencies</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">100.0</span><span class="p">))</span>
 </code></pre></div>
+<h2 id="a-fault-at-every-station">A fault at every station<a class="headerlink" href="#a-fault-at-every-station" title="Permanent link">&para;</a></h2>
+<p>Which station has the highest earthing voltage, and how large is the earthing
+impedance at each of them? <code>gi.run_fault_sweep(network)</code> puts a fault at every
+active bus, one after another, and returns the key figures of <code>res_fault</code> for
+each location in one frame
+(<a href="../../reference/results/#faultsweepresultto_polars">columns</a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">everywhere</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">run_fault_sweep</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">locations</span> <span class="o">=</span> <span class="n">everywhere</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">at_50_hz</span> <span class="o">=</span> <span class="n">locations</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"frequency_Hz"</span><span class="p">)</span> <span class="o">==</span> <span class="mf">50.0</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">highest</span> <span class="o">=</span> <span class="n">locations</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"is_rms"</span><span class="p">))</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"U_E_V"</span><span class="p">,</span> <span class="n">descending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">row</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">named</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p><code>U_E_V</code> is the EPR at the bus where that fault sits, <code>Z_E_Ohm</code> the earthing
+impedance seen from there. No fault has to be defined, and nothing is stored on
+the network. <code>buses=</code> limits the study to some locations; <code>scalings=</code> and
+<code>voltage_level=</code> mean what they mean on a <code>gi.Fault</code> and hold for all of them.</p>
+<p><code>U_E</code> is 0 V for a fault at <code>UW</code>, the station of the only source: the fault
+current returns to the source inside that station and does not enter the
+earthing network. The diagnostic <code>FAULT_AT_FEEDING_BUS</code> in
+<code>everywhere.diagnostics</code> says so; <code>Z_E</code> is still the impedance of the station.
+A bus where <code>run_fault</code> would refuse the fault is missing from the frame, and
+<code>everywhere.failures</code> gives the reason.</p>
+<p>The numbers are those of <code>run_fault</code> at each bus. They take one factorisation
+per frequency instead of one per location, so a network with thousands of
+stations is a matter of seconds
+(<a href="../performance/#a-fault-at-every-bus">measured times</a>). For the potentials and
+shield currents of the whole network, solve the few locations that matter with
+<code>run_fault</code>.</p>
 <h2 id="reading-the-results">Reading the results<a class="headerlink" href="#reading-the-results" title="Permanent link">&para;</a></h2>
 <p><code>SweepResult.buses()</code>, <code>.branches()</code> (only with <code>collect_branches=True</code>),
 <code>.impedances()</code> and <code>.cuts()</code> (only with <code>cuts=</code>) stack the frames of the
@@ -3493,31 +3573,42 @@ no band rather than the highest one.</p>
 the fault duration, the edition and the measures taken, so the edges come from
 your study — <a href="../en50522-check/">Compare results with EN 50522 limits</a> shows
 where they come from. The bands below are illustrative.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">stacked</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">soil</span><span class="o">.</span><span class="n">buses</span><span class="p">(),</span> <span class="n">characteristic</span><span class="o">.</span><span class="n">buses</span><span class="p">()],</span> <span class="n">how</span><span class="o">=</span><span class="s2">"diagonal"</span><span class="p">)</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">fault_bus_rms</span> <span class="o">=</span> <span class="n">stacked</span><span class="o">.</span><span class="n">filter</span><span class="p">((</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"bus_name"</span><span class="p">)</span> <span class="o">==</span> <span class="n">FAULT_BUS</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"is_rms"</span><span class="p">))</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">fault_bus_rms</span><span class="p">,</span> <span class="s2">"EPR_V"</span><span class="p">)</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">EDGES_V</span> <span class="o">=</span> <span class="p">[</span><span class="mf">300.0</span><span class="p">,</span> <span class="mf">600.0</span><span class="p">]</span>  <span class="c1"># bands of your study -- not limits of a standard</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">LABELS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"up to 300 V"</span><span class="p">,</span> <span class="s2">"300 V to 600 V"</span><span class="p">,</span> <span class="s2">"above 600 V"</span><span class="p">]</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">classes</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">classify</span><span class="p">(</span><span class="n">fault_bus_rms</span><span class="p">,</span> <span class="s2">"EPR_V"</span><span class="p">,</span> <span class="n">EDGES_V</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">LABELS</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">stacked</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">soil</span><span class="o">.</span><span class="n">buses</span><span class="p">(),</span> <span class="n">characteristic</span><span class="o">.</span><span class="n">buses</span><span class="p">()],</span> <span class="n">how</span><span class="o">=</span><span class="s2">"diagonal"</span><span class="p">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">fault_bus_rms</span> <span class="o">=</span> <span class="n">stacked</span><span class="o">.</span><span class="n">filter</span><span class="p">((</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"bus_name"</span><span class="p">)</span> <span class="o">==</span> <span class="n">FAULT_BUS</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"is_rms"</span><span class="p">))</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">fault_bus_rms</span><span class="p">,</span> <span class="s2">"EPR_V"</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">EDGES_V</span> <span class="o">=</span> <span class="p">[</span><span class="mf">300.0</span><span class="p">,</span> <span class="mf">600.0</span><span class="p">]</span>  <span class="c1"># bands of your study -- not limits of a standard</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">LABELS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"up to 300 V"</span><span class="p">,</span> <span class="s2">"300 V to 600 V"</span><span class="p">,</span> <span class="s2">"above 600 V"</span><span class="p">]</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">classes</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">classify</span><span class="p">(</span><span class="n">fault_bus_rms</span><span class="p">,</span> <span class="s2">"EPR_V"</span><span class="p">,</span> <span class="n">EDGES_V</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">LABELS</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">Output of sweeps.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>           point  U_E RMS / V  class
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>          rho=30        200.7  up to 300 V
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>         rho=100        384.6  300 V to 600 V
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>         rho=300        622.8  above 600 V
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        rho=1000        788.8  above 600 V
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a> small electrode        414.1  300 V to 600 V
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  ring electrode        384.5  300 V to 600 V
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>     meshed grid        283.1  up to 300 V
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>n = 7, min = 200.7 V, median = 384.6 V, max = 788.8 V
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>network unchanged: True
+<div class="highlight"><span class="filename">Output of sweeps.py</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>           point  U_E RMS / V  class
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>          rho=30        200.7  up to 300 V
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>         rho=100        384.6  300 V to 600 V
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>         rho=300        622.8  above 600 V
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>        rho=1000        788.8  above 600 V
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> small electrode        414.1  300 V to 600 V
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  ring electrode        384.5  300 V to 600 V
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>     meshed grid        283.1  up to 300 V
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>n = 7, min = 200.7 V, median = 384.6 V, max = 788.8 V
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        fault at    Z_E / Ohm      r  U_E / V   (50 Hz)
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>              UW        0.429  0.000      0.0
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>              S1        0.720  0.253    182.0
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>              S2        0.969  0.303    293.9
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>              S3        1.189  0.323    384.4
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>              S4        1.480  0.334    494.9
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>              S5        1.937  0.341    660.1
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>highest U_E RMS: 660.3 V, fault at S5
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>network unchanged: True
 </code></pre></div>
 <p><code>U_E RMS</code> is the total RMS of the earth potential rise of <code>S3</code> over 50 Hz and
 250 Hz. The point <code>rho=100</code> reproduces the worked example of the EN 50522
 how-to (384.6 V); <code>ring electrode</code> describes the same electrode by its rho-f
-fit and differs only by the small reactance the fit carries. The test suite
-recomputes every point with the independent reference solver of the tests,
-with the station impedances evaluated from the formulas.</p>
+fit and differs only by the small reactance the fit carries. The second table
+has the fault at every bus: the further it is from <code>UW</code>, the higher <code>Z_E</code> and
+<code>U_E</code>, and a fault at the end of the line, <code>S5</code>, is the worst one. The test
+suite recomputes every point and every fault location with the independent
+reference solver of the tests, with the station impedances evaluated from the
+formulas.</p>
 
 
 

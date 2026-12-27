@@ -1372,6 +1372,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fault-at-every-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fault at every bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inverse-rho-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1995,7 +2006,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2501,6 +2512,8 @@
       
         
       
+        
+      
     
     
     
@@ -2850,6 +2863,34 @@
     
   
     Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
   
 
     
@@ -3451,6 +3492,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fault-at-every-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fault at every bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inverse-rho-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3680,6 +3732,46 @@ two convenience entry points:</p>
   long-format Polars DataFrames with absolute and relative deltas
   against a chosen reference scenario.</li>
 </ul>
+<h2 id="fault-at-every-bus">Fault at every bus<a class="headerlink" href="#fault-at-every-bus" title="Permanent link">&para;</a></h2>
+<p><code>run_fault_sweep</code> returns for every bus what <code>run_fault</code> returns for one, and
+factorises the equations once per frequency for all of them. From one location
+to the next only the fault differs: it bonds the phase node <span class="arithmatex">\(p\)</span> of the fault bus
+to its earth node <span class="arithmatex">\(e\)</span>. Without that bond the
+<a href="../phase-currents/#one-coupled-solve">coupled system</a> of phase conductors,
+shields and electrodes is the same everywhere, one matrix <span class="arithmatex">\(A(f)\)</span> per frequency.</p>
+<p>The bond comes back as a <em>port</em>. A current <span class="arithmatex">\(I\)</span> leaves the phase node and enters
+the earth node, as large as it takes to bring the two to one potential:</p>
+<div class="arithmatex">\[
+\underline{x} = \underline{x}_0 + I\,A^{-1}(\underline{e}_e - \underline{e}_p),
+\qquad x_p = x_e
+\quad\Longrightarrow\quad
+I = \frac{x_{0,p} - x_{0,e}}
+         {(\underline{e}_p - \underline{e}_e)^{\mathsf T}\,A^{-1}
+          (\underline{e}_p - \underline{e}_e)},
+\]</div>
+<p>with <span class="arithmatex">\(\underline{x}_0\)</span> the solution of the sources alone and <span class="arithmatex">\(\underline{e}_p\)</span>,
+<span class="arithmatex">\(\underline{e}_e\)</span> the unit vectors of the two nodes. The numerator is the voltage
+between phase conductor and earth before the fault, the denominator the
+impedance seen between the two: the superposition method of short-circuit
+programs. A location costs two solves with the factorised matrix per frequency,
+this one and the one for <span class="arithmatex">\(Z_E\)</span>.</p>
+<p>Two cases take a few more equations per location, with the same factorisation:</p>
+<ul>
+<li><strong>Conductors without a potential.</strong> Current sources leave the phase conductors
+  floating until the fault ties them to an electrode; a station without an
+  electrode behind an overhead line without an earth wire floats in the same way.
+  Such a group of nodes is solved up to its common potential. That potential is
+  one more unknown, and the currents into the group adding up to zero one more
+  equation. With a single current source it says that the fault current is the
+  source current.</li>
+<li><strong>Sources without a phase conductor to the fault</strong> feed into the earth node of
+  the fault bus, as in <code>run_fault</code>: a second port with a current of its own.</li>
+</ul>
+<p>Fault locations that different sources feed, in separate supply areas or at
+different voltage levels, are solved group by group. The results are those of
+<code>run_fault</code> up to rounding;
+<a href="../../howto/performance/#a-fault-at-every-bus">Large and meshed networks</a> has the
+times.</p>
 <h2 id="inverse-rho-analysis">Inverse rho analysis<a class="headerlink" href="#inverse-rho-analysis" title="Permanent link">&para;</a></h2>
 <p>The forward solve answers "given <span class="arithmatex">\(\rho_E\)</span>, what is the EPR?" The
 sister inverse question — <em>"how large can <span class="arithmatex">\(\rho_E\)</span> become before

@@ -1,0 +1,4416 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Simulation of grounding systems in electrical power grids.">
+      
+      
+      
+        <link rel="canonical" href="https://ce1ectric.github.io/groundinsight/api/fault_sweep/">
+      
+      
+        <link rel="prev" href="../sweep/">
+      
+      
+        <link rel="next" href="../analysis/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Fault at every bus - groundinsight</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#fault-at-every-bus" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="groundinsight" class="md-header__button md-logo" aria-label="groundinsight" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            groundinsight
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Fault at every bus
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Ce1ectric/groundinsight" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ce1ectric/groundinsight
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../howto/types-from-datasheets/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../explanation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Understanding the model
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../reference/results/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/changelog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="groundinsight" class="md-nav__button md-logo" aria-label="groundinsight" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    groundinsight
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Ce1ectric/groundinsight" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ce1ectric/groundinsight
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../getting-started/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-calculation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your first fault calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From a line to a ring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Draw and solve a network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/types-from-datasheets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bus and branch types from data sheets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/harmonics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Harmonics, fault scalings and DC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/en50522-check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/groundfield-characteristics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Earthing characteristic from groundfield
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/sweeps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter sweeps and statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/outage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outage and what-if studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/inverse-rho/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admissible soil resistivity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/pandapower/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Import from pandapower
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/thermal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal limits of earthing conductors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transient studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/persistence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save, load and migrate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Large and meshed networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnostics, logging and warnings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/service-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service layer and command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../explanation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Understanding the model
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Understanding the model
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/theory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model and assumptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/formulas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impedance formulas and where they come from
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/phase-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase currents in rings and meshes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/reduction-factors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reduction factors and earthing impedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/capacitive-currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitive currents and the reduction factor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/touch-and-transfer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Touch voltage and transferred potential
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Splitting the network, location response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/dc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Direct current (f = 0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transient simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification and validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/program-comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with ngspice and OpenDSS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/standards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standards and scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/minimal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minimal example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mv_ring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20 kV MV ring — stationary fault analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mv_ring_transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20 kV MV ring — transient analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/pandapower_import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    groundinsight — pandapower import walkthrough
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault sweep
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fault_decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decomposing a fault: cuts, the reduction factor and a location without its electrode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cuts_and_rho_f_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Which electrode does the faulted station need?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/bus_response_extremes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Characterising a location without knowing its electrode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/mesh_phase_currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase currents in rings, meshes and parallel cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cables_in_one_trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/dc_studies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Direct-current studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/thermal_limits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal limits of earthing conductors (IEC 60949 / IEC 60909-0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Result tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions and units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/formula-syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formula syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/standard-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/warnings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary and symbols
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toplevel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Top-level package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network_operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Service functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../electrical_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrical network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pathfinder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pathfinder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I/O — network importers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../outage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outage studies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fault_sweep
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="fault_sweep">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.FAULT_SWEEP_SCHEMA" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FAULT_SWEEP_SCHEMA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.FaultSweepResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FaultSweepResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="FaultSweepResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_polars
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.run_fault_sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_fault_sweep
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault-location decomposition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../response/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Location response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../supply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neutral-point elements and supply areas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standard library of types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics and classification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../transient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transient simulations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../audit-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit log
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fault_sweep
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="fault_sweep">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.FAULT_SWEEP_SCHEMA" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FAULT_SWEEP_SCHEMA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.FaultSweepResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FaultSweepResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="FaultSweepResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_polars
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.simulation.fault_sweep.run_fault_sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        run_fault_sweep
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+  
+                  
+
+
+  
+  
+
+
+<h1 id="fault-at-every-bus">Fault at every bus<a class="headerlink" href="#fault-at-every-bus" title="Permanent link">&para;</a></h1>
+<p>A fault at every bus, one after another, in one call: <code>run_fault_sweep</code>
+returns the key figures of <code>Network.res_fault</code> for each location -- fault
+current, <code>U_E</code>, <code>Z_E</code>, reduction factor, earth current, the highest EPR, touch
+voltage and transferred potential in the network -- as one table. The numbers
+are those of one <code>run_fault</code> per bus. They come from one factorisation per
+frequency instead of one per location, which makes the difference between
+seconds and minutes on a large network
+(<a href="../../explanation/theory/#fault-at-every-bus">how it works</a>,
+<a href="../../howto/performance/#a-fault-at-every-bus">measured times</a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">groundinsight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gi</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">groundinsight.api.examples</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_mv_ring</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">sweep</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">run_fault_sweep</span><span class="p">(</span><span class="n">build_mv_ring</span><span class="p">(</span><span class="mi">20</span><span class="p">))</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">rms</span> <span class="o">=</span> <span class="n">sweep</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"is_rms"</span><span class="p">))</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">rms</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"U_E_V"</span><span class="p">,</span> <span class="n">descending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"fault_bus"</span><span class="p">,</span> <span class="s2">"U_E_V"</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</code></pre></div>
+<p>No fault has to be defined on the network, and nothing is stored on it. A bus
+where <code>run_fault</code> would refuse the fault is missing from the table;
+<code>FaultSweepResult.failures</code> has the reason. The potentials and shield currents
+of the whole network for one of the faults are what <code>run_fault</code> is for.</p>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="groundinsight.simulation.fault_sweep" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">fault_sweep</span>
+
+
+<a href="#groundinsight.simulation.fault_sweep" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>A fault at every bus of a network, one after another, in one call.</p>
+<p>"Which station has the highest earthing voltage, and what is the earthing
+impedance at each of them?" takes a fault at every station.
+:func:<code>~groundinsight.run_fault</code> answers it one location at a time and builds
+and factorises the system of equations every time. :func:<code>run_fault_sweep</code>
+does that once per frequency for all locations
+(:mod:<code>groundinsight.simulation._fault_ports</code> describes how) and returns the
+key figures of :meth:<code>Network.res_fault
+&lt;groundinsight.models.core_models.Network.res_fault&gt;</code> for every one. The
+numbers are those of <code>run_fault</code>; on a medium-voltage network with 2000
+stations and three frequencies they take seconds instead of minutes.</p>
+<p>No fault has to be defined, and the network is left as it is: nothing is
+stored on it, no fault becomes active.</p>
+<p>What the call does not return is the state of the whole network for every
+location -- the potential of every bus, the current in every shield. That is
+what <code>run_fault</code> is for, at the locations the sweep singles out.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="groundinsight.simulation.fault_sweep.FAULT_SWEEP_SCHEMA" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FAULT_SWEEP_SCHEMA</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#groundinsight.simulation.fault_sweep.FAULT_SWEEP_SCHEMA" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">FAULT_SWEEP_SCHEMA</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">name</span><span class="p">:</span> <span class="n">dtype</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">dtype</span> <span class="ow">in</span> <span class="n">RES_FAULT_SCHEMA</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"fault"</span><span class="p">,</span> <span class="s2">"n_diagnostics"</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Column layout of :meth:<code>FaultSweepResult.to_polars</code>, in output order.</p>
+<p>The columns of :data:<code>~groundinsight.models.core_models.RES_FAULT_SCHEMA</code>
+without the name of the fault and the number of its diagnostics.</p>
+
+    </div>
+
+</div>
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="groundinsight.simulation.fault_sweep.FaultSweepResult" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">FaultSweepResult</span>
+
+
+<a href="#groundinsight.simulation.fault_sweep.FaultSweepResult" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>The key figures of a fault at every bus of a sweep.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="groundinsight.simulation.fault_sweep.FaultSweepResult.buses">buses</span></code></td>
+            <td>
+                  <code>list of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The fault locations of the table, in its order.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="groundinsight.simulation.fault_sweep.FaultSweepResult.failures">failures</span></code></td>
+            <td>
+                  <code>dict of str to str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Buses for which <code>run_fault</code> would refuse the fault, mapped to its
+reason. They are absent from the table.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="groundinsight.simulation.fault_sweep.FaultSweepResult.diagnostics">diagnostics</span></code></td>
+            <td>
+                  <code>list of Diagnostic</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What qualifies the results, as <code>Result.diagnostics</code> for a single
+fault; each condition appears once and names the buses it concerns.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">groundinsight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gi</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">groundinsight.api.examples</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_minimal</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">sweep</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">run_fault_sweep</span><span class="p">(</span><span class="n">build_minimal</span><span class="p">())</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">sweep</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="go">FaultSweepResult(buses=3, failures=0)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">sweep</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">columns</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="go">['fault_bus', 'frequency_Hz', 'is_rms', 'I_F_A', 'I_F_degree', 'EPR_fault_V']</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">to_polars</span>
+
+
+<a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_polars</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The key figures as one table.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Per location one row per network frequency and one RMS row
+(<code>is_rms</code> true, <code>frequency_Hz</code> null), with the columns of
+:meth:<code>Network.res_fault
+&lt;groundinsight.models.core_models.Network.res_fault&gt;</code>
+(:data:<code>FAULT_SWEEP_SCHEMA</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/groundinsight/simulation/fault_sweep.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-107">107</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-94" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-94"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_polars</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-95" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-95"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-96" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-96"></a><span class="sd">    The key figures as one table.</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-97" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-97"></a>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-98" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-98"></a><span class="sd">    Returns</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-99" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-99"></a><span class="sd">    -------</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-100" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-100"></a><span class="sd">    polars.DataFrame</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-101" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-101"></a><span class="sd">        Per location one row per network frequency and one RMS row</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-102" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-102"></a><span class="sd">        (``is_rms`` true, ``frequency_Hz`` null), with the columns of</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-103" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-103"></a><span class="sd">        :meth:`Network.res_fault</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-104" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-104"></a><span class="sd">        &lt;groundinsight.models.core_models.Network.res_fault&gt;`</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-105" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-105"></a><span class="sd">        (:data:`FAULT_SWEEP_SCHEMA`).</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-106" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-106"></a><span class="sd">    """</span>
+<a id="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-107" name="groundinsight.simulation.fault_sweep.FaultSweepResult.to_polars--source--__codelineno-0-107"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">FAULT_SWEEP_SCHEMA</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="groundinsight.simulation.fault_sweep.run_fault_sweep" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">run_fault_sweep</span>
+
+
+<a href="#groundinsight.simulation.fault_sweep.run_fault_sweep" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">run_fault_sweep</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">buses</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">scalings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">voltage_level</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">on_error</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"record"</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">progress</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">should_cancel</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[],</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FaultSweepResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Solve a fault at every bus and collect the key figures in one table.</p>
+<p>The result is that of one :func:<code>~groundinsight.run_fault</code> per bus,
+computed from one factorisation per frequency.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>network</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Network (groundinsight.models.core_models.Network)" href="../core_models/#groundinsight.models.core_models.Network">Network</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The network. It is not modified; faults defined on it play no part.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>buses</code>
+            </td>
+            <td>
+                  <code>iterable of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The fault locations, by default every active bus. The table keeps
+their order; a name given twice counts once.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>scalings</code>
+            </td>
+            <td>
+                  <code>dict of float to float</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>Fault.scalings</code> of all these faults: a factor on every source
+current per frequency. A frequency without a key is scaled with 1.0.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>voltage_level</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>Fault.voltage_level</code> of all these faults in kV: the system they
+are in. Needed only for buses that the feeding elements of several
+levels reach.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>on_error</code>
+            </td>
+            <td>
+                  <code>(<span title="record">record</span>, &#39;raise&#39;)</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"record"</code> (default) notes a location that <code>run_fault</code> would
+refuse in <code>FaultSweepResult.failures</code> and carries on; <code>"raise"</code>
+ends the sweep with that error.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#34;record&#34;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>progress</code>
+            </td>
+            <td>
+                  <code><span title="callable">callable</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>progress(done, total, label)</code>, called after every block of up to
+64 locations. See :mod:<code>groundinsight.progress</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>should_cancel</code>
+            </td>
+            <td>
+                  <code><span title="callable">callable</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Asked before every block; a true answer raises
+:class:<code>~groundinsight.progress.StudyCancelled</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="FaultSweepResult (groundinsight.simulation.fault_sweep.FaultSweepResult)" href="#groundinsight.simulation.fault_sweep.FaultSweepResult">FaultSweepResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The key figures of every location, the locations without a solution
+and the diagnostics.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a name in <code>buses</code> is not a bus of the network, if there is no
+location or no source, if <code>on_error</code> is not one of the two accepted
+values, if no location at all has a solution, or with
+<code>on_error="raise"</code> if one of them has none.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>progress</code> or <code>should_cancel</code> is not callable.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="StudyCancelled (groundinsight.progress.StudyCancelled)" href="../service/#groundinsight.progress.StudyCancelled">StudyCancelled</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>should_cancel()</code> returned true.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InputWarning (groundinsight.diagnostics.InputWarning)" href="../service/#groundinsight.diagnostics.InputWarning">InputWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>FAULT_LOCATIONS_FAILED</code> if locations are missing from the table,
+<code>SCALINGS_INCOMPLETE</code> for an incomplete <code>scalings</code>,
+<code>SOURCE_FREQUENCY_GAP</code> for a source without a value at some of the
+network frequencies.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ModelAssumptionWarning (groundinsight.diagnostics.ModelAssumptionWarning)" href="../service/#groundinsight.diagnostics.ModelAssumptionWarning">ModelAssumptionWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>PHASE_PROXY</code>, <code>SOURCE_WITHOUT_PHASE_PATH</code>,
+<code>EARTHING_IMPEDANCE_UNDEFINED</code> and <code>CHARACTERISTIC_EXTRAPOLATED</code>
+as for <code>run_fault</code>. Each is raised once and names the locations it
+concerns.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="see-also" open>
+  <summary>See Also</summary>
+  <p>groundinsight.run_fault : One fault with the state of the whole network.
+groundinsight.run_sweep : One fault over a grid of parameters.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The station with the highest earthing voltage of a small network:</p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">groundinsight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gi</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">groundinsight.api.examples</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_minimal</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">gi</span><span class="o">.</span><span class="n">run_fault_sweep</span><span class="p">(</span><span class="n">build_minimal</span><span class="p">())</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">rms</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"is_rms"</span><span class="p">))</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"U_E_V"</span><span class="p">,</span> <span class="n">descending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">row</span><span class="p">[</span><span class="s2">"fault_bus"</span><span class="p">],</span> <span class="nb">round</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"U_E_V"</span><span class="p">],</span> <span class="mi">2</span><span class="p">))</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rms</span><span class="o">.</span><span class="n">iter_rows</span><span class="p">(</span><span class="n">named</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="go">[('bus3', 18.03), ('bus2', 7.56), ('bus1', 0.0)]</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/groundinsight/simulation/fault_sweep.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-617">617</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-618">618</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-619">619</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-620">620</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-621">621</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-622">622</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-623">623</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-624">624</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-625">625</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-626">626</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-627">627</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-628">628</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-629">629</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-630">630</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-631">631</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-632">632</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-633">633</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-634">634</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-635">635</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-636">636</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-637">637</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-638">638</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-639">639</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-640">640</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-641">641</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-642">642</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-643">643</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-644">644</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-645">645</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-646">646</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-647">647</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-648">648</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-649">649</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-650">650</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-651">651</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-652">652</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-653">653</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-654">654</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-655">655</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-656">656</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-657">657</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-658">658</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-659">659</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-660">660</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-661">661</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-662">662</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-663">663</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-664">664</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-665">665</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-666">666</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-667">667</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-668">668</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-669">669</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-670">670</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-671">671</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-672">672</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-673">673</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-674">674</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-675">675</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-676">676</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-677">677</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-678">678</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-679">679</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-680">680</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-681">681</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-682">682</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-683">683</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-684">684</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-685">685</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-686">686</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-687">687</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-688">688</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-689">689</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-690">690</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-691">691</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-692">692</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-693">693</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-694">694</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-695">695</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-696">696</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-697">697</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-698">698</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-699">699</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-700">700</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-701">701</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-702">702</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-703">703</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-704">704</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-705">705</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-706">706</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-707">707</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-708">708</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-709">709</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-710">710</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-711">711</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-712">712</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-713">713</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-714">714</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-715">715</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-716">716</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-717">717</a></span>
+<span class="normal"><a href="#groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-718">718</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-617" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-617"></a><span class="k">def</span><span class="w"> </span><span class="nf">run_fault_sweep</span><span class="p">(</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-618" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-618"></a>    <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-619" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-619"></a>    <span class="n">buses</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-620" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-620"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-621" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-621"></a>    <span class="n">scalings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-622" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-622"></a>    <span class="n">voltage_level</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-623" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-623"></a>    <span class="n">on_error</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"record"</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-624" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-624"></a>    <span class="n">progress</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-625" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-625"></a>    <span class="n">should_cancel</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[],</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-626" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-626"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FaultSweepResult</span><span class="p">:</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-627" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-627"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-628" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-628"></a><span class="sd">    Solve a fault at every bus and collect the key figures in one table.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-629" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-629"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-630" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-630"></a><span class="sd">    The result is that of one :func:`~groundinsight.run_fault` per bus,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-631" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-631"></a><span class="sd">    computed from one factorisation per frequency.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-632" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-632"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-633" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-633"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-634" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-634"></a><span class="sd">    ----------</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-635" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-635"></a><span class="sd">    network : Network</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-636" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-636"></a><span class="sd">        The network. It is not modified; faults defined on it play no part.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-637" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-637"></a><span class="sd">    buses : iterable of str, optional</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-638" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-638"></a><span class="sd">        The fault locations, by default every active bus. The table keeps</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-639" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-639"></a><span class="sd">        their order; a name given twice counts once.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-640" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-640"></a><span class="sd">    scalings : dict of float to float, optional</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-641" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-641"></a><span class="sd">        ``Fault.scalings`` of all these faults: a factor on every source</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-642" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-642"></a><span class="sd">        current per frequency. A frequency without a key is scaled with 1.0.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-643" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-643"></a><span class="sd">    voltage_level : float, optional</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-644" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-644"></a><span class="sd">        ``Fault.voltage_level`` of all these faults in kV: the system they</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-645" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-645"></a><span class="sd">        are in. Needed only for buses that the feeding elements of several</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-646" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-646"></a><span class="sd">        levels reach.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-647" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-647"></a><span class="sd">    on_error : {"record", "raise"}, optional</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-648" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-648"></a><span class="sd">        ``"record"`` (default) notes a location that ``run_fault`` would</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-649" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-649"></a><span class="sd">        refuse in ``FaultSweepResult.failures`` and carries on; ``"raise"``</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-650" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-650"></a><span class="sd">        ends the sweep with that error.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-651" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-651"></a><span class="sd">    progress : callable, optional</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-652" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-652"></a><span class="sd">        ``progress(done, total, label)``, called after every block of up to</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-653" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-653"></a><span class="sd">        64 locations. See :mod:`groundinsight.progress`.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-654" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-654"></a><span class="sd">    should_cancel : callable, optional</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-655" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-655"></a><span class="sd">        Asked before every block; a true answer raises</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-656" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-656"></a><span class="sd">        :class:`~groundinsight.progress.StudyCancelled`.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-657" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-657"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-658" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-658"></a><span class="sd">    Returns</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-659" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-659"></a><span class="sd">    -------</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-660" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-660"></a><span class="sd">    FaultSweepResult</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-661" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-661"></a><span class="sd">        The key figures of every location, the locations without a solution</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-662" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-662"></a><span class="sd">        and the diagnostics.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-663" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-663"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-664" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-664"></a><span class="sd">    Raises</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-665" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-665"></a><span class="sd">    ------</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-666" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-666"></a><span class="sd">    ValueError</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-667" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-667"></a><span class="sd">        If a name in ``buses`` is not a bus of the network, if there is no</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-668" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-668"></a><span class="sd">        location or no source, if ``on_error`` is not one of the two accepted</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-669" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-669"></a><span class="sd">        values, if no location at all has a solution, or with</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-670" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-670"></a><span class="sd">        ``on_error="raise"`` if one of them has none.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-671" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-671"></a><span class="sd">    TypeError</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-672" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-672"></a><span class="sd">        If ``progress`` or ``should_cancel`` is not callable.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-673" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-673"></a><span class="sd">    StudyCancelled</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-674" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-674"></a><span class="sd">        If ``should_cancel()`` returned true.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-675" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-675"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-676" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-676"></a><span class="sd">    Warns</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-677" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-677"></a><span class="sd">    -----</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-678" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-678"></a><span class="sd">    InputWarning</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-679" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-679"></a><span class="sd">        ``FAULT_LOCATIONS_FAILED`` if locations are missing from the table,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-680" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-680"></a><span class="sd">        ``SCALINGS_INCOMPLETE`` for an incomplete ``scalings``,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-681" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-681"></a><span class="sd">        ``SOURCE_FREQUENCY_GAP`` for a source without a value at some of the</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-682" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-682"></a><span class="sd">        network frequencies.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-683" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-683"></a><span class="sd">    ModelAssumptionWarning</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-684" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-684"></a><span class="sd">        ``PHASE_PROXY``, ``SOURCE_WITHOUT_PHASE_PATH``,</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-685" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-685"></a><span class="sd">        ``EARTHING_IMPEDANCE_UNDEFINED`` and ``CHARACTERISTIC_EXTRAPOLATED``</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-686" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-686"></a><span class="sd">        as for ``run_fault``. Each is raised once and names the locations it</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-687" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-687"></a><span class="sd">        concerns.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-688" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-688"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-689" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-689"></a><span class="sd">    See Also</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-690" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-690"></a><span class="sd">    --------</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-691" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-691"></a><span class="sd">    groundinsight.run_fault : One fault with the state of the whole network.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-692" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-692"></a><span class="sd">    groundinsight.run_sweep : One fault over a grid of parameters.</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-693" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-693"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-694" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-694"></a><span class="sd">    Examples</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-695" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-695"></a><span class="sd">    --------</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-696" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-696"></a><span class="sd">    The station with the highest earthing voltage of a small network:</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-697" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-697"></a>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-698" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-698"></a><span class="sd">    &gt;&gt;&gt; import polars as pl</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-699" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-699"></a><span class="sd">    &gt;&gt;&gt; import groundinsight as gi</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-700" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-700"></a><span class="sd">    &gt;&gt;&gt; from groundinsight.api.examples import build_minimal</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-701" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-701"></a><span class="sd">    &gt;&gt;&gt; table = gi.run_fault_sweep(build_minimal()).to_polars()</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-702" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-702"></a><span class="sd">    &gt;&gt;&gt; rms = table.filter(pl.col("is_rms")).sort("U_E_V", descending=True)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-703" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-703"></a><span class="sd">    &gt;&gt;&gt; [(row["fault_bus"], round(row["U_E_V"], 2)) for row in rms.iter_rows(named=True)]</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-704" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-704"></a><span class="sd">    [('bus3', 18.03), ('bus2', 7.56), ('bus1', 0.0)]</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-705" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-705"></a><span class="sd">    """</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-706" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-706"></a>    <span class="k">if</span> <span class="n">on_error</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"record"</span><span class="p">,</span> <span class="s2">"raise"</span><span class="p">):</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-707" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-707"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"on_error must be 'record' or 'raise', got </span><span class="si">{</span><span class="n">on_error</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-708" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-708"></a>    <span class="n">require_source</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-709" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-709"></a>    <span class="n">names</span> <span class="o">=</span> <span class="n">_locations</span><span class="p">(</span><span class="n">network</span><span class="p">,</span> <span class="n">buses</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-710" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-710"></a>    <span class="n">hooks</span> <span class="o">=</span> <span class="n">StudyHooks</span><span class="p">(</span><span class="s2">"run_fault_sweep"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">progress</span><span class="p">,</span> <span class="n">should_cancel</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-711" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-711"></a>    <span class="n">probe</span> <span class="o">=</span> <span class="n">Fault</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"fault sweep"</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="n">names</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">scalings</span><span class="o">=</span><span class="n">scalings</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">voltage_level</span><span class="o">=</span><span class="n">voltage_level</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-712" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-712"></a>    <span class="n">sweep</span> <span class="o">=</span> <span class="n">_Sweep</span><span class="p">(</span><span class="n">network</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">probe</span><span class="p">,</span> <span class="n">hooks</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">on_error</span> <span class="o">==</span> <span class="s2">"raise"</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-713" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-713"></a>    <span class="k">with</span> <span class="n">collecting</span><span class="p">()</span> <span class="k">as</span> <span class="n">sink</span><span class="p">:</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-714" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-714"></a>        <span class="n">report_extrapolation</span><span class="p">(</span><span class="n">network</span><span class="o">.</span><span class="n">buses</span><span class="p">,</span> <span class="n">network</span><span class="o">.</span><span class="n">frequencies</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-715" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-715"></a>        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">sweep</span><span class="o">.</span><span class="n">groups</span><span class="p">():</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-716" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-716"></a>            <span class="n">sweep</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-717" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-717"></a>        <span class="n">sweep</span><span class="o">.</span><span class="n">report</span><span class="p">()</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-718" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-718"></a>    <span class="k">return</span> <span class="n">sweep</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="n">unique</span><span class="p">(</span><span class="n">sink</span><span class="p">))</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024&ndash;2026 Christian Ehlert
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Ce1ectric/groundinsight" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "content.code.copy", "content.code.annotate", "toc.follow", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="../../javascripts/mathjax/tex-mml-chtml.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

@@ -1810,7 +1810,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2316,6 +2316,8 @@
       
         
       
+        
+      
     
     
     
@@ -2665,6 +2667,34 @@
     
   
     Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
   
 
     
@@ -3252,8 +3282,8 @@ written in NumPy, or a second solver.</p>
   tutorial <a href="../getting-started/first-calculation/">Your first fault calculation</a>
   takes the same steps more slowly.</li>
 <li><strong><a href="mv_ring/">MV ring (stationary)</a></strong> — a 20 kV ring with 20
-  substations in the frequency domain: earth potential rise per bus, both
-  reduction factors and the earthing impedance at the fault.</li>
+  substations in the frequency domain: earth potential rise per bus, the
+  reduction factor and the earthing impedance at the fault.</li>
 <li><strong><a href="mv_ring_transient/">MV ring (transient)</a></strong> — the same ring in the
   time domain: the FFT and the state-space solver, each against the
   stationary solve it must reproduce, a fault current with DC offset, and a
@@ -3261,9 +3291,10 @@ written in NumPy, or a second solver.</p>
 <li><strong><a href="pandapower_import/">Pandapower import</a></strong> — preview and convert a
   pandapower network with <code>preview_pandapower_import</code> and <code>from_pandapower</code>,
   add a fault, solve, and run an outage study on the result.</li>
-<li><strong><a href="fault_sweep/">Fault sweep</a></strong> — the fault moved over every bus of
-  a 10-bus cable line at five frequencies: earthing impedance and both
-  reduction factors per fault location, with <code>Network.res_all_impedances()</code>.</li>
+<li><strong><a href="fault_sweep/">Fault sweep</a></strong> — a fault at every station of a cable
+  line in one call: earthing voltage, earthing impedance and reduction factor
+  per fault location with <code>run_fault_sweep</code>, why one matrix serves them all, a
+  section without a shield and the electrodes between their two limits.</li>
 </ul>
 <h2 id="analysis">Analysis<a class="headerlink" href="#analysis" title="Permanent link">&para;</a></h2>
 <ul>

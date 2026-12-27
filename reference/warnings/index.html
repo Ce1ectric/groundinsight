@@ -1805,7 +1805,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2440,6 +2440,8 @@
       
         
       
+        
+      
     
     
     
@@ -2792,6 +2794,34 @@
     
   
     Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
   
 
     
@@ -3449,7 +3479,8 @@ next to its message:</p>
   records with <code>code</code>, <code>severity</code>, <code>category</code>, <code>message</code> and <code>elements</code>. The
   record is made even when the warning is filtered out or shown only once, so
   the result always carries its full set; <code>Network.res_fault</code> counts them in
-  <code>n_diagnostics</code>.</li>
+  <code>n_diagnostics</code>. <code>gi.run_fault_sweep</code> does the same for all its fault
+  locations together, in <code>FaultSweepResult.diagnostics</code>.</li>
 <li><strong>Around any other call</strong> (importing, creating elements, a thermal check,
   a transient study), collect them yourself with
   <code>groundinsight.diagnostics.collecting()</code>:
@@ -3536,7 +3567,10 @@ which has no code.</p>
 <p>These are raised by <code>gi.run_fault</code> and <code>gi.solve</code> and stored in
 <code>Result.diagnostics</code>. A transient study raises <code>PHASE_PROXY</code> and
 <code>SOURCE_WITHOUT_PHASE_PATH</code> as well, for the same reasons; its result stores no
-diagnostics.</p>
+diagnostics. <code>gi.run_fault_sweep</code> raises each of them once for all its fault
+locations. It defines no fault: where the table says "the fault", its record
+names the fault buses concerned, or none if it holds for all of them
+(<code>SCALINGS_INCOMPLETE</code>).</p>
 <table>
 <thead>
 <tr>
@@ -3655,6 +3689,14 @@ impedance is evaluated during the run; see <a href="#warning-classes">Warning cl
 <td>the source</td>
 <td><code>create_source</code>, <code>create_voltage_source</code> or <code>Network.add_source</code> get values at frequencies the network does not solve; they are ignored. Also reported by <code>gi.check_network</code>.</td>
 <td>Add the frequency to <code>Network.frequencies</code>, or drop the value.</td>
+</tr>
+<tr>
+<td><code>FAULT_LOCATIONS_FAILED</code></td>
+<td><code>InputWarning</code></td>
+<td>warning</td>
+<td>the fault buses</td>
+<td><code>run_fault_sweep</code>: a fault at these buses has no solution because <code>run_fault</code> would refuse it — the bus is inactive, no electrode defines its potential, the feeding elements of several voltage levels reach it. They are missing from the table; <code>FaultSweepResult.failures</code> has the reason for each.</td>
+<td>Correct the network, pass <code>voltage_level=</code>, or leave these buses out with <code>buses=</code>.</td>
 </tr>
 <tr>
 <td><code>THERMAL_DATA_INCOMPLETE</code></td>

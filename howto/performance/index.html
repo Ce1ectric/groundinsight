@@ -1138,6 +1138,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-fault-at-every-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A fault at every bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#do-not-enumerate-paths-in-meshed-networks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1912,7 +1923,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2418,6 +2429,8 @@
       
         
       
+        
+      
     
     
     
@@ -2767,6 +2780,34 @@
     
   
     Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
   
 
     
@@ -3318,6 +3359,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-fault-at-every-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A fault at every bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#do-not-enumerate-paths-in-meshed-networks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3484,10 +3536,57 @@ matrix values again with the same code, factorises them and solves the
 injection of the first solve — bit for bit what a full <code>run_fault</code> would give,
 so the searches take the same steps and return the same answer
 (<a href="../inverse-rho/">Admissible soil resistivity</a>). <code>run_sweep</code> and
-<code>run_outage_study</code> solve each point in full. Different networks can be solved
+<code>run_outage_study</code> solve each point in full. For a study over fault locations
+alone there is a call of its own, see
+<a href="#a-fault-at-every-bus">below</a>. Different networks can be solved
 in parallel threads, one network per thread; threads share one interpreter,
 so for CPU-bound studies in parallel use processes — for example the process
 backend of the <a href="../service-layer/#jobs">service layer's job runner</a>.</p>
+<h2 id="a-fault-at-every-bus">A fault at every bus<a class="headerlink" href="#a-fault-at-every-bus" title="Permanent link">&para;</a></h2>
+<p><code>run_fault_sweep</code> gives <span class="arithmatex">\(U_E\)</span>, <span class="arithmatex">\(Z_E\)</span> and the other key figures of a fault at
+every bus and factorises the equations once per frequency for all of them
+(<a href="../../explanation/theory/#fault-at-every-bus">the method</a>). Against one
+<code>run_fault</code> per bus (CPU time on the development container, median of three
+runs; the time of the single runs is that of one times the number of buses):</p>
+<table>
+<thead>
+<tr>
+<th>Network</th>
+<th>Single runs → sweep</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ring, 1000 buses</td>
+<td>119 → 0.91 s</td>
+<td>seven frequencies</td>
+</tr>
+<tr>
+<td>ring, 2000 buses</td>
+<td>529 → 4.9 s</td>
+<td>seven frequencies</td>
+</tr>
+<tr>
+<td>radial, 2000 buses, three sources</td>
+<td>422 → 3.7 s</td>
+<td>seven frequencies</td>
+</tr>
+<tr>
+<td>40 × 40 mesh, four sources</td>
+<td>803 → 4.9 s</td>
+<td>seven frequencies</td>
+</tr>
+<tr>
+<td>2000 stations in open rings at one substation</td>
+<td>335 → 1.8 s</td>
+<td>three frequencies</td>
+</tr>
+</tbody>
+</table>
+<p>The time grows with the number of buses times the number of locations; <code>buses=</code>
+limits the study to some of them. The potentials of all buses are not kept for
+every location, only the highest: <code>run_fault</code> gives the rest for one location.</p>
 <h2 id="do-not-enumerate-paths-in-meshed-networks">Do not enumerate paths in meshed networks<a class="headerlink" href="#do-not-enumerate-paths-in-meshed-networks" title="Permanent link">&para;</a></h2>
 <p>The default <code>phase_current_mode="auto"</code> solves the phase-conductor network as
 a sparse system: it only needs to know which sources reach the fault, a

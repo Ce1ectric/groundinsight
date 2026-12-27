@@ -1805,7 +1805,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2318,6 +2318,8 @@
       
         
       
+        
+      
     
     
     
@@ -2668,6 +2670,17 @@
   
     <nav class="md-nav" aria-label="service">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.service.overlay_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        overlay_of
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#groundinsight.service.solve" class="md-nav__link">
@@ -6062,6 +6075,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../analysis/" class="md-nav__link">
         
   
@@ -6730,6 +6771,17 @@
   
     <nav class="md-nav" aria-label="service">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#groundinsight.service.overlay_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        overlay_of
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#groundinsight.service.solve" class="md-nav__link">
@@ -10225,12 +10277,13 @@ warnings raised during the check keep their own codes (<code>FREQUENCY_ORDER</co
 </tbody>
 </table>
 <h2 id="progress-and-cancellation">Progress and cancellation<a class="headerlink" href="#progress-and-cancellation" title="Permanent link">&para;</a></h2>
-<p>The five long-running entry points — <code>run_sweep</code>, <code>run_outage_study</code>,
-<code>find_max_rho_scaling</code>, <code>find_max_rho_f_scaling</code> and <code>TransientStudy.solve</code> —
-take two optional keyword arguments:</p>
+<p>The six long-running entry points — <code>run_sweep</code>, <code>run_fault_sweep</code>,
+<code>run_outage_study</code>, <code>find_max_rho_scaling</code>, <code>find_max_rho_f_scaling</code> and
+<code>TransientStudy.solve</code> — take two optional keyword arguments:</p>
 <ul>
 <li><code>progress(done, total, label)</code> is called after every unit of work: a sweep
-  point, an outage scenario (the base case included), one solve of a
+  point, up to 64 locations of a fault sweep, an outage scenario (the base
+  case included), one solve of a
   bisection search (one bus solve of the rho-f search), a batch of FFT bins
   (at most 512, fewer under a tight <code>fft_block_bytes</code>), a stage of the
   state-space solver. <code>done</code> counts up by one, <code>label</code> names the unit,
@@ -10308,6 +10361,11 @@ category and the function whose docstring describes the condition:</p>
 <td><code>EARTHING_IMPEDANCE_UNDEFINED</code></td>
 <td><code>ModelAssumptionWarning</code></td>
 <td><code>run_fault</code>: <code>Z_E</code> undefined at a frequency</td>
+</tr>
+<tr>
+<td><code>FAULT_LOCATIONS_FAILED</code></td>
+<td><code>InputWarning</code></td>
+<td><code>run_fault_sweep</code>: fault locations without a solution, missing from the table</td>
 </tr>
 <tr>
 <td><code>FREQUENCY_ORDER</code></td>
@@ -11008,6 +11066,273 @@ not within a tolerance.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="groundinsight.service.overlay_of" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">overlay_of</span>
+
+
+<a href="#groundinsight.service.overlay_of" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">overlay_of</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="n">probe</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Fault</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Network</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A network object that shares the elements of <code>network</code> but not its state.</p>
+<p>Internal API: also used by :mod:<code>groundinsight.simulation.fault_sweep</code>;
+not exported from <code>groundinsight</code> and free to change in any release.</p>
+<p>The element objects (<code>Bus</code>, <code>Branch</code>, <code>Source</code>) are shared: the solve
+pipeline only reads them, and sharing them is what keeps the overlay cheap
+(<code>O(elements)</code> references instead of <code>O(elements x frequencies)</code>
+copies). Everything the pipeline writes to is the overlay's own:</p>
+<ul>
+<li>every container field -- <code>results</code>, <code>paths</code>, the element
+  dictionaries, <code>frequencies</code> -- as a shallow copy, so stored results and
+  paths are reused exactly as <code>run_fault</code> would reuse them,</li>
+<li>the <code>Fault</code> objects, copied because <code>set_active_fault</code> switches the
+  private <code>_active</code> flag <em>on the fault object</em>,</li>
+<li>the private attributes, copied with their containers; the path
+  fingerprint is carried over so that the overlay decides "are the paths
+  still valid?" exactly as the input would, and the assembled system
+  starts empty.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>network</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Network (groundinsight.models.core_models.Network)" href="../core_models/#groundinsight.models.core_models.Network">Network</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The network to mirror.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>probe</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Fault (groundinsight.models.core_models.Fault)" href="../core_models/#groundinsight.models.core_models.Fault">Fault</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A fault that takes the place of those of <code>network</code> and is the
+active one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Network (groundinsight.models.core_models.Network)" href="../core_models/#groundinsight.models.core_models.Network">Network</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A shallow copy of <code>network</code> made as described above. No validator
+runs (and none can warn a second time).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The overlay is a <em>copy</em> (<code>model_copy</code>), not a construction
+(<code>model_construct</code>): constructing a :class:<code>Network</code> runs its
+<code>model_post_init</code>, which attaches every element to the network being
+built. The shared elements of the input would then belong to the
+short-lived overlay -- after the solve their back-reference would point at
+a collected object, and an edit of the input would no longer re-derive the
+element it edits. A copy runs no post-init, so the elements stay attached
+to the input throughout. The copied faults keep the input's link object
+too, but the input does not hold them under their names, so they count as
+detached and nothing reaches the input through them.</p>
+<p>The field values are taken from <code>network.__dict__</code> rather than from a
+fixed list, so a field or private attribute added to <code>Network</code> later is
+carried over without a change here.</p>
+</details>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/groundinsight/service.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-115">115</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-116">116</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-117">117</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-118">118</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-119">119</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-120">120</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-121">121</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-135">135</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-136">136</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-137">137</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-138">138</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-142">142</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-147">147</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-148">148</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-149">149</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-150">150</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-151">151</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-152">152</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-153">153</a></span>
+<span class="normal"><a href="#groundinsight.service.overlay_of--source--__codelineno-0-154">154</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.service.overlay_of--source--__codelineno-0-87" name="groundinsight.service.overlay_of--source--__codelineno-0-87"></a><span class="k">def</span><span class="w"> </span><span class="nf">overlay_of</span><span class="p">(</span><span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="n">probe</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Fault</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Network</span><span class="p">:</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-88" name="groundinsight.service.overlay_of--source--__codelineno-0-88"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-89" name="groundinsight.service.overlay_of--source--__codelineno-0-89"></a><span class="sd">    A network object that shares the elements of ``network`` but not its state.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-90" name="groundinsight.service.overlay_of--source--__codelineno-0-90"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-91" name="groundinsight.service.overlay_of--source--__codelineno-0-91"></a><span class="sd">    Internal API: also used by :mod:`groundinsight.simulation.fault_sweep`;</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-92" name="groundinsight.service.overlay_of--source--__codelineno-0-92"></a><span class="sd">    not exported from ``groundinsight`` and free to change in any release.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-93" name="groundinsight.service.overlay_of--source--__codelineno-0-93"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-94" name="groundinsight.service.overlay_of--source--__codelineno-0-94"></a><span class="sd">    The element objects (``Bus``, ``Branch``, ``Source``) are shared: the solve</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-95" name="groundinsight.service.overlay_of--source--__codelineno-0-95"></a><span class="sd">    pipeline only reads them, and sharing them is what keeps the overlay cheap</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-96" name="groundinsight.service.overlay_of--source--__codelineno-0-96"></a><span class="sd">    (``O(elements)`` references instead of ``O(elements x frequencies)``</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-97" name="groundinsight.service.overlay_of--source--__codelineno-0-97"></a><span class="sd">    copies). Everything the pipeline writes to is the overlay's own:</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-98" name="groundinsight.service.overlay_of--source--__codelineno-0-98"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-99" name="groundinsight.service.overlay_of--source--__codelineno-0-99"></a><span class="sd">    * every container field -- ``results``, ``paths``, the element</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-100" name="groundinsight.service.overlay_of--source--__codelineno-0-100"></a><span class="sd">      dictionaries, ``frequencies`` -- as a shallow copy, so stored results and</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-101" name="groundinsight.service.overlay_of--source--__codelineno-0-101"></a><span class="sd">      paths are reused exactly as ``run_fault`` would reuse them,</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-102" name="groundinsight.service.overlay_of--source--__codelineno-0-102"></a><span class="sd">    * the ``Fault`` objects, copied because ``set_active_fault`` switches the</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-103" name="groundinsight.service.overlay_of--source--__codelineno-0-103"></a><span class="sd">      private ``_active`` flag *on the fault object*,</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-104" name="groundinsight.service.overlay_of--source--__codelineno-0-104"></a><span class="sd">    * the private attributes, copied with their containers; the path</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-105" name="groundinsight.service.overlay_of--source--__codelineno-0-105"></a><span class="sd">      fingerprint is carried over so that the overlay decides "are the paths</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-106" name="groundinsight.service.overlay_of--source--__codelineno-0-106"></a><span class="sd">      still valid?" exactly as the input would, and the assembled system</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-107" name="groundinsight.service.overlay_of--source--__codelineno-0-107"></a><span class="sd">      starts empty.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-108" name="groundinsight.service.overlay_of--source--__codelineno-0-108"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-109" name="groundinsight.service.overlay_of--source--__codelineno-0-109"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-110" name="groundinsight.service.overlay_of--source--__codelineno-0-110"></a><span class="sd">    ----------</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-111" name="groundinsight.service.overlay_of--source--__codelineno-0-111"></a><span class="sd">    network : Network</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-112" name="groundinsight.service.overlay_of--source--__codelineno-0-112"></a><span class="sd">        The network to mirror.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-113" name="groundinsight.service.overlay_of--source--__codelineno-0-113"></a><span class="sd">    probe : Fault, optional</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-114" name="groundinsight.service.overlay_of--source--__codelineno-0-114"></a><span class="sd">        A fault that takes the place of those of ``network`` and is the</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-115" name="groundinsight.service.overlay_of--source--__codelineno-0-115"></a><span class="sd">        active one.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-116" name="groundinsight.service.overlay_of--source--__codelineno-0-116"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-117" name="groundinsight.service.overlay_of--source--__codelineno-0-117"></a><span class="sd">    Returns</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-118" name="groundinsight.service.overlay_of--source--__codelineno-0-118"></a><span class="sd">    -------</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-119" name="groundinsight.service.overlay_of--source--__codelineno-0-119"></a><span class="sd">    Network</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-120" name="groundinsight.service.overlay_of--source--__codelineno-0-120"></a><span class="sd">        A shallow copy of ``network`` made as described above. No validator</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-121" name="groundinsight.service.overlay_of--source--__codelineno-0-121"></a><span class="sd">        runs (and none can warn a second time).</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-122" name="groundinsight.service.overlay_of--source--__codelineno-0-122"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-123" name="groundinsight.service.overlay_of--source--__codelineno-0-123"></a><span class="sd">    Notes</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-124" name="groundinsight.service.overlay_of--source--__codelineno-0-124"></a><span class="sd">    -----</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-125" name="groundinsight.service.overlay_of--source--__codelineno-0-125"></a><span class="sd">    The overlay is a *copy* (``model_copy``), not a construction</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-126" name="groundinsight.service.overlay_of--source--__codelineno-0-126"></a><span class="sd">    (``model_construct``): constructing a :class:`Network` runs its</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-127" name="groundinsight.service.overlay_of--source--__codelineno-0-127"></a><span class="sd">    ``model_post_init``, which attaches every element to the network being</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-128" name="groundinsight.service.overlay_of--source--__codelineno-0-128"></a><span class="sd">    built. The shared elements of the input would then belong to the</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-129" name="groundinsight.service.overlay_of--source--__codelineno-0-129"></a><span class="sd">    short-lived overlay -- after the solve their back-reference would point at</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-130" name="groundinsight.service.overlay_of--source--__codelineno-0-130"></a><span class="sd">    a collected object, and an edit of the input would no longer re-derive the</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-131" name="groundinsight.service.overlay_of--source--__codelineno-0-131"></a><span class="sd">    element it edits. A copy runs no post-init, so the elements stay attached</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-132" name="groundinsight.service.overlay_of--source--__codelineno-0-132"></a><span class="sd">    to the input throughout. The copied faults keep the input's link object</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-133" name="groundinsight.service.overlay_of--source--__codelineno-0-133"></a><span class="sd">    too, but the input does not hold them under their names, so they count as</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-134" name="groundinsight.service.overlay_of--source--__codelineno-0-134"></a><span class="sd">    detached and nothing reaches the input through them.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-135" name="groundinsight.service.overlay_of--source--__codelineno-0-135"></a>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-136" name="groundinsight.service.overlay_of--source--__codelineno-0-136"></a><span class="sd">    The field values are taken from ``network.__dict__`` rather than from a</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-137" name="groundinsight.service.overlay_of--source--__codelineno-0-137"></a><span class="sd">    fixed list, so a field or private attribute added to ``Network`` later is</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-138" name="groundinsight.service.overlay_of--source--__codelineno-0-138"></a><span class="sd">    carried over without a change here.</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-139" name="groundinsight.service.overlay_of--source--__codelineno-0-139"></a><span class="sd">    """</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-140" name="groundinsight.service.overlay_of--source--__codelineno-0-140"></a>    <span class="n">overlay</span> <span class="o">=</span> <span class="n">network</span><span class="o">.</span><span class="n">model_copy</span><span class="p">()</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-141" name="groundinsight.service.overlay_of--source--__codelineno-0-141"></a>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">overlay</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-142" name="groundinsight.service.overlay_of--source--__codelineno-0-142"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="nb">set</span><span class="p">)):</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-143" name="groundinsight.service.overlay_of--source--__codelineno-0-143"></a>            <span class="n">overlay</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-144" name="groundinsight.service.overlay_of--source--__codelineno-0-144"></a>    <span class="n">faults</span> <span class="o">=</span> <span class="n">network</span><span class="o">.</span><span class="n">faults</span> <span class="k">if</span> <span class="n">probe</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{</span><span class="n">probe</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">probe</span><span class="p">}</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-145" name="groundinsight.service.overlay_of--source--__codelineno-0-145"></a>    <span class="n">overlay</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s2">"faults"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">fault</span><span class="o">.</span><span class="n">model_copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fault</span> <span class="ow">in</span> <span class="n">faults</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-146" name="groundinsight.service.overlay_of--source--__codelineno-0-146"></a>    <span class="n">private</span> <span class="o">=</span> <span class="n">overlay</span><span class="o">.</span><span class="n">__pydantic_private__</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-147" name="groundinsight.service.overlay_of--source--__codelineno-0-147"></a>    <span class="k">if</span> <span class="n">private</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-148" name="groundinsight.service.overlay_of--source--__codelineno-0-148"></a>        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">private</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-149" name="groundinsight.service.overlay_of--source--__codelineno-0-149"></a>            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="nb">set</span><span class="p">)):</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-150" name="groundinsight.service.overlay_of--source--__codelineno-0-150"></a>                <span class="n">private</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-151" name="groundinsight.service.overlay_of--source--__codelineno-0-151"></a>        <span class="n">private</span><span class="p">[</span><span class="s2">"_electrical_network"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-152" name="groundinsight.service.overlay_of--source--__codelineno-0-152"></a>    <span class="k">if</span> <span class="n">probe</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-153" name="groundinsight.service.overlay_of--source--__codelineno-0-153"></a>        <span class="n">overlay</span><span class="o">.</span><span class="n">set_active_fault</span><span class="p">(</span><span class="n">probe</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+<a id="groundinsight.service.overlay_of--source--__codelineno-0-154" name="groundinsight.service.overlay_of--source--__codelineno-0-154"></a>    <span class="k">return</span> <span class="n">overlay</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="groundinsight.service.solve" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">solve</span>
 
@@ -11197,15 +11522,7 @@ current until the network is edited.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/service.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-149">149</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-150">150</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-151">151</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-152">152</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-153">153</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-154">154</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-155">155</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-156">156</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-157">157</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-157">157</a></span>
 <span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-158">158</a></span>
 <span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-159">159</a></span>
 <span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-160">160</a></span>
@@ -11289,99 +11606,107 @@ current until the network is edited.</p>
 <span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-238">238</a></span>
 <span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-239">239</a></span>
 <span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-241">241</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.service.solve--source--__codelineno-0-149" name="groundinsight.service.solve--source--__codelineno-0-149"></a><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-150" name="groundinsight.service.solve--source--__codelineno-0-150"></a>    <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="n">fault</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-151" name="groundinsight.service.solve--source--__codelineno-0-151"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">:</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-152" name="groundinsight.service.solve--source--__codelineno-0-152"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-153" name="groundinsight.service.solve--source--__codelineno-0-153"></a><span class="sd">    Solve one fault and return its result without modifying ``network``.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-154" name="groundinsight.service.solve--source--__codelineno-0-154"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-155" name="groundinsight.service.solve--source--__codelineno-0-155"></a><span class="sd">    Runs the same pipeline as :func:`groundinsight.run_fault` -- fault</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-156" name="groundinsight.service.solve--source--__codelineno-0-156"></a><span class="sd">    activation, path handling, assembly, nodal solve, branch currents,</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-157" name="groundinsight.service.solve--source--__codelineno-0-157"></a><span class="sd">    reduction factors, grounding impedance, diagnostics -- but on an overlay</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-158" name="groundinsight.service.solve--source--__codelineno-0-158"></a><span class="sd">    of ``network`` (see the module docstring), so nothing of the input is</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-159" name="groundinsight.service.solve--source--__codelineno-0-159"></a><span class="sd">    written: not its fields, not its stored results, not its active fault, not</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-160" name="groundinsight.service.solve--source--__codelineno-0-160"></a><span class="sd">    its path set or assembled system. Its path-search memo is not touched</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-161" name="groundinsight.service.solve--source--__codelineno-0-161"></a><span class="sd">    either: the overlay is a different network and gets a memo of its own</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-162" name="groundinsight.service.solve--source--__codelineno-0-162"></a><span class="sd">    (see :meth:`~groundinsight.models.core_models.Network.path_cache`), which</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-163" name="groundinsight.service.solve--source--__codelineno-0-163"></a><span class="sd">    goes with it.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-164" name="groundinsight.service.solve--source--__codelineno-0-164"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-165" name="groundinsight.service.solve--source--__codelineno-0-165"></a><span class="sd">    Parameters</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-166" name="groundinsight.service.solve--source--__codelineno-0-166"></a><span class="sd">    ----------</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-167" name="groundinsight.service.solve--source--__codelineno-0-167"></a><span class="sd">    network : Network</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-168" name="groundinsight.service.solve--source--__codelineno-0-168"></a><span class="sd">        The network to solve. It is the same, unchanged object afterwards --</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-169" name="groundinsight.service.solve--source--__codelineno-0-169"></a><span class="sd">        also when the solve raises.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-170" name="groundinsight.service.solve--source--__codelineno-0-170"></a><span class="sd">    fault : str</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-171" name="groundinsight.service.solve--source--__codelineno-0-171"></a><span class="sd">        Name of the fault to solve.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-172" name="groundinsight.service.solve--source--__codelineno-0-172"></a><span class="sd">    phase_current_mode : {"auto", "paths"}, optional</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-173" name="groundinsight.service.solve--source--__codelineno-0-173"></a><span class="sd">        How the phase current per branch is determined, exactly as in</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-174" name="groundinsight.service.solve--source--__codelineno-0-174"></a><span class="sd">        :func:`groundinsight.run_fault`. Defaults to ``"auto"``.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-175" name="groundinsight.service.solve--source--__codelineno-0-175"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-176" name="groundinsight.service.solve--source--__codelineno-0-176"></a><span class="sd">    Returns</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-177" name="groundinsight.service.solve--source--__codelineno-0-177"></a><span class="sd">    -------</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-178" name="groundinsight.service.solve--source--__codelineno-0-178"></a><span class="sd">    Result</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-179" name="groundinsight.service.solve--source--__codelineno-0-179"></a><span class="sd">        A new result object with the same numbers -- bit for bit --, the same</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-180" name="groundinsight.service.solve--source--__codelineno-0-180"></a><span class="sd">        ``diagnostics`` and the same ``input_digest`` as the one ``run_fault``</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-181" name="groundinsight.service.solve--source--__codelineno-0-181"></a><span class="sd">        would store under ``network.results[fault]``. It is *not* stored on</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-182" name="groundinsight.service.solve--source--__codelineno-0-182"></a><span class="sd">        ``network``.</span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#groundinsight.service.solve--source--__codelineno-0-249">249</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.service.solve--source--__codelineno-0-157" name="groundinsight.service.solve--source--__codelineno-0-157"></a><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-158" name="groundinsight.service.solve--source--__codelineno-0-158"></a>    <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="n">fault</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-159" name="groundinsight.service.solve--source--__codelineno-0-159"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">:</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-160" name="groundinsight.service.solve--source--__codelineno-0-160"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-161" name="groundinsight.service.solve--source--__codelineno-0-161"></a><span class="sd">    Solve one fault and return its result without modifying ``network``.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-162" name="groundinsight.service.solve--source--__codelineno-0-162"></a>
+<a id="groundinsight.service.solve--source--__codelineno-0-163" name="groundinsight.service.solve--source--__codelineno-0-163"></a><span class="sd">    Runs the same pipeline as :func:`groundinsight.run_fault` -- fault</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-164" name="groundinsight.service.solve--source--__codelineno-0-164"></a><span class="sd">    activation, path handling, assembly, nodal solve, branch currents,</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-165" name="groundinsight.service.solve--source--__codelineno-0-165"></a><span class="sd">    reduction factors, grounding impedance, diagnostics -- but on an overlay</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-166" name="groundinsight.service.solve--source--__codelineno-0-166"></a><span class="sd">    of ``network`` (see the module docstring), so nothing of the input is</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-167" name="groundinsight.service.solve--source--__codelineno-0-167"></a><span class="sd">    written: not its fields, not its stored results, not its active fault, not</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-168" name="groundinsight.service.solve--source--__codelineno-0-168"></a><span class="sd">    its path set or assembled system. Its path-search memo is not touched</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-169" name="groundinsight.service.solve--source--__codelineno-0-169"></a><span class="sd">    either: the overlay is a different network and gets a memo of its own</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-170" name="groundinsight.service.solve--source--__codelineno-0-170"></a><span class="sd">    (see :meth:`~groundinsight.models.core_models.Network.path_cache`), which</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-171" name="groundinsight.service.solve--source--__codelineno-0-171"></a><span class="sd">    goes with it.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-172" name="groundinsight.service.solve--source--__codelineno-0-172"></a>
+<a id="groundinsight.service.solve--source--__codelineno-0-173" name="groundinsight.service.solve--source--__codelineno-0-173"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-174" name="groundinsight.service.solve--source--__codelineno-0-174"></a><span class="sd">    ----------</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-175" name="groundinsight.service.solve--source--__codelineno-0-175"></a><span class="sd">    network : Network</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-176" name="groundinsight.service.solve--source--__codelineno-0-176"></a><span class="sd">        The network to solve. It is the same, unchanged object afterwards --</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-177" name="groundinsight.service.solve--source--__codelineno-0-177"></a><span class="sd">        also when the solve raises.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-178" name="groundinsight.service.solve--source--__codelineno-0-178"></a><span class="sd">    fault : str</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-179" name="groundinsight.service.solve--source--__codelineno-0-179"></a><span class="sd">        Name of the fault to solve.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-180" name="groundinsight.service.solve--source--__codelineno-0-180"></a><span class="sd">    phase_current_mode : {"auto", "paths"}, optional</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-181" name="groundinsight.service.solve--source--__codelineno-0-181"></a><span class="sd">        How the phase current per branch is determined, exactly as in</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-182" name="groundinsight.service.solve--source--__codelineno-0-182"></a><span class="sd">        :func:`groundinsight.run_fault`. Defaults to ``"auto"``.</span>
 <a id="groundinsight.service.solve--source--__codelineno-0-183" name="groundinsight.service.solve--source--__codelineno-0-183"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-184" name="groundinsight.service.solve--source--__codelineno-0-184"></a><span class="sd">    Raises</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-185" name="groundinsight.service.solve--source--__codelineno-0-185"></a><span class="sd">    ------</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-186" name="groundinsight.service.solve--source--__codelineno-0-186"></a><span class="sd">    ValueError</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-187" name="groundinsight.service.solve--source--__codelineno-0-187"></a><span class="sd">        Whatever :func:`groundinsight.run_fault` raises for this network and</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-188" name="groundinsight.service.solve--source--__codelineno-0-188"></a><span class="sd">        fault: an unknown fault, a network with no source or no fault at all,</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-189" name="groundinsight.service.solve--source--__codelineno-0-189"></a><span class="sd">        an invalid ``phase_current_mode``, or a network the solver rejects</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-190" name="groundinsight.service.solve--source--__codelineno-0-190"></a><span class="sd">        (missing impedances, no reference to earth, ...).</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-184" name="groundinsight.service.solve--source--__codelineno-0-184"></a><span class="sd">    Returns</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-185" name="groundinsight.service.solve--source--__codelineno-0-185"></a><span class="sd">    -------</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-186" name="groundinsight.service.solve--source--__codelineno-0-186"></a><span class="sd">    Result</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-187" name="groundinsight.service.solve--source--__codelineno-0-187"></a><span class="sd">        A new result object with the same numbers -- bit for bit --, the same</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-188" name="groundinsight.service.solve--source--__codelineno-0-188"></a><span class="sd">        ``diagnostics`` and the same ``input_digest`` as the one ``run_fault``</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-189" name="groundinsight.service.solve--source--__codelineno-0-189"></a><span class="sd">        would store under ``network.results[fault]``. It is *not* stored on</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-190" name="groundinsight.service.solve--source--__codelineno-0-190"></a><span class="sd">        ``network``.</span>
 <a id="groundinsight.service.solve--source--__codelineno-0-191" name="groundinsight.service.solve--source--__codelineno-0-191"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-192" name="groundinsight.service.solve--source--__codelineno-0-192"></a><span class="sd">    Notes</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-193" name="groundinsight.service.solve--source--__codelineno-0-193"></a><span class="sd">    -----</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-194" name="groundinsight.service.solve--source--__codelineno-0-194"></a><span class="sd">    **Threads.** ``solve`` never writes to ``network``, but it reads the</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-195" name="groundinsight.service.solve--source--__codelineno-0-195"></a><span class="sd">    network's buses, branches and sources while it runs. Do not modify the</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-196" name="groundinsight.service.solve--source--__codelineno-0-196"></a><span class="sd">    network during a solve, and do not solve the *same* ``Network`` object</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-197" name="groundinsight.service.solve--source--__codelineno-0-197"></a><span class="sd">    from several threads at once -- that is not designed for. Different</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-198" name="groundinsight.service.solve--source--__codelineno-0-198"></a><span class="sd">    networks can be solved in parallel: the path search keeps its settings</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-199" name="groundinsight.service.solve--source--__codelineno-0-199"></a><span class="sd">    and memo per network. Reading the network from</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-200" name="groundinsight.service.solve--source--__codelineno-0-200"></a><span class="sd">    another thread while a solve runs is safe.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-201" name="groundinsight.service.solve--source--__codelineno-0-201"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-202" name="groundinsight.service.solve--source--__codelineno-0-202"></a><span class="sd">    **solve or run_fault.** ``run_fault`` stays the convenient call for</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-203" name="groundinsight.service.solve--source--__codelineno-0-203"></a><span class="sd">    interactive work: afterwards ``network.res_buses()``,</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-204" name="groundinsight.service.solve--source--__codelineno-0-204"></a><span class="sd">    :func:`~groundinsight.bus_response` and :func:`~groundinsight.analyze_cuts`</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-205" name="groundinsight.service.solve--source--__codelineno-0-205"></a><span class="sd">    read the solved state straight off the network. ``solve`` is for code that</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-206" name="groundinsight.service.solve--source--__codelineno-0-206"></a><span class="sd">    holds the network on behalf of someone else -- a GUI session, a server, a</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-207" name="groundinsight.service.solve--source--__codelineno-0-207"></a><span class="sd">    study -- and must hand it back as it was. To keep a result from ``solve``</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-208" name="groundinsight.service.solve--source--__codelineno-0-208"></a><span class="sd">    on the network after all, store it explicitly</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-209" name="groundinsight.service.solve--source--__codelineno-0-209"></a><span class="sd">    (``network.results[fault] = result``); the ``res_*`` accessors tabulate it</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-210" name="groundinsight.service.solve--source--__codelineno-0-210"></a><span class="sd">    when called with ``fault=``. It carries the digest of the inputs it was</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-211" name="groundinsight.service.solve--source--__codelineno-0-211"></a><span class="sd">    computed from, so :meth:`Network.stale_results</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-212" name="groundinsight.service.solve--source--__codelineno-0-212"></a><span class="sd">    &lt;groundinsight.models.core_models.Network.stale_results&gt;` reports it as</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-213" name="groundinsight.service.solve--source--__codelineno-0-213"></a><span class="sd">    current until the network is edited.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-214" name="groundinsight.service.solve--source--__codelineno-0-214"></a>
-<a id="groundinsight.service.solve--source--__codelineno-0-215" name="groundinsight.service.solve--source--__codelineno-0-215"></a><span class="sd">    Examples</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-216" name="groundinsight.service.solve--source--__codelineno-0-216"></a><span class="sd">    --------</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-217" name="groundinsight.service.solve--source--__codelineno-0-217"></a><span class="sd">    &gt;&gt;&gt; import groundinsight as gi</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-218" name="groundinsight.service.solve--source--__codelineno-0-218"></a><span class="sd">    &gt;&gt;&gt; bus_type = gi.BusType(name="BT", system_type="MV", voltage_level=20.0,</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-219" name="groundinsight.service.solve--source--__codelineno-0-219"></a><span class="sd">    ...                       impedance_formula="0.01*rho")</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-220" name="groundinsight.service.solve--source--__codelineno-0-220"></a><span class="sd">    &gt;&gt;&gt; cable = gi.BranchType(name="K", grounding_conductor=True,</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-221" name="groundinsight.service.solve--source--__codelineno-0-221"></a><span class="sd">    ...                       self_impedance_formula="(0.25+0.6*j)*l",</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-222" name="groundinsight.service.solve--source--__codelineno-0-222"></a><span class="sd">    ...                       mutual_impedance_formula="0.6*j*l")</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-223" name="groundinsight.service.solve--source--__codelineno-0-223"></a><span class="sd">    &gt;&gt;&gt; net = gi.create_network(name="demo", frequencies=[50.0])</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-224" name="groundinsight.service.solve--source--__codelineno-0-224"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b0", type=bus_type, network=net)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-225" name="groundinsight.service.solve--source--__codelineno-0-225"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b1", type=bus_type, network=net)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-226" name="groundinsight.service.solve--source--__codelineno-0-226"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_branch(name="k", type=cable, from_bus="b0", to_bus="b1",</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-227" name="groundinsight.service.solve--source--__codelineno-0-227"></a><span class="sd">    ...                      length=1.0, network=net)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-228" name="groundinsight.service.solve--source--__codelineno-0-228"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_source(name="q", bus="b0", values={50.0: 100.0}, network=net)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-229" name="groundinsight.service.solve--source--__codelineno-0-229"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_fault(name="ef", bus="b1", scalings={50.0: 1.0}, network=net)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-230" name="groundinsight.service.solve--source--__codelineno-0-230"></a><span class="sd">    &gt;&gt;&gt; result = gi.solve(net, "ef")</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-231" name="groundinsight.service.solve--source--__codelineno-0-231"></a><span class="sd">    &gt;&gt;&gt; result.fault, net.results, net.active_fault</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-232" name="groundinsight.service.solve--source--__codelineno-0-232"></a><span class="sd">    ('ef', {}, None)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-233" name="groundinsight.service.solve--source--__codelineno-0-233"></a><span class="sd">    """</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-234" name="groundinsight.service.solve--source--__codelineno-0-234"></a>    <span class="n">overlay</span> <span class="o">=</span> <span class="n">_overlay</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-235" name="groundinsight.service.solve--source--__codelineno-0-235"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-236" name="groundinsight.service.solve--source--__codelineno-0-236"></a>        <span class="k">return</span> <span class="n">run_fault</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">fault</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="o">=</span><span class="n">phase_current_mode</span><span class="p">)</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-237" name="groundinsight.service.solve--source--__codelineno-0-237"></a>    <span class="k">finally</span><span class="p">:</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-238" name="groundinsight.service.solve--source--__codelineno-0-238"></a>        <span class="c1"># The overlay's path-search memo is its own (``Network.path_cache``</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-239" name="groundinsight.service.solve--source--__codelineno-0-239"></a>        <span class="c1"># checks the owner, and the overlay shares its private attributes</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-240" name="groundinsight.service.solve--source--__codelineno-0-240"></a>        <span class="c1"># with the input only until that check) and goes with the overlay.</span>
-<a id="groundinsight.service.solve--source--__codelineno-0-241" name="groundinsight.service.solve--source--__codelineno-0-241"></a>        <span class="n">overlay</span><span class="o">.</span><span class="n">electrical_network</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-192" name="groundinsight.service.solve--source--__codelineno-0-192"></a><span class="sd">    Raises</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-193" name="groundinsight.service.solve--source--__codelineno-0-193"></a><span class="sd">    ------</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-194" name="groundinsight.service.solve--source--__codelineno-0-194"></a><span class="sd">    ValueError</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-195" name="groundinsight.service.solve--source--__codelineno-0-195"></a><span class="sd">        Whatever :func:`groundinsight.run_fault` raises for this network and</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-196" name="groundinsight.service.solve--source--__codelineno-0-196"></a><span class="sd">        fault: an unknown fault, a network with no source or no fault at all,</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-197" name="groundinsight.service.solve--source--__codelineno-0-197"></a><span class="sd">        an invalid ``phase_current_mode``, or a network the solver rejects</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-198" name="groundinsight.service.solve--source--__codelineno-0-198"></a><span class="sd">        (missing impedances, no reference to earth, ...).</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-199" name="groundinsight.service.solve--source--__codelineno-0-199"></a>
+<a id="groundinsight.service.solve--source--__codelineno-0-200" name="groundinsight.service.solve--source--__codelineno-0-200"></a><span class="sd">    Notes</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-201" name="groundinsight.service.solve--source--__codelineno-0-201"></a><span class="sd">    -----</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-202" name="groundinsight.service.solve--source--__codelineno-0-202"></a><span class="sd">    **Threads.** ``solve`` never writes to ``network``, but it reads the</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-203" name="groundinsight.service.solve--source--__codelineno-0-203"></a><span class="sd">    network's buses, branches and sources while it runs. Do not modify the</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-204" name="groundinsight.service.solve--source--__codelineno-0-204"></a><span class="sd">    network during a solve, and do not solve the *same* ``Network`` object</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-205" name="groundinsight.service.solve--source--__codelineno-0-205"></a><span class="sd">    from several threads at once -- that is not designed for. Different</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-206" name="groundinsight.service.solve--source--__codelineno-0-206"></a><span class="sd">    networks can be solved in parallel: the path search keeps its settings</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-207" name="groundinsight.service.solve--source--__codelineno-0-207"></a><span class="sd">    and memo per network. Reading the network from</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-208" name="groundinsight.service.solve--source--__codelineno-0-208"></a><span class="sd">    another thread while a solve runs is safe.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-209" name="groundinsight.service.solve--source--__codelineno-0-209"></a>
+<a id="groundinsight.service.solve--source--__codelineno-0-210" name="groundinsight.service.solve--source--__codelineno-0-210"></a><span class="sd">    **solve or run_fault.** ``run_fault`` stays the convenient call for</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-211" name="groundinsight.service.solve--source--__codelineno-0-211"></a><span class="sd">    interactive work: afterwards ``network.res_buses()``,</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-212" name="groundinsight.service.solve--source--__codelineno-0-212"></a><span class="sd">    :func:`~groundinsight.bus_response` and :func:`~groundinsight.analyze_cuts`</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-213" name="groundinsight.service.solve--source--__codelineno-0-213"></a><span class="sd">    read the solved state straight off the network. ``solve`` is for code that</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-214" name="groundinsight.service.solve--source--__codelineno-0-214"></a><span class="sd">    holds the network on behalf of someone else -- a GUI session, a server, a</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-215" name="groundinsight.service.solve--source--__codelineno-0-215"></a><span class="sd">    study -- and must hand it back as it was. To keep a result from ``solve``</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-216" name="groundinsight.service.solve--source--__codelineno-0-216"></a><span class="sd">    on the network after all, store it explicitly</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-217" name="groundinsight.service.solve--source--__codelineno-0-217"></a><span class="sd">    (``network.results[fault] = result``); the ``res_*`` accessors tabulate it</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-218" name="groundinsight.service.solve--source--__codelineno-0-218"></a><span class="sd">    when called with ``fault=``. It carries the digest of the inputs it was</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-219" name="groundinsight.service.solve--source--__codelineno-0-219"></a><span class="sd">    computed from, so :meth:`Network.stale_results</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-220" name="groundinsight.service.solve--source--__codelineno-0-220"></a><span class="sd">    &lt;groundinsight.models.core_models.Network.stale_results&gt;` reports it as</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-221" name="groundinsight.service.solve--source--__codelineno-0-221"></a><span class="sd">    current until the network is edited.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-222" name="groundinsight.service.solve--source--__codelineno-0-222"></a>
+<a id="groundinsight.service.solve--source--__codelineno-0-223" name="groundinsight.service.solve--source--__codelineno-0-223"></a><span class="sd">    Examples</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-224" name="groundinsight.service.solve--source--__codelineno-0-224"></a><span class="sd">    --------</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-225" name="groundinsight.service.solve--source--__codelineno-0-225"></a><span class="sd">    &gt;&gt;&gt; import groundinsight as gi</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-226" name="groundinsight.service.solve--source--__codelineno-0-226"></a><span class="sd">    &gt;&gt;&gt; bus_type = gi.BusType(name="BT", system_type="MV", voltage_level=20.0,</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-227" name="groundinsight.service.solve--source--__codelineno-0-227"></a><span class="sd">    ...                       impedance_formula="0.01*rho")</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-228" name="groundinsight.service.solve--source--__codelineno-0-228"></a><span class="sd">    &gt;&gt;&gt; cable = gi.BranchType(name="K", grounding_conductor=True,</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-229" name="groundinsight.service.solve--source--__codelineno-0-229"></a><span class="sd">    ...                       self_impedance_formula="(0.25+0.6*j)*l",</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-230" name="groundinsight.service.solve--source--__codelineno-0-230"></a><span class="sd">    ...                       mutual_impedance_formula="0.6*j*l")</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-231" name="groundinsight.service.solve--source--__codelineno-0-231"></a><span class="sd">    &gt;&gt;&gt; net = gi.create_network(name="demo", frequencies=[50.0])</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-232" name="groundinsight.service.solve--source--__codelineno-0-232"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b0", type=bus_type, network=net)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-233" name="groundinsight.service.solve--source--__codelineno-0-233"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_bus(name="b1", type=bus_type, network=net)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-234" name="groundinsight.service.solve--source--__codelineno-0-234"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_branch(name="k", type=cable, from_bus="b0", to_bus="b1",</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-235" name="groundinsight.service.solve--source--__codelineno-0-235"></a><span class="sd">    ...                      length=1.0, network=net)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-236" name="groundinsight.service.solve--source--__codelineno-0-236"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_source(name="q", bus="b0", values={50.0: 100.0}, network=net)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-237" name="groundinsight.service.solve--source--__codelineno-0-237"></a><span class="sd">    &gt;&gt;&gt; _ = gi.create_fault(name="ef", bus="b1", scalings={50.0: 1.0}, network=net)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-238" name="groundinsight.service.solve--source--__codelineno-0-238"></a><span class="sd">    &gt;&gt;&gt; result = gi.solve(net, "ef")</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-239" name="groundinsight.service.solve--source--__codelineno-0-239"></a><span class="sd">    &gt;&gt;&gt; result.fault, net.results, net.active_fault</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-240" name="groundinsight.service.solve--source--__codelineno-0-240"></a><span class="sd">    ('ef', {}, None)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-241" name="groundinsight.service.solve--source--__codelineno-0-241"></a><span class="sd">    """</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-242" name="groundinsight.service.solve--source--__codelineno-0-242"></a>    <span class="n">overlay</span> <span class="o">=</span> <span class="n">overlay_of</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-243" name="groundinsight.service.solve--source--__codelineno-0-243"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-244" name="groundinsight.service.solve--source--__codelineno-0-244"></a>        <span class="k">return</span> <span class="n">run_fault</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">fault</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="o">=</span><span class="n">phase_current_mode</span><span class="p">)</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-245" name="groundinsight.service.solve--source--__codelineno-0-245"></a>    <span class="k">finally</span><span class="p">:</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-246" name="groundinsight.service.solve--source--__codelineno-0-246"></a>        <span class="c1"># The overlay's path-search memo is its own (``Network.path_cache``</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-247" name="groundinsight.service.solve--source--__codelineno-0-247"></a>        <span class="c1"># checks the owner, and the overlay shares its private attributes</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-248" name="groundinsight.service.solve--source--__codelineno-0-248"></a>        <span class="c1"># with the input only until that check) and goes with the overlay.</span>
+<a id="groundinsight.service.solve--source--__codelineno-0-249" name="groundinsight.service.solve--source--__codelineno-0-249"></a>        <span class="n">overlay</span><span class="o">.</span><span class="n">electrical_network</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -11525,8 +11850,7 @@ solve (:mod:<code>groundinsight.analysis.contributions</code>); not exported fro
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/service.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-53">53</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-53">53</a></span>
 <span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-54">54</a></span>
 <span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-55">55</a></span>
 <span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-56">56</a></span>
@@ -11556,38 +11880,39 @@ solve (:mod:<code>groundinsight.analysis.contributions</code>); not exported fro
 <span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-80">80</a></span>
 <span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-81">81</a></span>
 <span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.service.solved_overlay--source--__codelineno-0-52" name="groundinsight.service.solved_overlay--source--__codelineno-0-52"></a><span class="k">def</span><span class="w"> </span><span class="nf">solved_overlay</span><span class="p">(</span><span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="n">fault</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Network</span><span class="p">:</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-53" name="groundinsight.service.solved_overlay--source--__codelineno-0-53"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-54" name="groundinsight.service.solved_overlay--source--__codelineno-0-54"></a><span class="sd">    The network solved for ``fault`` on an overlay, with its assembled system.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-55" name="groundinsight.service.solved_overlay--source--__codelineno-0-55"></a>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-56" name="groundinsight.service.solved_overlay--source--__codelineno-0-56"></a><span class="sd">    Internal API: for analyses that read the assembled system after the</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-57" name="groundinsight.service.solved_overlay--source--__codelineno-0-57"></a><span class="sd">    solve (:mod:`groundinsight.analysis.contributions`); not exported from</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-58" name="groundinsight.service.solved_overlay--source--__codelineno-0-58"></a><span class="sd">    ``groundinsight`` and free to change in any release.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-59" name="groundinsight.service.solved_overlay--source--__codelineno-0-59"></a>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-60" name="groundinsight.service.solved_overlay--source--__codelineno-0-60"></a><span class="sd">    Parameters</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-61" name="groundinsight.service.solved_overlay--source--__codelineno-0-61"></a><span class="sd">    ----------</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-62" name="groundinsight.service.solved_overlay--source--__codelineno-0-62"></a><span class="sd">    network : Network</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-63" name="groundinsight.service.solved_overlay--source--__codelineno-0-63"></a><span class="sd">        The network; it is not changed.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-64" name="groundinsight.service.solved_overlay--source--__codelineno-0-64"></a><span class="sd">    fault : str</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-65" name="groundinsight.service.solved_overlay--source--__codelineno-0-65"></a><span class="sd">        Name of the fault.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-66" name="groundinsight.service.solved_overlay--source--__codelineno-0-66"></a><span class="sd">    phase_current_mode : {"auto", "paths"}, optional</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-67" name="groundinsight.service.solved_overlay--source--__codelineno-0-67"></a><span class="sd">        As for :func:`groundinsight.run_fault`.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-68" name="groundinsight.service.solved_overlay--source--__codelineno-0-68"></a>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-69" name="groundinsight.service.solved_overlay--source--__codelineno-0-69"></a><span class="sd">    Returns</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-70" name="groundinsight.service.solved_overlay--source--__codelineno-0-70"></a><span class="sd">    -------</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-71" name="groundinsight.service.solved_overlay--source--__codelineno-0-71"></a><span class="sd">    Network</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-72" name="groundinsight.service.solved_overlay--source--__codelineno-0-72"></a><span class="sd">        The overlay of :func:`solve` after the solve; its</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-73" name="groundinsight.service.solved_overlay--source--__codelineno-0-73"></a><span class="sd">        ``electrical_network`` is the assembled system. The caller drops it</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-74" name="groundinsight.service.solved_overlay--source--__codelineno-0-74"></a><span class="sd">        (``overlay.electrical_network = None``) when done.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-75" name="groundinsight.service.solved_overlay--source--__codelineno-0-75"></a>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-76" name="groundinsight.service.solved_overlay--source--__codelineno-0-76"></a><span class="sd">    Raises</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-77" name="groundinsight.service.solved_overlay--source--__codelineno-0-77"></a><span class="sd">    ------</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-78" name="groundinsight.service.solved_overlay--source--__codelineno-0-78"></a><span class="sd">    ValueError</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-79" name="groundinsight.service.solved_overlay--source--__codelineno-0-79"></a><span class="sd">        As :func:`groundinsight.run_fault`.</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-80" name="groundinsight.service.solved_overlay--source--__codelineno-0-80"></a><span class="sd">    """</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-81" name="groundinsight.service.solved_overlay--source--__codelineno-0-81"></a>    <span class="n">overlay</span> <span class="o">=</span> <span class="n">_overlay</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-82" name="groundinsight.service.solved_overlay--source--__codelineno-0-82"></a>    <span class="n">run_fault</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">fault</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="o">=</span><span class="n">phase_current_mode</span><span class="p">)</span>
-<a id="groundinsight.service.solved_overlay--source--__codelineno-0-83" name="groundinsight.service.solved_overlay--source--__codelineno-0-83"></a>    <span class="k">return</span> <span class="n">overlay</span>
+<span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#groundinsight.service.solved_overlay--source--__codelineno-0-84">84</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.service.solved_overlay--source--__codelineno-0-53" name="groundinsight.service.solved_overlay--source--__codelineno-0-53"></a><span class="k">def</span><span class="w"> </span><span class="nf">solved_overlay</span><span class="p">(</span><span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">,</span> <span class="n">fault</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Network</span><span class="p">:</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-54" name="groundinsight.service.solved_overlay--source--__codelineno-0-54"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-55" name="groundinsight.service.solved_overlay--source--__codelineno-0-55"></a><span class="sd">    The network solved for ``fault`` on an overlay, with its assembled system.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-56" name="groundinsight.service.solved_overlay--source--__codelineno-0-56"></a>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-57" name="groundinsight.service.solved_overlay--source--__codelineno-0-57"></a><span class="sd">    Internal API: for analyses that read the assembled system after the</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-58" name="groundinsight.service.solved_overlay--source--__codelineno-0-58"></a><span class="sd">    solve (:mod:`groundinsight.analysis.contributions`); not exported from</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-59" name="groundinsight.service.solved_overlay--source--__codelineno-0-59"></a><span class="sd">    ``groundinsight`` and free to change in any release.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-60" name="groundinsight.service.solved_overlay--source--__codelineno-0-60"></a>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-61" name="groundinsight.service.solved_overlay--source--__codelineno-0-61"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-62" name="groundinsight.service.solved_overlay--source--__codelineno-0-62"></a><span class="sd">    ----------</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-63" name="groundinsight.service.solved_overlay--source--__codelineno-0-63"></a><span class="sd">    network : Network</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-64" name="groundinsight.service.solved_overlay--source--__codelineno-0-64"></a><span class="sd">        The network; it is not changed.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-65" name="groundinsight.service.solved_overlay--source--__codelineno-0-65"></a><span class="sd">    fault : str</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-66" name="groundinsight.service.solved_overlay--source--__codelineno-0-66"></a><span class="sd">        Name of the fault.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-67" name="groundinsight.service.solved_overlay--source--__codelineno-0-67"></a><span class="sd">    phase_current_mode : {"auto", "paths"}, optional</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-68" name="groundinsight.service.solved_overlay--source--__codelineno-0-68"></a><span class="sd">        As for :func:`groundinsight.run_fault`.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-69" name="groundinsight.service.solved_overlay--source--__codelineno-0-69"></a>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-70" name="groundinsight.service.solved_overlay--source--__codelineno-0-70"></a><span class="sd">    Returns</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-71" name="groundinsight.service.solved_overlay--source--__codelineno-0-71"></a><span class="sd">    -------</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-72" name="groundinsight.service.solved_overlay--source--__codelineno-0-72"></a><span class="sd">    Network</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-73" name="groundinsight.service.solved_overlay--source--__codelineno-0-73"></a><span class="sd">        The overlay of :func:`solve` after the solve; its</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-74" name="groundinsight.service.solved_overlay--source--__codelineno-0-74"></a><span class="sd">        ``electrical_network`` is the assembled system. The caller drops it</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-75" name="groundinsight.service.solved_overlay--source--__codelineno-0-75"></a><span class="sd">        (``overlay.electrical_network = None``) when done.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-76" name="groundinsight.service.solved_overlay--source--__codelineno-0-76"></a>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-77" name="groundinsight.service.solved_overlay--source--__codelineno-0-77"></a><span class="sd">    Raises</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-78" name="groundinsight.service.solved_overlay--source--__codelineno-0-78"></a><span class="sd">    ------</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-79" name="groundinsight.service.solved_overlay--source--__codelineno-0-79"></a><span class="sd">    ValueError</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-80" name="groundinsight.service.solved_overlay--source--__codelineno-0-80"></a><span class="sd">        As :func:`groundinsight.run_fault`.</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-81" name="groundinsight.service.solved_overlay--source--__codelineno-0-81"></a><span class="sd">    """</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-82" name="groundinsight.service.solved_overlay--source--__codelineno-0-82"></a>    <span class="n">overlay</span> <span class="o">=</span> <span class="n">overlay_of</span><span class="p">(</span><span class="n">network</span><span class="p">)</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-83" name="groundinsight.service.solved_overlay--source--__codelineno-0-83"></a>    <span class="n">run_fault</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">fault</span><span class="p">,</span> <span class="n">phase_current_mode</span><span class="o">=</span><span class="n">phase_current_mode</span><span class="p">)</span>
+<a id="groundinsight.service.solved_overlay--source--__codelineno-0-84" name="groundinsight.service.solved_overlay--source--__codelineno-0-84"></a>    <span class="k">return</span> <span class="n">overlay</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12176,21 +12501,22 @@ Python cannot stop a thread from outside, so cancellation has to be
 <em>cooperative</em>: the study asks, between two units of work, whether it should go
 on. Without such a hook a thread running a sweep could only be waited for.</p>
 <p>The protocol is shared by :func:<code>~groundinsight.run_sweep</code>,
+:func:<code>~groundinsight.run_fault_sweep</code>,
 :func:<code>~groundinsight.run_outage_study</code>,
 :func:<code>~groundinsight.find_max_rho_scaling</code>,
 :func:<code>~groundinsight.find_max_rho_f_scaling</code> and
 :meth:<code>TransientStudy.solve &lt;groundinsight.TransientStudy.solve&gt;</code>, each of
 which takes two optional keyword arguments:</p>
 <p><code>progress(done, total, label)</code>
-    Called after every unit of work: a sweep point, an outage scenario (the
-    base case included), one solve of a bisection search, a block of FFT
-    bins, a stage of the state-space solver. <code>done</code> counts the finished
-    units from 1, <code>label</code> names the unit. <code>total</code> is fixed for sweeps,
-    outage studies and transients. A bisection search announces the
-    evaluations its bracket and tolerance require; it ends below that when it
-    stops early (a fully admissible bracket) and raises it if a
-    floating-point boundary case needs one step more. <code>done &lt;= total</code> holds
-    at every call.
+    Called after every unit of work: a sweep point, a block of fault
+    locations, an outage scenario (the base case included), one solve of a
+    bisection search, a block of FFT bins, a stage of the state-space
+    solver. <code>done</code> counts the finished units from 1, <code>label</code> names the
+    unit. <code>total</code> is fixed for sweeps, outage studies and transients. A
+    bisection search announces the evaluations its bracket and tolerance
+    require; it ends below that when it stops early (a fully admissible
+    bracket) and raises it if a floating-point boundary case needs one step
+    more. <code>done &lt;= total</code> holds at every call.
 <code>should_cancel()</code>
     Asked before every unit, the first one included. A true answer ends the
     study with :class:<code>StudyCancelled</code>.</p>
@@ -12371,13 +12697,13 @@ was called; there is no partial result.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-96">96</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-96">96</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-97">97</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-98">98</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-95" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-95"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"study cancelled"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
-<a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-96" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-96"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-<a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-97" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="n">done</span>
-<a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-98" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">total</span>
+<span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-98">98</a></span>
+<span class="normal"><a href="#groundinsight.progress.StudyCancelled--source--__codelineno-0-99">99</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-96" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-96"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"study cancelled"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
+<a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-97" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-97"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-98" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="n">done</span>
+<a id="groundinsight.progress.StudyCancelled--source--__codelineno-0-99" name="groundinsight.progress.StudyCancelled--source--__codelineno-0-99"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">total</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -12540,8 +12866,7 @@ surface only after the first, possibly long, unit of work.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-127">127</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-128">128</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-128">128</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-129">129</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-130">130</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-131">131</a></span>
@@ -12557,24 +12882,25 @@ surface only after the first, possibly long, unit of work.</p>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-141">141</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-142">142</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-143">143</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-144">144</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks--source--__codelineno-0-127" name="groundinsight.progress.StudyHooks--source--__codelineno-0-127"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-128" name="groundinsight.progress.StudyHooks--source--__codelineno-0-128"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-129" name="groundinsight.progress.StudyHooks--source--__codelineno-0-129"></a>    <span class="n">study</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-130" name="groundinsight.progress.StudyHooks--source--__codelineno-0-130"></a>    <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-131" name="groundinsight.progress.StudyHooks--source--__codelineno-0-131"></a>    <span class="n">progress</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProgressCallback</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-132" name="groundinsight.progress.StudyHooks--source--__codelineno-0-132"></a>    <span class="n">should_cancel</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CancelCallback</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-133" name="groundinsight.progress.StudyHooks--source--__codelineno-0-133"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-134" name="groundinsight.progress.StudyHooks--source--__codelineno-0-134"></a>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">callback</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"progress"</span><span class="p">,</span> <span class="n">progress</span><span class="p">),</span> <span class="p">(</span><span class="s2">"should_cancel"</span><span class="p">,</span> <span class="n">should_cancel</span><span class="p">)):</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-135" name="groundinsight.progress.StudyHooks--source--__codelineno-0-135"></a>        <span class="k">if</span> <span class="n">callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">callback</span><span class="p">):</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-136" name="groundinsight.progress.StudyHooks--source--__codelineno-0-136"></a>            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-137" name="groundinsight.progress.StudyHooks--source--__codelineno-0-137"></a>                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be callable or None, got "</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-138" name="groundinsight.progress.StudyHooks--source--__codelineno-0-138"></a>                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">callback</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-139" name="groundinsight.progress.StudyHooks--source--__codelineno-0-139"></a>            <span class="p">)</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-140" name="groundinsight.progress.StudyHooks--source--__codelineno-0-140"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">study</span> <span class="o">=</span> <span class="n">study</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-141" name="groundinsight.progress.StudyHooks--source--__codelineno-0-141"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="mi">0</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-142" name="groundinsight.progress.StudyHooks--source--__codelineno-0-142"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">total</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-143" name="groundinsight.progress.StudyHooks--source--__codelineno-0-143"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="o">=</span> <span class="n">progress</span>
-<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-144" name="groundinsight.progress.StudyHooks--source--__codelineno-0-144"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_should_cancel</span> <span class="o">=</span> <span class="n">should_cancel</span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks--source--__codelineno-0-145">145</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks--source--__codelineno-0-128" name="groundinsight.progress.StudyHooks--source--__codelineno-0-128"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-129" name="groundinsight.progress.StudyHooks--source--__codelineno-0-129"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-130" name="groundinsight.progress.StudyHooks--source--__codelineno-0-130"></a>    <span class="n">study</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-131" name="groundinsight.progress.StudyHooks--source--__codelineno-0-131"></a>    <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-132" name="groundinsight.progress.StudyHooks--source--__codelineno-0-132"></a>    <span class="n">progress</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProgressCallback</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-133" name="groundinsight.progress.StudyHooks--source--__codelineno-0-133"></a>    <span class="n">should_cancel</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CancelCallback</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-134" name="groundinsight.progress.StudyHooks--source--__codelineno-0-134"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-135" name="groundinsight.progress.StudyHooks--source--__codelineno-0-135"></a>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">callback</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"progress"</span><span class="p">,</span> <span class="n">progress</span><span class="p">),</span> <span class="p">(</span><span class="s2">"should_cancel"</span><span class="p">,</span> <span class="n">should_cancel</span><span class="p">)):</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-136" name="groundinsight.progress.StudyHooks--source--__codelineno-0-136"></a>        <span class="k">if</span> <span class="n">callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">callback</span><span class="p">):</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-137" name="groundinsight.progress.StudyHooks--source--__codelineno-0-137"></a>            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-138" name="groundinsight.progress.StudyHooks--source--__codelineno-0-138"></a>                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be callable or None, got "</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-139" name="groundinsight.progress.StudyHooks--source--__codelineno-0-139"></a>                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">callback</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-140" name="groundinsight.progress.StudyHooks--source--__codelineno-0-140"></a>            <span class="p">)</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-141" name="groundinsight.progress.StudyHooks--source--__codelineno-0-141"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">study</span> <span class="o">=</span> <span class="n">study</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-142" name="groundinsight.progress.StudyHooks--source--__codelineno-0-142"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="mi">0</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-143" name="groundinsight.progress.StudyHooks--source--__codelineno-0-143"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">total</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-144" name="groundinsight.progress.StudyHooks--source--__codelineno-0-144"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="o">=</span> <span class="n">progress</span>
+<a id="groundinsight.progress.StudyHooks--source--__codelineno-0-145" name="groundinsight.progress.StudyHooks--source--__codelineno-0-145"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_should_cancel</span> <span class="o">=</span> <span class="n">should_cancel</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -12640,8 +12966,7 @@ surface only after the first, possibly long, unit of work.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-176">176</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-177">177</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-177">177</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-178">178</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-179">179</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-180">180</a></span>
@@ -12653,20 +12978,21 @@ surface only after the first, possibly long, unit of work.</p>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-186">186</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-187">187</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-188">188</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-189">189</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-176" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-176"></a><span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-177" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-177"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-178" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-178"></a><span class="sd">    Count one finished unit and report it.</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-179" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-179"></a>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-180" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-180"></a><span class="sd">    Parameters</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-181" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-181"></a><span class="sd">    ----------</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-182" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-182"></a><span class="sd">    label : str</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-183" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-183"></a><span class="sd">        Name of the unit, passed on to ``progress``.</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-184" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-184"></a><span class="sd">    """</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-185" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-185"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">+=</span> <span class="mi">1</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-186" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-186"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">:</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-187" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-187"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-188" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-188"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-189" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-189"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">))</span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks.advance--source--__codelineno-0-190">190</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-177" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-177"></a><span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-178" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-178"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-179" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-179"></a><span class="sd">    Count one finished unit and report it.</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-180" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-180"></a>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-181" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-181"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-182" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-182"></a><span class="sd">    ----------</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-183" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-183"></a><span class="sd">    label : str</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-184" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-184"></a><span class="sd">        Name of the unit, passed on to ``progress``.</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-185" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-185"></a><span class="sd">    """</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-186" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-186"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">+=</span> <span class="mi">1</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-187" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-187"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">:</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-188" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-188"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-189" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-189"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-190" name="groundinsight.progress.StudyHooks.advance--source--__codelineno-0-190"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">))</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12714,8 +13040,7 @@ surface only after the first, possibly long, unit of work.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-159">159</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-159">159</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-160">160</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-161">161</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-162">162</a></span>
@@ -12730,23 +13055,24 @@ surface only after the first, possibly long, unit of work.</p>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-171">171</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-172">172</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-173">173</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-174">174</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-158" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-158"></a><span class="k">def</span><span class="w"> </span><span class="nf">checkpoint</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-159" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-159"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-160" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-160"></a><span class="sd">    Ask ``should_cancel()`` and stop the study if it says so.</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-161" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-161"></a>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-162" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-162"></a><span class="sd">    Raises</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-163" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-163"></a><span class="sd">    ------</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-164" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-164"></a><span class="sd">    StudyCancelled</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-165" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-165"></a><span class="sd">        If ``should_cancel()`` returns a true value.</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-166" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-166"></a><span class="sd">    """</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-167" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-167"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_should_cancel</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_should_cancel</span><span class="p">():</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-168" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-168"></a>        <span class="k">raise</span> <span class="n">StudyCancelled</span><span class="p">(</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-169" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-169"></a>            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">study</span><span class="si">}</span><span class="s2"> was cancelled after </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2"> "</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-170" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-170"></a>            <span class="s2">"steps; the network is back in the state it had when the "</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-171" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-171"></a>            <span class="s2">"study was called."</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-172" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-172"></a>            <span class="n">done</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-173" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-173"></a>            <span class="n">total</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">,</span>
-<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-174" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-174"></a>        <span class="p">)</span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-174">174</a></span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-175">175</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-159" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-159"></a><span class="k">def</span><span class="w"> </span><span class="nf">checkpoint</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-160" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-160"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-161" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-161"></a><span class="sd">    Ask ``should_cancel()`` and stop the study if it says so.</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-162" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-162"></a>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-163" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-163"></a><span class="sd">    Raises</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-164" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-164"></a><span class="sd">    ------</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-165" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-165"></a><span class="sd">    StudyCancelled</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-166" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-166"></a><span class="sd">        If ``should_cancel()`` returns a true value.</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-167" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-167"></a><span class="sd">    """</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-168" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-168"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_should_cancel</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_should_cancel</span><span class="p">():</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-169" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-169"></a>        <span class="k">raise</span> <span class="n">StudyCancelled</span><span class="p">(</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-170" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-170"></a>            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">study</span><span class="si">}</span><span class="s2"> was cancelled after </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s2"> "</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-171" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-171"></a>            <span class="s2">"steps; the network is back in the state it had when the "</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-172" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-172"></a>            <span class="s2">"study was called."</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-173" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-173"></a>            <span class="n">done</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-174" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-174"></a>            <span class="n">total</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">,</span>
+<a id="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-175" name="groundinsight.progress.StudyHooks.checkpoint--source--__codelineno-0-175"></a>        <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12803,8 +13129,7 @@ done.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-146">146</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-147">147</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-147">147</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-148">148</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-149">149</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-150">150</a></span>
@@ -12813,17 +13138,18 @@ done.</p>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-153">153</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-154">154</a></span>
 <span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-155">155</a></span>
-<span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-156">156</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-146" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-146"></a><span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-147" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-147"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-148" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-148"></a><span class="sd">    Announce the number of units once the study knows it.</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-149" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-149"></a>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-150" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-150"></a><span class="sd">    Parameters</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-151" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-151"></a><span class="sd">    ----------</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-152" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-152"></a><span class="sd">    total : int</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-153" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-153"></a><span class="sd">        The planned number of units; never set below the units already</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-154" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-154"></a><span class="sd">        done.</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-155" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-155"></a><span class="sd">    """</span>
-<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-156" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-156"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">total</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">)</span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#groundinsight.progress.StudyHooks.plan--source--__codelineno-0-157">157</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-147" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-147"></a><span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-148" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-148"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-149" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-149"></a><span class="sd">    Announce the number of units once the study knows it.</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-150" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-150"></a>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-151" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-151"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-152" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-152"></a><span class="sd">    ----------</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-153" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-153"></a><span class="sd">    total : int</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-154" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-154"></a><span class="sd">        The planned number of units; never set below the units already</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-155" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-155"></a><span class="sd">        done.</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-156" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-156"></a><span class="sd">    """</span>
+<a id="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-157" name="groundinsight.progress.StudyHooks.plan--source--__codelineno-0-157"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">total</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -28797,13 +29123,13 @@ a cancelled study handles a cancelled job too.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-96">96</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-96">96</a></span>
 <span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-97">97</a></span>
-<span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-98">98</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-95" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-95"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"study cancelled"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
-<a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-96" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-96"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-<a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-97" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="n">done</span>
-<a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-98" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">total</span>
+<span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-98">98</a></span>
+<span class="normal"><a href="#groundinsight.api.jobs.JobCancelled--source--__codelineno-0-99">99</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-96" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-96"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"study cancelled"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
+<a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-97" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-97"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-98" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="n">done</span>
+<a id="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-99" name="groundinsight.api.jobs.JobCancelled--source--__codelineno-0-99"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">total</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -30856,13 +31182,13 @@ network the caller no longer touches.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/groundinsight/progress.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-96">96</a></span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-96">96</a></span>
 <span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-97">97</a></span>
-<span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-98">98</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-95" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-95"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"study cancelled"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
-<a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-96" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-96"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-<a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-97" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="n">done</span>
-<a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-98" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">total</span>
+<span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-98">98</a></span>
+<span class="normal"><a href="#groundinsight.api.jobs.JobTimeout--source--__codelineno-0-99">99</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-96" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-96"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"study cancelled"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
+<a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-97" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-97"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-98" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-98"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="n">done</span>
+<a id="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-99" name="groundinsight.api.jobs.JobTimeout--source--__codelineno-0-99"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">total</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 

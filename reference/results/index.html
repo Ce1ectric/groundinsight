@@ -1805,7 +1805,7 @@
   <span class="md-ellipsis">
     
   
-    Fault sweep — earthing impedance and reduction factor per bus
+    Fault sweep
   
 
     
@@ -2290,6 +2290,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#faultsweepresultto_polars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FaultSweepResult.to_polars()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#outagestudyresultcompare_buses-and-compare_branches" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2690,6 +2701,8 @@
       
         
       
+        
+      
     
     
     
@@ -3042,6 +3055,34 @@
     
   
     Parameter sweeps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fault_sweep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fault at every bus
   
 
     
@@ -3688,6 +3729,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#faultsweepresultto_polars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FaultSweepResult.to_polars()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#outagestudyresultcompare_buses-and-compare_branches" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3933,13 +3985,14 @@ at the fault), branch currents for the physical fault, counted from
 <code>from_bus</code> to <code>to_bus</code> — see
 <a href="../conventions/#signs-and-phase-angles">Signs and phase angles</a>.</p>
 <p><strong>Frequencies and the RMS row.</strong> <code>frequency_Hz</code> is <code>Float64</code> in every frame
-of a solve. <code>res_buses</code>, <code>res_branches</code> and <code>res_fault</code> add <strong>one RMS row</strong>
-per element that combines all frequencies as <span class="arithmatex">\(\sqrt{\sum_f |X(f)|^2}\)</span>; that
-row has <code>is_rms</code> true and <code>frequency_Hz</code> null, and its angles, ratios and
-impedances are null, because they have no RMS. <code>res_all_impedances</code> and the
-decomposition frame have no RMS row. The <strong>exception</strong> are the comparison
-frames of an outage study: there <code>frequency_Hz</code> is text — <code>"50.0"</code>, or
-<code>"RMS"</code> for the RMS row — because it is the key the scenarios are joined on.
+of a solve. <code>res_buses</code>, <code>res_branches</code>, <code>res_fault</code> and the frame of a fault
+sweep add <strong>one RMS row</strong> per element that combines all frequencies as
+<span class="arithmatex">\(\sqrt{\sum_f |X(f)|^2}\)</span>; that row has <code>is_rms</code> true and <code>frequency_Hz</code> null,
+and its angles, ratios and impedances are null, because they have no RMS.
+<code>res_all_impedances</code> and the decomposition frame have no RMS row. The
+<strong>exception</strong> are the comparison frames of an outage study: there
+<code>frequency_Hz</code> is text — <code>"50.0"</code>, or <code>"RMS"</code> for the RMS row — because it is
+the key the scenarios are joined on.
 Filter with <code>pl.col("is_rms")</code> in the frames of a solve and with
 <code>pl.col("frequency_Hz") == "RMS"</code> in a comparison frame.</p>
 <p><strong>The reduction factor.</strong> <code>reduction_factor</code> (in <code>res_fault</code>: <code>r</code>) is
@@ -4410,6 +4463,134 @@ of <code>SweepPoint.parameters</code> — <code>rho_f_points</code> adds <code>b
 <code>k1</code> … <code>k5</code> — and then the columns of the frame it stacks, with the types
 listed above. A frame with nothing collected is an empty frame without
 columns. See <a href="../../howto/sweeps/">Parameter sweeps and statistics</a>.</p>
+<h3 id="faultsweepresultto_polars"><code>FaultSweepResult.to_polars()</code><a class="headerlink" href="#faultsweepresultto_polars" title="Permanent link">&para;</a></h3>
+<p>The key figures of a fault at every bus of <code>gi.run_fault_sweep</code>: per fault
+location one row per network frequency plus one RMS row, in the order of
+<code>FaultSweepResult.buses</code>. The columns are those of <code>res_fault</code> without the name
+of the fault, because none is defined, and without <code>n_diagnostics</code>, because
+<code>FaultSweepResult.diagnostics</code> holds for the whole sweep. A location without a
+solution has no row; <code>FaultSweepResult.failures</code> has the reason. The schema is
+<code>gi.FAULT_SWEEP_SCHEMA</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fault_bus</code></td>
+<td>String</td>
+<td>–</td>
+<td>bus the result was computed for</td>
+</tr>
+<tr>
+<td><code>frequency_Hz</code></td>
+<td>Float64</td>
+<td>Hz</td>
+<td>frequency of the row; null on the RMS row</td>
+</tr>
+<tr>
+<td><code>is_rms</code></td>
+<td>Boolean</td>
+<td>–</td>
+<td>true on the one RMS row per element, which combines all frequencies as √Σ|X(f)|²</td>
+</tr>
+<tr>
+<td><code>I_F_A</code></td>
+<td>Float64</td>
+<td>A</td>
+<td>fault current I_F (3I_0 of EN 50522): the currents of the sources that reach the fault, times the fault scalings (<code>ResultReductionFactor.i_fault</code>); RMS row √Σ|I_F(f)|²</td>
+</tr>
+<tr>
+<td><code>I_F_degree</code></td>
+<td>Float64</td>
+<td>°</td>
+<td>angle of I_F; null on the RMS row</td>
+</tr>
+<tr>
+<td><code>EPR_fault_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>earth potential rise of the fault bus; RMS row: its stored RMS value</td>
+</tr>
+<tr>
+<td><code>EPR_fault_degree</code></td>
+<td>Float64</td>
+<td>°</td>
+<td>angle of that EPR; null on the RMS row</td>
+</tr>
+<tr>
+<td><code>EPR_max_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>largest earth potential rise of any bus at that frequency (RMS row: largest RMS value)</td>
+</tr>
+<tr>
+<td><code>EPR_max_bus</code></td>
+<td>String</td>
+<td>–</td>
+<td>the bus where <code>EPR_max_V</code> occurs</td>
+</tr>
+<tr>
+<td><code>r</code></td>
+<td>Float64</td>
+<td>–</td>
+<td>reduction factor r = |I_E| / |I_F| of EN 50522 (<code>value</code>); null on the RMS row and where it is undefined</td>
+</tr>
+<tr>
+<td><code>I_E_A</code></td>
+<td>Float64</td>
+<td>A</td>
+<td>earth current I_E = U_E / Z_E (<code>i_earth</code>), the current into an ideal electrode at the fault bus; RMS row √Σ|I_E(f)|²</td>
+</tr>
+<tr>
+<td><code>U_E_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>earthing voltage U_E of EN 50522: the EPR at the fault bus (<code>u_earthing</code>); RMS row √Σ|U_E(f)|², the value compared with U_Tp</td>
+</tr>
+<tr>
+<td><code>Z_E_Ohm</code></td>
+<td>Float64</td>
+<td>Ω</td>
+<td>earthing impedance Z_E of EN 50522, the driving point of the earthing network at the fault bus (<code>z_earthing</code>); null on the RMS row</td>
+</tr>
+<tr>
+<td><code>Z_E_degree</code></td>
+<td>Float64</td>
+<td>°</td>
+<td>angle of Z_E; null on the RMS row</td>
+</tr>
+<tr>
+<td><code>U_vT_max_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>largest prospective touch voltage U_vT of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated touch factor</td>
+</tr>
+<tr>
+<td><code>U_vT_max_bus</code></td>
+<td>String</td>
+<td>–</td>
+<td>the bus where <code>U_vT_max_V</code> occurs</td>
+</tr>
+<tr>
+<td><code>U_transfer_max_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>largest transferred potential of any bus at that frequency (RMS row: largest RMS value); null when no bus has a tabulated transfer factor</td>
+</tr>
+<tr>
+<td><code>U_transfer_max_bus</code></td>
+<td>String</td>
+<td>–</td>
+<td>the bus where <code>U_transfer_max_V</code> occurs</td>
+</tr>
+</tbody>
+</table>
 <h3 id="outagestudyresultcompare_buses-and-compare_branches"><code>OutageStudyResult.compare_buses()</code> and <code>.compare_branches()</code><a class="headerlink" href="#outagestudyresultcompare_buses-and-compare_branches" title="Permanent link">&para;</a></h3>
 <p>Long format, one row per element, frequency, scenario and metric, with the
 difference to a reference scenario (<code>against=</code>, by default the base case).

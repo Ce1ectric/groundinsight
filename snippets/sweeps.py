@@ -8,7 +8,8 @@ bonded through the screens of a three-phase cable system, earth fault at
 resistivities of the station electrodes, then for three rho-f characteristics
 of the faulted station. The results are stacked into long-format frames,
 summarised and classified against bands the caller chooses (illustrative
-values, not limits of a standard).
+values, not limits of a standard). A second study puts the fault at every
+station.
 
 Run it as a script: ``python docs/snippets/sweeps.py``.
 """
@@ -68,6 +69,13 @@ characteristic = gi.run_sweep(net, fault="F", points=gi.rho_f_points(
     bus=FAULT_BUS, k_vectors=K_VECTORS, frequencies=net.frequencies, rho=100.0))
 # --8<-- [end:characteristic]
 
+# --8<-- [start:locations]
+everywhere = gi.run_fault_sweep(net)
+locations = everywhere.to_polars()
+at_50_hz = locations.filter(pl.col("frequency_Hz") == 50.0)
+highest = locations.filter(pl.col("is_rms")).sort("U_E_V", descending=True).row(0, named=True)
+# --8<-- [end:locations]
+
 # --8<-- [start:statistics]
 stacked = pl.concat([soil.buses(), characteristic.buses()], how="diagonal")
 fault_bus_rms = stacked.filter((pl.col("bus_name") == FAULT_BUS) & pl.col("is_rms"))
@@ -84,4 +92,8 @@ if __name__ == "__main__":
     s = summary.row(0, named=True)
     print(f"n = {s['n']}, min = {s['min']:.1f} V, median = {s['p50']:.1f} V, "
           f"max = {s['max']:.1f} V")
+    print(f"{'fault at':>16} {'Z_E / Ohm':>12} {'r':>6} {'U_E / V':>8}   (50 Hz)")
+    for row in at_50_hz.iter_rows(named=True):
+        print(f"{row['fault_bus']:>16} {row['Z_E_Ohm']:12.3f} {row['r']:6.3f} {row['U_E_V']:8.1f}")
+    print(f"highest U_E RMS: {highest['U_E_V']:.1f} V, fault at {highest['fault_bus']}")
     print("network unchanged:", net.model_dump_json() == before)
