@@ -38,8 +38,9 @@ scipy = "^1.16"
 # the old "^11.3.0" meant "<12", which kept every fix out of reach of anyone
 # installing groundinsight, and a new cap would do the same to the next fix.
 pillow = ">=13.0.0"
-# Optional importer dependencies, installed via the matching extra.
-pandapower = { version = "^3.0", optional = true }
+# Optional importer dependencies, installed via the matching extra. pandapower
+# 3.0 needs scipy below 1.14 and cannot be installed next to the scipy above.
+pandapower = { version = "^3.1.1", optional = true }
 
 
 [tool.poetry.extras]
@@ -52,7 +53,7 @@ sqlalchemy-stubs = "^0.4"
 ipykernel = ">=6.29.5,<8.0.0"
 pytest = ">=8.3.2,<10.0.0"
 pytest-cov = ">=5,<8"
-pandapower = "^3.0"
+pandapower = "^3.1.1"
 pyzmq = "^27.0"
 # Test-only imports (audit pass 19): the workflow checks parse the YAML a
 # second time with PyYAML, the SEC6 check runs bandit, and the PQ-INV

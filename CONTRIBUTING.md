@@ -39,6 +39,19 @@ Actions page under *Tests on macOS*, or with `gh workflow run macos.yml --ref
 <branch>`. GitHub often has no free macOS machine, and a pull request should not
 wait for one. If you work on a Mac, your local run covers it.
 
+One job runs the suite on Python 3.12 with every runtime dependency at the
+lowest version `pyproject.toml` allows; the others install the recent versions of
+`poetry.lock`. If only that job fails, the code needs something newer: raise the
+bound in `pyproject.toml` and run `poetry lock`, or write the code for the older
+version. The same environment locally, best in a working copy of its own:
+
+```bash
+poetry run python scripts/lowest_versions.py > lowest.txt
+poetry run python -m pip install --requirement lowest.txt
+```
+
+`poetry install` brings the versions of the lock file back.
+
 The comparison of the solver with ngspice and OpenDSS needs both programs:
 `apt install ngspice` (or `brew install ngspice`) and
 `poetry install --with programs`. Without them its tests skip, also in the
