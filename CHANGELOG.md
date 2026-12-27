@@ -42,6 +42,12 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+_No changes yet._
+
+---
+
+## [2026.12.3] — 2026-12-27
+
 ### Added
 
 - **`gi.run_fault_sweep(network)` puts a fault at every bus, in one call.** The
@@ -4104,7 +4110,8 @@ form — superseded by 0.2.0.
 
 ---
 
-[Unreleased]: https://github.com/Ce1ectric/groundinsight/compare/v2026.12.2...HEAD
+[Unreleased]: https://github.com/Ce1ectric/groundinsight/compare/v2026.12.3...HEAD
+[2026.12.3]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.3
 [2026.12.2]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.2
 [2026.12.1]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.1
 [2026.12.0]: https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.0
