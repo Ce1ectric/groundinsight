@@ -3290,6 +3290,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#docs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3340,7 +3351,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3412,7 +3423,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3484,7 +3495,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3589,7 +3600,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_3" class="md-nav__link">
+  <a href="#fixed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3711,7 +3722,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_4" class="md-nav__link">
+  <a href="#fixed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3805,7 +3816,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_5" class="md-nav__link">
+  <a href="#fixed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3866,7 +3877,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_6" class="md-nav__link">
+  <a href="#fixed_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4077,7 +4088,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_7" class="md-nav__link">
+  <a href="#fixed_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4480,6 +4491,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#docs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4530,7 +4552,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4602,7 +4624,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4674,7 +4696,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4779,7 +4801,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_3" class="md-nav__link">
+  <a href="#fixed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4901,7 +4923,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_4" class="md-nav__link">
+  <a href="#fixed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -4995,7 +5017,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_5" class="md-nav__link">
+  <a href="#fixed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -5056,7 +5078,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_6" class="md-nav__link">
+  <a href="#fixed_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -5267,7 +5289,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_7" class="md-nav__link">
+  <a href="#fixed_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -5601,6 +5623,13 @@ version section when a release is cut.</p>
   <code>add_electrode_coupling</code> and <code>remove_electrode_coupling</code> and the table. Requests of
   versions 1 to 3 still parse.</li>
 </ul>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A bus with a neutral-point element can be renamed.</strong> <code>RenameBus</code>, which the
+  GUI uses too, took branches, sources and faults along but not the neutral-point
+  elements. The command always failed with "neutral 'N' still refers to it" and
+  changed nothing.</li>
+</ul>
 <h3 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>One electrode per station after an import.</strong> The buses at both ends of a closed
@@ -5663,7 +5692,7 @@ version section when a release is cut.</p>
   refuse the fault is missing from the table; <code>FaultSweepResult.failures</code> has the
   reason, and the new warning <code>FAULT_LOCATIONS_FAILED</code> names it.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The fault current of a voltage source whose phase conductor is open.</strong> Where
   only shields and soil join the source to the fault
@@ -5763,7 +5792,7 @@ version section when a release is cut.</p>
   (<a href="https://docs.pola.rs/releases/upgrade/2/">upgrade guide</a>) keeps the old
   behaviour with <code>pip install "polars&lt;2"</code>.</li>
 </ul>
-<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>gi.analyze_cuts</code> with voltage sources.</strong> <code>run_fault</code> closes the loop of a
   voltage source with <code>1/Z_src</code> between its bus and the fault bus. That
@@ -5921,7 +5950,7 @@ version section when a release is cut.</p>
   trench fields, all with a default, so requests of versions 1 and 2 still
   parse.</li>
 </ul>
-<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>bus_response</code> where the phase currents follow the electrode.</strong> The closed
   form kept the phase currents, and the loop currents of voltage sources, as
@@ -6583,7 +6612,7 @@ version section when a release is cut.</p>
   (<code>ElectricalNetwork.u_vectors_no_mutual</code>, <code>i_vectors_no_mutual</code>) went with
   it; <code>run_fault</code> saves that back substitution per frequency.</li>
 </ul>
-<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
 <p><strong>A formula that divides by zero is refused where it is typed.</strong> <code>1/0</code>,
@@ -7519,7 +7548,7 @@ migration checklist.</p>
   <code>clear_pathfinder_cache(network)</code> and <code>clear_pathfinder_cache()</code> stay as
   they are. (ARC2)</li>
 </ul>
-<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_5">Fixed<a class="headerlink" href="#fixed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The inverse searches no longer leave a stale nodal system behind
   (<code>analysis/inverse_rho.py</code>, <code>analysis/inverse_rho_f.py</code>).</strong> Both <code>finally</code>
@@ -8878,7 +8907,7 @@ migration checklist.</p>
   call sites keep their exact behaviour, and passing it logs that it is
   deprecated.</li>
 </ul>
-<h3 id="fixed_5">Fixed<a class="headerlink" href="#fixed_5" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_6">Fixed<a class="headerlink" href="#fixed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The current-based reduction factor summed the wrong thing.</strong> <code>I_E</code> is the
   <em>total earth-return current</em>, and in a cable network with continuous shields
@@ -9328,7 +9357,7 @@ earlier release are converted automatically — see <em>Added</em>.</p>
   reported. The word <code>Singular</code> is kept at the front for callers matching on
   it.</li>
 </ul>
-<h3 id="fixed_6">Fixed<a class="headerlink" href="#fixed_6" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_7">Fixed<a class="headerlink" href="#fixed_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Security: an impedance or RLC formula string was an arbitrary-code
   execution vector</strong>, and <code>mkdocs.yml</code> loaded <code>polyfill.io</code>, a domain that
@@ -9720,7 +9749,7 @@ CI/release pipeline.</p>
   (<code>notebooks/grounding.db</code>, <code>notebooks/network.json</code>,
   <code>tests/test_grounding.db</code>) and the third-party license report.</li>
 </ul>
-<h3 id="fixed_7">Fixed<a class="headerlink" href="#fixed_7" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_8">Fixed<a class="headerlink" href="#fixed_8" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Mutual-coupling direction in meshed topologies</strong>: the Norton
   equivalent current injected along the path from source to fault now

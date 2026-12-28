@@ -11153,8 +11153,9 @@ serialised network is identical to the one before the command. Elements refer
 to types by name; types are read-only in the library, so a type edit creates
 a changed copy and swaps it into every element of that type, all or nothing.
 A rename follows the element everywhere it is named: <code>RenameBus</code> adds a
-renamed copy, rewires every branch, source and fault to it and removes the old
-bus, and the diagram entry moves with it; stored results become stale (they
+renamed copy, rewires every branch, source, neutral-point element, fault and
+electrode coupling to it and removes the old bus, and the diagram entry moves
+with it; stored results become stale (they
 name the old element) and are current again after undo -- the result of a
 renamed fault is put aside until then. Removing an element removes its
 diagram entry. Diagram commands change no input of a result, so every result
@@ -27982,12 +27983,12 @@ was current before is current again.</p>
 
 
 
-        <p>Rename a bus; branches, sources, faults and electrode couplings follow, and so does its symbol.</p>
+        <p>Rename a bus; everything that names it follows, and so does its symbol.</p>
 <p>The library keeps elements under their name and refuses a rename in
 place, so the command adds a renamed copy, rewires every branch, source,
-fault and electrode coupling to it and removes the old bus -- all through
-the library's editing API, all or nothing. The bus keeps its position in
-the network and overridden derived values.</p>
+neutral-point element, fault and electrode coupling to it and removes the
+old bus -- all through the library's editing API, all or nothing. The bus
+keeps its position in the network and overridden derived values.</p>
 
 
 
