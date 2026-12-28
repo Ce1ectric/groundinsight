@@ -634,8 +634,21 @@ def test_the_dependency_audit_runs_on_changes_and_on_a_schedule():
     for trigger in ("pull_request:", "push:", "schedule:", "workflow_dispatch:"):
         assert re.search(rf"^  {trigger}", text, re.MULTILINE), trigger
     assert re.search(r"^\s*-\s*cron:\s*\"[^\"]+\"", text, re.MULTILINE)
-    assert "python scripts/audit_dependencies.py" in text
+    assert "run: python scripts/audit_dependencies.py\n" in text
     assert "--requirement .github/audit/requirements.txt" in text
+
+
+def test_the_audit_covers_what_pip_would_install_for_the_gui():
+    """The GUI has ranges and no lock file, so the lock says nothing about it."""
+    text = _text("audit.yml")
+    resolve = re.search(r"^ *python -m pip install (?P<options>.*--dry-run.*)$", text, re.MULTILINE)
+    assert resolve, text
+    options = resolve["options"].split()
+    # Without --ignore-installed the report leaves out what pip-audit brought along.
+    assert "--ignore-installed" in options
+    assert options[-2:] == ["./", '"./gui[native,test]"']
+    report = options[options.index("--report") + 1]
+    assert f"python scripts/audit_dependencies.py --report {report}\n" in text
 
 
 @pytest.mark.parametrize("tool, folder", [("pip-audit", "audit"), ("poetry", "poetry")])

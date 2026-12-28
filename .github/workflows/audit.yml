@@ -3,7 +3,8 @@ name: Dependency audit
 # Audits every version pinned in poetry.lock against the PyPI advisory
 # database (audit pass 19, SEC2). The lock is audited rather than an
 # installed environment because it is the union of everything any job or
-# platform installs; see scripts/audit_dependencies.py for the details and
+# platform installs. The GUI has no lock, so a second step audits what pip
+# would install for it. See scripts/audit_dependencies.py for the details and
 # .github/pip-audit-ignore.txt for the ignore list.
 on:
   push:
@@ -23,7 +24,7 @@ permissions:
 
 jobs:
   pip-audit:
-    name: Audit poetry.lock with pip-audit
+    name: Audit poetry.lock and the GUI with pip-audit
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -44,3 +45,12 @@ jobs:
       # entry in .github/pip-audit-ignore.txt needs a reason and an end date.
       - name: Audit every locked package
         run: python scripts/audit_dependencies.py
+
+      # pip resolves the GUI's ranges and writes a report without installing
+      # anything. --ignore-installed, or the packages that pip-audit brought
+      # along would be missing from it. Runs even if the lock has a finding.
+      - name: Audit the packages of the GUI
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install --dry-run --ignore-installed --quiet --report gui-report.json ./ "./gui[native,test]"
+          python scripts/audit_dependencies.py --report gui-report.json

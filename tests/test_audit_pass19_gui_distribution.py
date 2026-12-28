@@ -30,6 +30,8 @@ import tomllib
 from typing import Any, Dict, List
 
 import pytest
+from packaging.requirements import Requirement
+from packaging.version import Version
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GUI = ROOT / "gui"
@@ -69,10 +71,37 @@ def test_the_gui_carries_the_library_version_and_pins_the_library():
     assert project["name"] == "groundinsight-gui"
     assert project["version"] == version
     assert f"groundinsight=={version}" in project["dependencies"]
-    assert "nicegui>=4.0,<4.1" in project["dependencies"]
     # Second way: the version the GUI package reports at run time.
     source = (GUI / "groundinsight_gui" / "__init__.py").read_text(encoding="utf-8")
     assert re.search(r'^__version__ = "([^"]+)"', source, re.M).group(1) == version
+
+
+def _nicegui_ranges() -> Dict[str, Any]:
+    """NiceGUI's range in the dependencies and in each extra that names it."""
+    project = _gui_project()
+    groups = {"dependencies": project["dependencies"], **project["optional-dependencies"]}
+    return {
+        group: requirement.specifier
+        for group, lines in groups.items()
+        for requirement in map(Requirement, lines)
+        if requirement.name == "nicegui"
+    }
+
+
+def test_the_gui_holds_nicegui_to_one_minor_release():
+    """Dependabot widens the first range and leaves the second; both must move."""
+    ranges = _nicegui_ranges()
+    assert set(ranges) == {"dependencies", "native"}
+    assert ranges["dependencies"] == ranges["native"]
+    bounds = {part.operator: Version(part.version) for part in ranges["dependencies"]}
+    assert set(bounds) == {">=", "<"}
+    assert (bounds["<"].major, bounds["<"].minor) == (bounds[">="].major, bounds[">="].minor + 1)
+
+
+def test_the_gui_excludes_the_nicegui_releases_that_need_orjson():
+    """orjson has known vulnerabilities and no repaired release; 4.2 dropped it."""
+    for specifier in _nicegui_ranges().values():
+        assert "4.0.0" not in specifier and "4.1.0" not in specifier
 
 
 def test_the_gui_supports_the_pythons_of_the_library():

@@ -109,6 +109,15 @@ version section when a release is cut.
   elements. The command always failed with "neutral 'N' still refers to it" and
   changed nothing.
 
+### Security
+
+- **The GUI needs NiceGUI 4.2.** NiceGUI 4.0 and 4.1 use orjson for the messages
+  between browser and server. orjson has four known vulnerabilities and no repaired
+  release. NiceGUI 4.2 replaced it by meteorjson, a fork that repairs them. The
+  server of the GUI answers only the computer it runs on, unless `--host` says
+  otherwise. The install command in `gui/README.md` updates an existing installation;
+  `pip uninstall orjson` then removes the old package.
+
 ### Docs
 
 - **One electrode per station after an import.** The buses at both ends of a closed
@@ -147,6 +156,10 @@ version section when a release is cut.
   with `pip`, which repeats a failed request, from the server that all other
   packages come from. The version is pinned in `.github/poetry/requirements.txt`;
   Dependabot proposes a new one together with `pip-audit`.
+- **The dependency audit covers the GUI.** It looked up the packages of
+  `poetry.lock`. The GUI has ranges and no lock file, so the vulnerabilities of
+  orjson went unnoticed. A second step now asks `pip` what it would install for the
+  GUI today, and looks those packages up as well.
 
 ---
 

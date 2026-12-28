@@ -440,6 +440,69 @@ def test_print_mode_lists_the_pins_without_auditing(capsys):
     assert sorted(printed) == sorted(_raw_lock_pins())
 
 
+def _pip_report(path: Path, *packages: Tuple[str, str, str]) -> Path:
+    """
+    An installation report as ``pip install --dry-run --report`` writes it.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Where to write it.
+    *packages : tuple of str
+        Name, version and URL; a ``file:`` URL stands for a directory.
+
+    Returns
+    -------
+    pathlib.Path
+        ``path``.
+    """
+    install = [
+        {
+            "download_info": {
+                "url": url,
+                **({"dir_info": {}} if url.startswith("file:") else {"archive_info": {}}),
+            },
+            "metadata": {"name": name, "version": version},
+        }
+        for name, version, url in packages
+    ]
+    path.write_text(json.dumps({"version": "1", "install": install}), encoding="utf-8")
+    return path
+
+
+def test_the_audit_of_a_report_covers_every_package_from_pypi(tmp_path, monkeypatch):
+    """The GUI has no lock file: what pip would install is audited instead."""
+    audit = _audit_module()
+    report = _pip_report(
+        tmp_path / "report.json",
+        ("groundinsight", "2026.12.3", "file:///repository"),
+        ("groundinsight-gui", "2026.12.3", "file:///repository/gui"),
+        ("Pygments", "2.21.1", "https://files.pythonhosted.org/pygments.whl"),
+        ("nicegui", "4.2.0", "https://files.pythonhosted.org/nicegui.whl"),
+    )
+    seen = []
+
+    class _Done:
+        returncode = 0
+
+    def _fake_run(command, **kwargs):
+        requirements = Path(command[command.index("--requirement") + 1])
+        seen.append(requirements.read_text(encoding="utf-8").split())
+        return _Done()
+
+    monkeypatch.setattr(audit.subprocess, "run", _fake_run)
+    monkeypatch.setattr(audit, "_pip_audit_available", lambda: True)
+    arguments = ["--report", str(report), "--ignore-file", str(tmp_path / "none.txt")]
+    assert audit.main(arguments) == 0
+    assert seen == [["nicegui==4.2.0", "pygments==2.21.1"]]
+
+
+def test_an_audit_of_nothing_is_an_error(tmp_path):
+    """Without ``--ignore-installed`` pip can report nothing, which must not pass."""
+    report = _pip_report(tmp_path / "report.json", ("groundinsight", "1", "file:///repository"))
+    assert _audit_module().main(["--report", str(report)]) == 2
+
+
 # ---------------------------------------------------------------------------
 # REL7 -- the tests do not depend on the platform's default encoding
 # ---------------------------------------------------------------------------
