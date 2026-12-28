@@ -16,7 +16,7 @@ reports it. The symbols follow EN 50522 where the standard has one.
 | Symbol or term | Meaning | In groundinsight |
 |---|---|---|
 | EPR | earth potential rise: the potential of an earthing system against remote earth | `ResultBus.uepr`, `uepr_freq`; column `EPR_V` of `res_buses()` |
-| `U_E` | earth potential rise of the earthing system at the fault location (EN 50522) | `ResultReductionFactor.u_earthing`, equal to the `uepr_freq` of the fault bus |
+| `U_E` | earth potential rise of the earthing system at the fault location (*Erdungsspannung*, EN 50522) | `ResultReductionFactor.u_earthing`, equal to the `uepr_freq` of the fault bus |
 | `Z_E` | earthing impedance of EN 50522: the driving-point impedance of the earthing network at the fault bus (electrodes and shields, without coupling and without Thévenin loops) | `ResultReductionFactor.z_earthing`, `ResultGroundingImpedance.value` |
 | `Z_G` | the name of `Z_E` in the result tables (grounding impedance) | columns `grounding_impedance_Ohm`, `grounding_impedance_deg` of `res_all_impedances()` |
 | `Z_dp` | driving-point impedance: the voltage at a bus per ampere injected there against remote earth | `Z_E` is `Z_dp` at the fault bus; `gi.bus_response`, `gi.analyze_cuts` |
@@ -44,7 +44,7 @@ reports it. The symbols follow EN 50522 where the standard has one.
 | `Z_red` | phase–earth loop impedance with the shield bonded at both ends, `Z_pp − Z_m²/Z_s`; what the phase-current split needs | `BranchType.phase_impedance_formula`, `Branch.phase_impedance` |
 | `D_E` | equivalent earth-return depth of Carson's formula, `658·√(ρ/f)` m | the Carson formulas of the how-to on data sheets |
 | `GMR` | geometric mean radius of a conductor or bundle | the radius in a Carson formula |
-| ρ (`rho`) | specific earth resistance of the soil | `specific_earth_resistance` of buses and branches; formula symbol `rho` |
+| ρ (`rho`) | soil resistivity (*spezifischer Erdwiderstand*) | `specific_earth_resistance` of buses and branches; formula symbol `rho` |
 
 ## Conductors and terms
 

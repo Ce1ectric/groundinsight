@@ -439,7 +439,7 @@ $I_E = r_{A\to B}\,(-jI_C + jI_C/2) = -j\,r_{A\to B}\,I_C/2$, the magnitude of
 ### 5.3 Any detuning and damping { #detuning }
 
 With the detuning $v = (I_C - I_L)/I_C$ (negative when over-compensated) and
-the damping $d = I_W/I_C$ ($I_W$: watt residual current), the fault current is
+the damping $d = I_W/I_C$ ($I_W$: active residual current), the fault current is
 
 $$
 I_F = jI_C - jI_L + I_W = I_C\,(d + jv) .
@@ -492,7 +492,7 @@ print(f"isolated   r formula {r_ab / 2:.4f}   library {key_figures(isolated)['r'
 
 A substation (0.5 Ω) and three stations (2 Ω each) on 3 + 3 + 4 km of the
 150 mm² cable; $I_{CE} = 27.2$ A; fault at the last station S3. The coil is 5 %
-over-compensated with 3 % watt residual; the resistor carries 1000 A.
+over-compensated, with 3 % active residual current; the resistor carries 1000 A.
 
 ```python
 sections = (("UW", "S1", 3.0), ("S1", "S2", 3.0), ("S2", "S3", 4.0))
@@ -565,7 +565,7 @@ station has the same 3.0 V with an isolated neutral, a coil or a resistor.
 - **A single source with $I_{CE}$ overestimates for an isolated neutral:**
   13.5 V instead of 9.1 V.
 - **Not shown:** that these numbers hold for a real system. The model assumes a
-  rigid voltage, a uniform charging current and screens bonded at both ends
+  constant voltage, a uniform charging current and screens bonded at both ends
   ([section 9](#limits)); a measurement would have to confirm it.
 
 ## 6 Overhead lines { #overhead-lines }
@@ -639,7 +639,7 @@ depend on voltage and capacitance.
 
 ## 9 Assumptions and limits { #limits }
 
-- **Rigid voltage.** The capacitances are charged with
+- **Constant voltage.** The capacitances are charged with
   $U_n/\sqrt3$ everywhere. The effect of the earth potential rise on that
   voltage (volts against kilovolts) and the voltage profile along the line
   are neglected. For a low-impedance neutral the full displacement voltage is
@@ -650,7 +650,7 @@ depend on voltage and capacitance.
   every phase couples equally to it (single-core cables in trefoil, the mean
   used for four-core cables) and an average otherwise.
 - **Screens bonded at both ends**, insulated from the soil in between.
-- **Losses.** The watt residual current is taken at the bus of the coil; the
+- **Losses.** The active residual current is taken at the bus of the coil; the
   losses of the cable insulation are in fact distributed.
 - **No resonance of harmonics.** The spectrum is an input. What the inductance
   of the system and its capacitance do to a harmonic voltage needs the

@@ -124,7 +124,7 @@ is pinned in `gi.RES_FAULT_SCHEMA`:
 | `EPR_max_bus` | Utf8 | the bus it occurs at |
 | `r` | Float64 | reduction factor of EN 50522, magnitude of `I_E / I_F` (`value`) |
 | `I_E_A` | Float64 | magnitude of the earth current `I_E = U_E / Z_E` (`i_earth`) |
-| `U_E_V` | Float64 | earthing voltage of EN 50522, the EPR at the fault bus (`u_earthing`) |
+| `U_E_V` | Float64 | `U_E` of EN 50522, the earth potential rise at the fault bus (`u_earthing`) |
 | `Z_E_Ohm` | Float64 | earthing impedance of EN 50522, the driving point at the fault bus (`z_earthing`) |
 | `Z_E_degree` | Float64 | its angle |
 | `n_diagnostics` | Int64 | records in `Result.diagnostics`, the same on every row |
@@ -342,7 +342,7 @@ reported stale.
 ## Formula symbols and resource limits
 
 A formula of a `BusType` is evaluated with `f` (frequency in Hz) and `rho`
-(specific earth resistance in Ohm·m), a formula of a `BranchType` with
+(soil resistivity in Ohm·m), a formula of a `BranchType` with
 `f`, `rho` and `l` (length in km). `j` and `I` (imaginary unit), `pi` and
 `E` are available in both, together with the functions `sqrt`, `exp`,
 `log`/`ln`, `Abs`, `sign`, `conjugate`, `re`, `im`, `arg`, the
@@ -382,7 +382,7 @@ mkdocstrings dump below for the authoritative list.
 
 A bus type describes its electrode with a formula `Z(rho, f)`. An
 `EarthingCharacteristic` carries a table instead -- the impedance over a grid
-of specific earth resistances and frequencies, as a field solver such as
+of soil resistivities and frequencies, as a field solver such as
 groundfield computes it -- together with the touch factor `k_touch = U_vT / U_E`
 and the transfer factor `k_transfer = U_transfer / U_E`. It hangs at
 `BusType.characteristic` (shared by every station of one design) or at

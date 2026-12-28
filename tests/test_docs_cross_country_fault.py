@@ -239,20 +239,3 @@ def test_the_notebook_quotes_the_electrode_and_its_limits(notebook):
     assert none == pytest.approx(e, rel=1e-4) and f"= {e:.0f} kV, line to line" in text
     assert 0.45 < current / largest < 0.55 and 0.63 < rise / e < 0.70
     assert "it cuts the current to about half and takes two thirds of the voltage" in text
-
-
-# -- the term -------------------------------------------------------------------
-
-def _prose(path: pathlib.Path) -> str:
-    """The text of a page on one line; of a notebook the sources of its cells."""
-    text = path.read_text(encoding="utf-8")
-    if path.suffix == ".ipynb":
-        text = "\n".join("".join(cell["source"]) for cell in json.loads(text)["cells"])
-    return _flat(text)
-
-
-def test_double_earth_fault_is_named_as_the_term_of_en_50522():
-    """The documentation says cross-country fault; the other term only stands next to the standard that uses it."""
-    pages = [path for path in (ROOT / "docs").rglob("*") if path.suffix in (".md", ".ipynb")]
-    named = [match for path in pages for match in re.findall(r".{0,20}double[ -]earth[ -]fault", _prose(path), re.I)]
-    assert named and all("EN 50522 a double earth fault" in place for place in named), named

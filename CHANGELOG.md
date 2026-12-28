@@ -48,6 +48,12 @@ version section when a release is cut.
   common in network protection and in the literature, and name the one of EN 50522
   next to it. The how-to and the example notebook have new addresses; the old ones
   forward.
+- **Usual English terms.** The documentation, the docstrings, the messages and the
+  English GUI say *earth potential rise*, *soil resistivity*, *active residual
+  current*, *axial spacing* and *formation* where they said *earthing voltage*,
+  *specific earth resistance*, *watt residual current*, *axis distance* and
+  *laying*. Names in the API do not change: the parameter is still
+  `specific_earth_resistance`.
 - **One measured cross-country fault compared.** The page on verification and
   validation says what agrees with a calculation of the network and what does not.
   The data is not public, and `groundinsight` is still not validated against field

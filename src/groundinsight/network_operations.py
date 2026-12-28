@@ -81,7 +81,7 @@ def create_bus(
     type : BusType
         The type of the bus.
     specific_earth_resistance : float, optional
-        The specific earth resistance for the bus (Ohm * m). Defaults to
+        The soil resistivity for the bus (Ohm * m). Defaults to
         ``100``.
     description : str, optional
         A brief description of the bus. Defaults to ``None``.
@@ -162,7 +162,7 @@ def create_branch(
     length : float
         The length of the branch in km; finite and strictly positive.
     specific_earth_resistance : float, optional
-        The specific earth resistance for the branch (Ohm * m). Defaults
+        The soil resistivity for the branch (Ohm * m). Defaults
         to ``100``.
     description : str, optional
         A brief description of the branch. Defaults to ``None``.
@@ -589,7 +589,7 @@ def create_resonant_neutral(
     coil_current : float
         Current of the coil in A at the nominal voltage and frequency.
     active_residual_current : float, optional
-        Watt residual current in A. Defaults to 0.
+        Active residual current in A. Defaults to 0.
     remaining_capacitive_current : float, optional
         Capacitive earth-fault current in A of the part of the system that
         is not modelled. Defaults to 0.
@@ -690,7 +690,7 @@ def create_electrode_coupling(
     """
     if rho_Ohm_m is None:
         if network is None:
-            raise ValueError("Without a network, rho_Ohm_m must say for which specific earth resistances the matrix holds.")
+            raise ValueError("Without a network, rho_Ohm_m must say for which soil resistivities the matrix holds.")
         missing = [bus for bus in buses if bus not in network.buses]
         if missing:
             raise ValueError(f"Electrode coupling '{name}': no bus {', '.join(map(repr, missing))} in network '{network.name}'.")
@@ -1384,7 +1384,7 @@ def create_network_assistant(
         Lengths of each branch connecting the buses. Must have
         ``number_buses - 1`` elements.
     specific_earth_resistance : float
-        The specific earth resistance for all buses and branches
+        The soil resistivity for all buses and branches
         (Ohm * m).
     description : str, optional
         A brief description of the network. Defaults to ``None``.

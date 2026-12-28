@@ -66,7 +66,7 @@ def electrode_groups(network: "Network") -> List[ElectrodeGroup]:
     Returns
     -------
     list of ElectrodeGroup
-        One group per coupling, for the specific earth resistances the buses
+        One group per coupling, for the soil resistivities the buses
         have now, without the buses out of service.
 
     Raises

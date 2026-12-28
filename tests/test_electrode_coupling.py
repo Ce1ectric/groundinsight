@@ -459,7 +459,7 @@ def test_the_response_of_a_coupled_station_is_refused():
 
 
 def test_the_rho_search_scales_the_coupling(monkeypatch):
-    """The specific earth resistance found is the one whose complete solution meets the limit."""
+    """The soil resistivity found is the one whose complete solution meets the limit."""
     kwargs = {"c_bounds": (0.01, 20.0), "tol_rel": 1e-6}
     net = feeder()
     limit = 0.8 * abs(potentials(net)["S3"])

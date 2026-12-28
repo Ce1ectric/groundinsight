@@ -29,7 +29,7 @@ agreement stated below.
     or `gi.cable_system_type(...)` / `gi.lv_cable_type(...)` /
     `gi.overhead_line_type(...)` for another cable or line. Without a data
     sheet, [`gi.design_branch_type(...)`](#without-a-data-sheet-the-type-designer)
-    makes a type from materials, cross-sections and the laying.
+    makes a type from materials, cross-sections and the formation.
 
 ## What a branch type needs
 
@@ -52,7 +52,7 @@ the screen, which the thermal check of the earthing conductors reads.
 | mean radius of the screen | r<sub>s</sub> | diameter over insulation plus the build-up to the middle of the screen wires |
 | DC resistance of the conductor per km | R<sub>c</sub>′ | data sheet (EN 60228) |
 | geometric mean radius of the conductor | GMR<sub>c</sub> | conductor radius × e<sup>−1/4</sup> for a solid round conductor |
-| outer diameter | D | data sheet; the axis distance of touching cables |
+| outer diameter | D | data sheet; the axial spacing of touching cables |
 | soil resistivity | ρ | measurement (EN 50522:2022, Annex L.1) |
 | frequencies | f | the study: 50 Hz and the harmonics of interest |
 
@@ -250,7 +250,7 @@ with $Z_{ss}$ the 3×3 matrix of screen loop and screen–screen impedances and
 $z_c$ the couplings of the faulted core to each screen. In **trefoil** every
 row of $Z_{ss}$ has the same sum, and the result is exactly the bundle formula:
 resistance $R_s'/3$, and $\mathrm{GMR} = (r_s s^2)^{1/3}$ in both logarithms
-($s$ = axis distance = outer diameter for touching cables), so again
+($s$ = axial spacing = outer diameter for touching cables), so again
 $Z_{s,\text{eq}} - Z_{m,\text{eq}} = R_s'/3$.
 
 ```python
@@ -488,17 +488,17 @@ because the lengths enter through a logarithm only. A cable of another
 voltage level needs its diameter over the insulation or its insulation
 thickness.
 
-The laying, the screen and the temperature are choices of the design:
+The formation, the screen and the temperature are choices of the design:
 
 ```python
 --8<-- "docs/snippets/type_designer.py:variants"
 ```
 
 ```text
-laying                       R_S [Ohm/km]  GMR [mm]       r  r exact, mean  worst core
+formation                    R_S [Ohm/km]  GMR [mm]       r  r exact, mean  worst core
 trefoil, touching                  0.7270     26.65  0.3370         0.3370      0.3370
 flat, touching                     0.7270     31.09  0.3412         0.3413      0.3416
-flat, axis distance 200 mm         0.7270     97.89  0.3756         0.3757      0.3771
+flat, axial spacing 200 mm         0.7270     97.89  0.3756         0.3757      0.3771
 trefoil, screen 16 mm² Cu          1.1500     26.65  0.4871         0.4871      0.4871
 trefoil, screen 25 mm² Al          1.2000     26.65  0.5024         0.5024      0.5024
 trefoil, 70 °C                     0.8699     26.65  0.3920         0.3920      0.3920
@@ -506,7 +506,7 @@ screen bonded at one end           0.7270         -  1.0000
 ```
 
 - **Flat formation.** The three screens are one conductor of the radius
-  $(r_S\,d_m^2)^{1/3}$ with the geometric mean axis distance
+  $(r_S\,d_m^2)^{1/3}$ with the geometric mean axial spacing
   $d_m = \sqrt[3]{2}\,d$. Unlike in trefoil this is the mean over the three
   cores: the exact reduction of the three screens (`r_exact_mean`,
   `r_exact_max` of the figures) differs with the faulted core, by 0.4 % for

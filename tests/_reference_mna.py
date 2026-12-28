@@ -173,7 +173,7 @@ def earth_return_mutual(distance_m: float, rho: float, frequency: float) -> comp
     distance_m : float
         Distance of the conductors in m.
     rho : float
-        Specific earth resistance in Ohm*m.
+        Soil resistivity in Ohm*m.
     frequency : float
         Frequency in Hz.
 

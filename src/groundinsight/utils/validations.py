@@ -775,17 +775,17 @@ FORMULA_CONSTANTS: Tuple[str, ...] = ("j", "I", "pi", "E")
 
 #: Parameters a *bus* formula (``BusType.impedance_formula``, ``R_formula``,
 #: ``L_formula``, ``C_formula``) is evaluated with: the frequency and the
-#: specific earth resistance of the bus. A bus has no length.
+#: soil resistivity of the bus. A bus has no length.
 BUS_FORMULA_SYMBOLS: Tuple[str, ...] = ("f", "rho")
 
 #: Parameters a *branch* formula (every formula field of ``BranchType``) is
-#: evaluated with: the frequency, the specific earth resistance and the
+#: evaluated with: the frequency, the soil resistivity and the
 #: length of the branch.
 BRANCH_FORMULA_SYMBOLS: Tuple[str, ...] = ("f", "rho", "l")
 
 _SYMBOL_MEANING = {
     "f": "frequency in Hz",
-    "rho": "specific earth resistance in Ohm*m",
+    "rho": "soil resistivity in Ohm*m",
     "l": "branch length in km",
 }
 

@@ -98,7 +98,7 @@ The plan is edited like a drawing:
     For a cable or an overhead line that is not in the library, **Design from
     key data …** in that dialog (or **Design …** under the table of branch
     types) opens the type designer: choose *Cable* or *Overhead line*, state
-    materials, cross-sections, the laying and its distances, and the dialog
+    materials, cross-sections, the formation and its distances, and the dialog
     shows the reduction factor, the per-km impedances and what it estimated
     before the type is added. Its formulas are on the page
     [Bus and branch types from data sheets](../howto/types-from-datasheets.md#without-a-data-sheet-the-type-designer).
@@ -198,7 +198,7 @@ level; what is left to enter is the treatment of the neutral.
    source bus is needed.
 2. Double-click the substation and open the tab **Neutral point**. Switch on
    *Neutral-point treatment at this bus*, choose *resonant (arc-suppression
-   coil)* and enter the coil current, 28.57 A, and the watt residual current,
+   coil)* and enter the coil current, 28.57 A, and the active residual current,
    0.82 A. *isolated* needs no further value; *low impedance* takes the
    current through the neutral. Every treatment takes a current spectrum in
    A for the other frequencies of the network (0 by default) and the

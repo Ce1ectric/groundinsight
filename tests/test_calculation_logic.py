@@ -74,7 +74,7 @@ def test_reduction_factor_for_bus7_fault7():
     bus1 (S1) - branch2 -> bus2 - branch3 (F1 -> bus3 - branch4 -> bus4 - branch5 (F2) -> bus5
     """
 
-    # Create buses with specific earth resistivity
+    # Create buses with soil resistivity
     gi.create_bus(name="bus1", type=bus_type_uw, network=net, specific_earth_resistance=100.0)
     bus2 = gi.create_bus(name="bus2", type=bus_type, specific_earth_resistance=150.0)
     net.add_bus(bus2)

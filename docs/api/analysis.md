@@ -14,7 +14,7 @@ grounding impedances $Z_{\text{B},i}(\rho_E, f)$, find the EPR at the
 fault bus. The natural inverse question — *"how poor can the soil
 get before the EPR at the fault bus exceeds a limit $u_{\max}$?"* — is
 recurring in safety-engineering workflows: it sets the worst-case
-specific earth resistance the network can tolerate at the assumed
+soil resistivity the network can tolerate at the assumed
 fault current. $u_{\max}$ limits the earth potential rise $U_E$, not the
 touch voltage. $U_E$ is an upper bound of the touch voltage, so with
 $u_{\max}$ set to the permissible touch voltage $U_{Tp}$ of EN 50522 the
@@ -223,11 +223,11 @@ bt = gi.BusType(
     system_type="Tower",
     voltage_level=110.0,
     impedance_formula="rho * 0.1",
-    # Erdungsleiter — sized for the full earth-fault current
+    # Earthing conductor — sized for the full earth-fault current
     earthing_conductor_material="Cu",
     earthing_conductor_cross_section_mm2=50.0,
     earthing_conductor_theta_final_C=gi.final_temperature("Cu", "bare"),
-    # Erder — sized for what actually reaches the soil, four legs
+    # Earth electrode — sized for what actually reaches the soil, four legs
     electrode_material="Steel",
     electrode_cross_section_mm2=95.0,
     electrode_current_split=0.25,

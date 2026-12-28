@@ -835,7 +835,7 @@ class ProjectSession:
         voltage_level_kV : float
             The voltage level imported.
         rho : float
-            Specific earth resistance of every element, in Ohm*m.
+            Soil resistivity of every element, in Ohm*m.
         bus_type, branch_type : str
             Catalogue types of the imported buses and lines.
         **options

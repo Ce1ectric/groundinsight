@@ -5,7 +5,7 @@ Earthing characteristics: a tabulated earthing impedance and touch factors.
 A bus type describes its electrode by an impedance formula ``Z(rho, f)``.
 For a station whose earthing has been computed with a field solver
 (groundfield), a formula is a fit; the solver's own numbers are a table over
-the specific earth resistance and the frequency. An
+the soil resistivity and the frequency. An
 :class:`EarthingCharacteristic` carries that table, and with it two
 dimensionless factors a formula has no place for:
 
@@ -47,7 +47,7 @@ $x = \ln \rho$ and $y = \ln f$:
   which change slowly with $\ln\rho$ and $\ln f$.
 
 At a grid point the stored value is returned unchanged (not
-``exp(log(|Z|))``), so a network whose specific earth resistances and
+``exp(log(|Z|))``), so a network whose soil resistivities and
 frequencies are grid points reproduces the solver's numbers exactly.
 
 Outside the grid the same bilinear form is continued from the edge cell
@@ -199,7 +199,7 @@ class CharacteristicProvenance(BaseModel):
 
 class CharacteristicValues(NamedTuple):
     """
-    A characteristic evaluated at one specific earth resistance.
+    A characteristic evaluated at one soil resistivity.
 
     Attributes
     ----------
@@ -295,7 +295,7 @@ class EarthingCharacteristic(BaseModel):
     Attributes
     ----------
     rho_Ohm_m : tuple of float
-        Specific earth resistances of the grid, strictly increasing, > 0.
+        Soil resistivities of the grid, strictly increasing, > 0.
     frequency_Hz : tuple of float
         Frequencies of the grid, strictly increasing, > 0.
     impedance_Ohm : tuple of tuple of complex, optional
@@ -421,7 +421,7 @@ class EarthingCharacteristic(BaseModel):
         Parameters
         ----------
         rho : float
-            Specific earth resistance in ohm metres.
+            Soil resistivity in ohm metres.
         frequencies : sequence of float
             Frequencies in hertz.
 
@@ -444,12 +444,12 @@ class EarthingCharacteristic(BaseModel):
 
     def evaluate(self, rho: float, frequencies: Sequence[float]) -> CharacteristicValues:
         """
-        Interpolate the tables at one specific earth resistance.
+        Interpolate the tables at one soil resistivity.
 
         Parameters
         ----------
         rho : float
-            Specific earth resistance in ohm metres, > 0.
+            Soil resistivity in ohm metres, > 0.
         frequencies : sequence of float
             Frequencies in hertz; values ``<= 0`` take the lowest grid
             frequency.

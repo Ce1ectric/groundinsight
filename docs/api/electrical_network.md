@@ -43,8 +43,8 @@ After the per-frequency solve the network derives:
 - **Earthing impedance** $Z_G = Z_E = Z_\text{dp}(F)$ per frequency
   (EN 50522): the driving-point impedance of the earthing network
   at the fault bus -- electrodes and shields, without the coupling
-  and without Thevenin loop closures. The earthing voltage $U_E$ is
-  the EPR at the fault bus.
+  and without Thevenin loop closures. $U_E$ is the earth potential
+  rise at the fault bus.
 
 The `ElectricalNetwork` is held as a `PrivateAttr` of `Network`,
 not exposed in the JSON / DB serialisation; it carries the raw

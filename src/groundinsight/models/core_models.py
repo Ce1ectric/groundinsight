@@ -275,9 +275,9 @@ for the same reason as the other result tables, and because a GUI or a report
 template binds to the names: ``I_F`` the fault current, ``EPR_fault`` the
 earth potential rise at the fault bus, ``EPR_max`` the largest one in the
 network and its bus, ``r`` the reduction factor, ``I_E`` the earth
-current, ``U_E`` and
-``Z_E`` the earthing voltage and impedance of EN 50522, ``n_diagnostics`` the
-number of records in ``Result.diagnostics``, ``U_vT_max`` and
+current, ``U_E`` and ``Z_E`` the earth potential rise and the earthing
+impedance of EN 50522, ``n_diagnostics`` the number of records in
+``Result.diagnostics``, ``U_vT_max`` and
 ``U_transfer_max`` the largest prospective touch voltage and transferred
 potential over the buses with an earthing characteristic, and their buses
 (null when no bus has one).
@@ -495,8 +495,8 @@ def _root_sum_of_squares(values: List[Optional[complex]]) -> Optional[float]:
     float or None
         The root sum of squares of the defined values, ``None`` when no
         frequency has one. An undefined entry adds nothing: the per-frequency
-        quantities summed here (fault current, earth current, earthing
-        voltage) are undefined only where they are zero or vanish in rounding
+        quantities summed here (fault current, earth current, earth
+        potential rise) are undefined only where they are zero or vanish in rounding
         noise.
     """
     defined = [abs(value) ** 2 for value in values if value is not None]
@@ -1469,7 +1469,7 @@ class BusType(_ReadOnlyType):
     earthing conductor.
 
     **Formula symbols.** Every formula of a bus type is evaluated with ``f``
-    (frequency in Hz) and ``rho`` (specific earth resistance in Ohm*m); the
+    (frequency in Hz) and ``rho`` (soil resistivity in Ohm*m); the
     constants ``j``/``I`` (imaginary unit), ``pi`` and ``E`` are available
     as well. Any other name -- ``F``, ``Rho``, or the branch length ``l`` --
     is rejected when the type is created, with the case-insensitive match as
@@ -1581,7 +1581,7 @@ class Bus(_NetworkElement):
     impedance : dict of float to ComplexNumber
         Mapping of frequency to grounding impedance values.
     specific_earth_resistance : float
-        The specific earth resistance associated with the bus (Ohm * m).
+        The soil resistivity associated with the bus (Ohm * m).
     active : bool
         Whether the bus participates in the solve. Inactive buses are
         removed from the admittance matrix; paths traversing them are
@@ -1808,7 +1808,7 @@ class Bus(_NetworkElement):
         return self.type.characteristic
 
     def _params(self) -> Dict[str, float]:
-        """Formula parameters of this bus: the specific earth resistance ``rho``."""
+        """Formula parameters of this bus: the soil resistivity ``rho``."""
         return {"rho": self.specific_earth_resistance}
 
     @field_validator("impedance", mode="before")
@@ -1924,7 +1924,7 @@ class BranchType(_ReadOnlyType):
     Notes
     -----
     **Formula symbols.** Every formula of a branch type is evaluated with
-    ``f`` (frequency in Hz), ``rho`` (specific earth resistance in Ohm*m) and
+    ``f`` (frequency in Hz), ``rho`` (soil resistivity in Ohm*m) and
     ``l`` (branch length in km); the constants ``j``/``I`` (imaginary unit),
     ``pi`` and ``E`` are available as well. Any other name -- ``L``, ``F``,
     ``Rho`` -- is rejected when the type is created, with the
@@ -2044,7 +2044,7 @@ class Branch(_NetworkElement):
     mutual_impedance : dict of float to ComplexNumber
         Mutual-impedance values mapped by frequency.
     specific_earth_resistance : float
-        The specific earth resistance associated with the branch
+        The soil resistivity associated with the branch
         (Ohm * m).
     parallel_coefficient : float, optional
         The parallel coefficient between 0 and 1, if any. Defaults to
@@ -3229,7 +3229,7 @@ class ResonantNeutral(_Neutral):
     An arc-suppression coil (resonant earthing).
 
     The coil carries ``coil_current`` lagging the driving voltage by 90° and
-    the watt residual in phase with it; both are taken from the earthing
+    the active residual current in phase with it; both are taken from the earthing
     network **at the bus of the coil**. The capacitive currents of the
     branches are those of an isolated neutral. Coil and capacitances cancel
     in the fault current, not in the earthing network -- see the explanation
@@ -3253,7 +3253,7 @@ class ResonantNeutral(_Neutral):
         it and the capacitive current of the supply area
         (:func:`groundinsight.supply_areas`).
     active_residual_current : float
-        Watt residual current in A (losses of coil and network), default 0.
+        Active residual current in A (losses of coil and network), default 0.
     remaining_capacitive_current : float
         Capacitive earth-fault current in A of the part of the system that
         is not modelled; taken at ``bus``.
@@ -3480,7 +3480,7 @@ class ResultReductionFactor(BaseModel):
     r"""
     Reduction factor, earth current and earthing quantities at the fault bus.
 
-    One definition, the one of the norm's chain ``U_E = r * Z_E * I_F``:
+    One definition, the one of the standard's chain ``U_E = r * Z_E * I_F``:
 
     $$
     I_E = \frac{U_E}{Z_E}, \qquad r = \frac{|I_E|}{|I_F|}
@@ -3516,7 +3516,7 @@ class ResultReductionFactor(BaseModel):
         it is a number (0 A where nothing excites the network), although
         ``value`` is ``None`` there.
     u_earthing : dict of float to complex, optional
-        The earthing voltage ``U_E`` of EN 50522: the **EPR at the fault bus**,
+        ``U_E`` of EN 50522: the **earth potential rise at the fault bus**,
         the same complex number as ``ResultBus.uepr_freq`` of the fault bus.
     z_earthing : dict of float to complex, optional
         The earthing impedance ``Z_E`` of EN 50522: the **driving-point
@@ -4118,7 +4118,7 @@ def _coupling_records(network: "Network", strings: List[str], floats: List[float
     """
     Append the electrode couplings to a digest record, if there are any.
 
-    Their resistances follow the specific earth resistance of the buses, so
+    Their resistances follow the soil resistivity of the buses, so
     that belongs to the record.
 
     Parameters
@@ -4128,7 +4128,7 @@ def _coupling_records(network: "Network", strings: List[str], floats: List[float
     strings : List[str]
         Receives the names.
     floats : List[float]
-        Receives the resistances and the specific earth resistances, those of
+        Receives the resistances and the soil resistivities, those of
         the coupling and those of the buses.
     """
     if not network.electrode_couplings:
@@ -5882,8 +5882,8 @@ class Network(ValidatedAssignmentModel):
         Reads the stored result of ``fault`` -- nothing is solved -- and puts
         the numbers an assessment starts from side by side: the fault current,
         the earth potential rise at the fault bus and the largest one in the
-        network, the reduction factor, the earth current and the earthing
-        voltage and impedance of EN 50522. Without it they are spread
+        network, the reduction factor, the earth current, and ``U_E`` and
+        ``Z_E`` of EN 50522. Without it they are spread
         over ``ResultBus``, ``ResultReductionFactor``,
         ``ResultGroundingImpedance`` and ``Network.faults``.
 
@@ -5913,7 +5913,7 @@ class Network(ValidatedAssignmentModel):
             ``I_E_A``
                 The earth current ``|I_E| = |U_E / Z_E|`` (``i_earth``).
             ``U_E_V``
-                The earthing voltage ``|U_E|`` of EN 50522, the EPR at the
+                ``|U_E|`` of EN 50522, the earth potential rise at the
                 fault bus (``u_earthing``).
             ``Z_E_Ohm``, ``Z_E_degree``
                 The earthing impedance ``Z_E``, the driving-point impedance

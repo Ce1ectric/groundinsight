@@ -10,7 +10,7 @@ example that the test suite recomputes.
 | Quantity | Unit | Where |
 |---|---|---|
 | branch length `l`, `Branch.length` | km | formulas, `create_branch(length=...)` |
-| specific earth resistance `rho` | Ω·m | `specific_earth_resistance` of buses and branches, formulas |
+| soil resistivity `rho` | Ω·m | `specific_earth_resistance` of buses and branches, formulas |
 | frequency `f` | Hz, as `float` keys | `Network.frequencies`, `Source.values`, `Fault.scalings`, result dictionaries; `0.0` is DC |
 | currents | A, RMS | `Source.values`, result columns ending in `_A` |
 | voltages, earth potential rise | V, RMS | `uepr`, `EPR_V`, `u_earthing` |

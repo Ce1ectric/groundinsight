@@ -34,7 +34,7 @@ third of them and draws 1000 A as well. The soil has 100 Ω·m down to 2 m and
 - **Electrodes close together are worth less than their parallel connection.**
   The six electrodes of the station and its houses would have 1.87 Ω in
   parallel. In the ground, where each stands in the funnel of the others, they
-  have 3.34 Ω, and the earthing voltage rises with it.
+  have 3.34 Ω, and the earth potential rise grows with it.
 - **Electrodes take part that no conductor leads to.** Behind the broken PEN
   conductor the houses have no connection to the station. Their foundations
   still take the potential of the soil around them, 1411 V.
@@ -147,7 +147,7 @@ where the electrodes are, on their shape and on the soil. Lines, sources, faults
 and what is switched off may change without a new field calculation. A bus out of
 service leads no current into the soil and raises nothing.
 
-**Another specific earth resistance.** If all layers of the soil scale by the same
+**Another soil resistivity.** If all layers of the soil scale by the same
 factor, all resistances scale with it. If the `specific_earth_resistance` of a bus
 changes, its mutual resistances follow the root of the change at both ends,
 

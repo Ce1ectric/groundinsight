@@ -28,7 +28,7 @@ expression and multiply it by `l`.
 | Symbol | Meaning | Unit | Available in |
 |---|---|---|---|
 | `f` | frequency | Hz | bus and branch formulas |
-| `rho` | specific earth resistance ρ of the element (`specific_earth_resistance` of the bus or branch) | Ω·m | bus and branch formulas |
+| `rho` | soil resistivity ρ of the element (`specific_earth_resistance` of the bus or branch) | Ω·m | bus and branch formulas |
 | `l` | branch length (`Branch.length`) | km | only in branch formulas |
 | `j`, `I` | imaginary unit | – | bus and branch formulas |
 | `pi` | π | – | bus and branch formulas |

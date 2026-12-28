@@ -135,7 +135,7 @@ class SoilCoupling:
         Returns
         -------
         tuple of (numpy.ndarray, scipy.sparse.csr_matrix)
-            The root of the largest specific earth resistance at every
+            The root of the largest soil resistivity at every
             electrode, and the shortest way between two electrodes in metres.
         """
         table = np.array([

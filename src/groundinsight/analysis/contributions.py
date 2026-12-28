@@ -2,7 +2,7 @@
 r"""
 The earth current of a fault, broken down by where its current returns to.
 
-**The question.** The norm chain ``U_E = r * Z_E * I_F`` has one reduction
+**The question.** The chain ``U_E = r * Z_E * I_F`` of EN 50522 has one reduction
 factor per fault. ``Z_E`` is what a measurement at the station sees: a test
 current into the earthing of the station, returning through a remote
 auxiliary electrode, the lead at 90° to cables and lines. A fault sends
