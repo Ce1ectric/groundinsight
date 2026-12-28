@@ -1940,8 +1940,8 @@ def _rename_bus(network: gi.Network, old: str, new: str) -> None:
     Rename a bus: a renamed copy, every reference rewired, the old bus removed.
 
     Every step is a library call (``add_bus``, ``update_branch``, assignment
-    of ``Source.bus``/``Fault.bus``, ``remove_bus``); a failure undoes the
-    steps already done. Derived values the user had overridden are carried
+    of the ``bus`` of sources, neutral-point elements and faults,
+    ``remove_bus``); a failure undoes the steps already done. Derived values the user had overridden are carried
     over, and the bus keeps its position.
 
     Parameters
@@ -1973,8 +1973,8 @@ def _rewire(network: gi.Network, old: str, new: str, done: List[Any]) -> None:
     """
     Point everything that refers to bus ``old`` to bus ``new``.
 
-    These are the branch ends, the sources, the faults and the electrode
-    couplings.
+    These are the branch ends, the sources, the neutral-point elements, the
+    faults and the electrode couplings.
 
     Parameters
     ----------
@@ -1990,7 +1990,7 @@ def _rewire(network: gi.Network, old: str, new: str, done: List[Any]) -> None:
             if getattr(branch, end) == old:
                 network.update_branch(branch.name, **{end: new})
                 done.append(lambda b=branch.name, e=end: network.update_branch(b, **{e: old}))
-    users = [e for c in ("sources", "faults") for e in getattr(network, c).values() if e.bus == old]
+    users = [e for c in ("sources", "neutrals", "faults") for e in getattr(network, c).values() if e.bus == old]
     for element in users:
         element.bus = new
         done.append(lambda e=element: setattr(e, "bus", old))
@@ -2146,13 +2146,13 @@ class _Rename(Command):
 
 class RenameBus(_Rename):
     """
-    Rename a bus; branches, sources, faults and electrode couplings follow, and so does its symbol.
+    Rename a bus; everything that names it follows, and so does its symbol.
 
     The library keeps elements under their name and refuses a rename in
     place, so the command adds a renamed copy, rewires every branch, source,
-    fault and electrode coupling to it and removes the old bus -- all through
-    the library's editing API, all or nothing. The bus keeps its position in
-    the network and overridden derived values.
+    neutral-point element, fault and electrode coupling to it and removes the
+    old bus -- all through the library's editing API, all or nothing. The bus
+    keeps its position in the network and overridden derived values.
     """
 
     op: Literal["rename_bus"] = "rename_bus"

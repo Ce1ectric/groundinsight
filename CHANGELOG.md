@@ -102,6 +102,13 @@ version section when a release is cut.
   `add_electrode_coupling` and `remove_electrode_coupling` and the table. Requests of
   versions 1 to 3 still parse.
 
+### Fixed
+
+- **A bus with a neutral-point element can be renamed.** `RenameBus`, which the
+  GUI uses too, took branches, sources and faults along but not the neutral-point
+  elements. The command always failed with "neutral 'N' still refers to it" and
+  changed nothing.
+
 ### Docs
 
 - **One electrode per station after an import.** The buses at both ends of a closed
