@@ -56,7 +56,9 @@ updates:
       - dependency-name: "mkdocs-redirects"
 
   # The GUI distribution (gui/pyproject.toml). NiceGUI is held to one minor
-  # release; a new one arrives as a pull request that the CI's GUI job tests.
+  # release. A new one arrives as a pull request, and its GUI job shows whether
+  # the GUI works with it. The change itself is made by hand: Dependabot widens
+  # the range in one of the two lines that have to move together.
   # The pin of groundinsight is the release script's job: it always names
   # the library released together with the GUI.
   - package-ecosystem: "pip"

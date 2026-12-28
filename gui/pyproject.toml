@@ -23,9 +23,10 @@ authors = [{ name = "Christian Ehlert", email = "christian.ehlert@mailbox.org" }
 requires-python = ">=3.12"
 dependencies = [
     "groundinsight==2026.12.3",
-    # 4.0 changed run.cpu_bound, the process start method and the DOM ids;
-    # a minor release is an upgrade made on purpose, with the GUI tests.
-    "nicegui>=4.0,<4.1",
+    # One minor release, here and in the native extra below: the next one is
+    # an upgrade made on purpose, with the GUI tests. 4.2 is the first without
+    # orjson, which has known vulnerabilities and no repaired release.
+    "nicegui>=4.2,<4.3",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -35,7 +36,7 @@ classifiers = [
 
 [project.optional-dependencies]
 # ``--native`` opens a desktop window through pywebview instead of a browser.
-native = ["nicegui[native]>=4.0,<4.1"]
+native = ["nicegui[native]>=4.2,<4.3"]
 # What the CI's GUI job installs to run gui/tests (pytest in the same range as
 # the library's dev group). Playwright drives the canvas in Chromium
 # (tests/test_browser.py); its browser comes with

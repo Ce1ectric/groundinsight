@@ -1,7 +1,7 @@
 # scripts/audit_dependencies.py
 
 """
-Audit every package pinned in ``poetry.lock`` for known vulnerabilities.
+Audit the packages of ``poetry.lock``, or of the GUI, for known vulnerabilities.
 
 Why the lock file and not an installed environment
     CI installs a different subset per job (the ``dev`` group, the ``docs``
@@ -27,6 +27,13 @@ How
     layers -- the first version of every package, then the second, and so
     on. The exit status is the worst layer's.
 
+The GUI
+    ``gui/pyproject.toml`` has ranges and no lock file. With ``--report`` the
+    script audits what an installation would bring today instead: the packages
+    in the report of ``pip install --dry-run --report``. A report covers the
+    platform it was written on, in CI Linux; for the desktop window pywebview
+    needs other packages on Windows and macOS, and those are not audited.
+
 Ignore list
     ``.github/pip-audit-ignore.txt``, empty by default. One entry per line::
 
@@ -41,8 +48,12 @@ Usage::
     python scripts/audit_dependencies.py            # needs pip-audit installed
     python scripts/audit_dependencies.py --print    # only list the pins
 
+    python -m pip install --dry-run --ignore-installed --quiet --report gui.json ./ ./gui
+    python scripts/audit_dependencies.py --report gui.json
+
 Exit status: 0 no known advisory, 1 advisories found (pip-audit's status),
-2 for a malformed or expired ignore list or when pip-audit is missing.
+2 for a malformed or expired ignore list, when pip-audit is missing or when
+there is nothing to audit.
 """
 
 from __future__ import annotations
@@ -50,6 +61,7 @@ from __future__ import annotations
 import argparse
 import datetime as _datetime
 import importlib.util
+import json
 import logging
 import re
 import subprocess
@@ -121,6 +133,29 @@ def locked_requirements(lock_path: Path) -> List[str]:
             continue
         pins.add(f"{package['name']}=={package['version']}")
     return sorted(pins)
+
+
+def reported_requirements(report_path: Path) -> List[str]:
+    """
+    ``name==version`` for every package in an installation report of pip.
+
+    Parameters
+    ----------
+    report_path : pathlib.Path
+        File written by ``pip install --dry-run --report``.
+
+    Returns
+    -------
+    list of str
+        Sorted. What pip takes from a directory is left out: that is this
+        repository, for which PyPI has no advisory record.
+    """
+    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    return sorted(
+        f"{item['metadata']['name'].lower()}=={item['metadata']['version']}"
+        for item in report["install"]
+        if "dir_info" not in item["download_info"]
+    )
 
 
 def audit_layers(pins: Sequence[str]) -> List[List[str]]:
@@ -282,9 +317,15 @@ def _build_parser() -> argparse.ArgumentParser:
         The parser.
     """
     parser = argparse.ArgumentParser(
-        description="Audit every package pinned in poetry.lock with pip-audit."
+        description="Audit the packages of poetry.lock or of a pip report with pip-audit."
     )
-    parser.add_argument("--lock", type=Path, default=DEFAULT_LOCK, help="poetry.lock to audit")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--lock", type=Path, default=DEFAULT_LOCK, help="poetry.lock to audit")
+    source.add_argument(
+        "--report",
+        type=Path,
+        help="audit the packages of this 'pip install --report' file instead of the lock",
+    )
     parser.add_argument(
         "--ignore-file",
         type=Path,
@@ -312,12 +353,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     Returns
     -------
     int
-        0 clean, 1 advisories found, 2 ignore list or tooling problem.
+        0 clean, 1 advisories found, 2 ignore list or tooling problem, or
+        nothing to audit.
     """
     args = _build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    pins = locked_requirements(args.lock)
+    source = args.report or args.lock
+    pins = reported_requirements(source) if args.report else locked_requirements(source)
+    if not pins:
+        logger.error("no package to audit in %s", source)
+        return 2
     if args.print_only:
         sys.stdout.write("\n".join(pins) + "\n")
         return 0
@@ -351,7 +397,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         logger.info("ignoring %s until %s: %s", entry.advisory, entry.until, entry.reason)
     layers = audit_layers(pins)
     logger.info(
-        "auditing %d pinned packages from %s in %d layer(s)", len(pins), args.lock, len(layers)
+        "auditing %d packages from %s in %d layer(s)", len(pins), source, len(layers)
     )
     status = 0
     with tempfile.TemporaryDirectory() as tmp:
