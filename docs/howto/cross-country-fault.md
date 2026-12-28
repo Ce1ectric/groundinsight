@@ -1,13 +1,13 @@
-# Double earth fault
+# Cross-country fault
 
 A network with an isolated or resonant-earthed neutral stays in operation with
 one earth fault. Until that fault is found, the two healthy conductors are at up
 to the line-to-line voltage against earth. If the insulation of one of them fails
-at another place, there is a double earth fault: a short-circuit current of
-several kiloamperes flows from one location to the other, partly through screens,
-electrodes and soil. This guide computes the current, the earth potential rise at
-both locations and the load on the screens. The script is
-[`double_earth_fault.py`](../snippets/double_earth_fault.py); its output is at the
+at another place, there is a cross-country fault (in EN 50522 a double earth fault):
+a short-circuit current of several kiloamperes flows from one location to the other,
+partly through screens, electrodes and soil. This guide computes the current, the
+earth potential rise at both locations and the load on the screens. The script is
+[`cross_country_fault.py`](../snippets/cross_country_fault.py); its output is at the
 [end of the page](#output).
 
 EN 50522 calls this current $I''_{kEE}$. In networks of this kind it assigns
@@ -24,7 +24,7 @@ remains is one current: from the earthing system of the second station through t
 phase conductors to the first one, and back through screens, electrodes and soil.
 That is a network with one source and one fault:
 
-| Double earth fault | In `groundinsight` |
+| Cross-country fault | In `groundinsight` |
 |---|---|
 | fault of L2 at the first station | `gi.create_fault` there |
 | fault of L3 at the second station | `gi.create_voltage_source` there |
@@ -51,7 +51,7 @@ each, whose electrodes have 5.9 Ω. The cables have screens of 16, 25 and 35 mm�
 overhead line without an earth wire leads to the last station of feeder B.
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:network"
+--8<-- "docs/snippets/cross_country_fault.py:network"
 ```
 
 `route` holds, for every station, the sections between the infeed and the station
@@ -59,13 +59,13 @@ with their positive-sequence impedance. What the entries of two stations share i
 their common way:
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:loop"
+--8<-- "docs/snippets/cross_country_fault.py:loop"
 ```
 
 ## One pair of locations
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:pair"
+--8<-- "docs/snippets/cross_country_fault.py:pair"
 ```
 
 With the faults at A3 and B2 a current of 5252 A flows. A3 rises to 3527 V and B2 to
@@ -77,7 +77,7 @@ are 6709 V, almost the sum of both.
 swap the two. The current stays the same.
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:swap"
+--8<-- "docs/snippets/cross_country_fault.py:swap"
 ```
 
 ## All locations
@@ -88,13 +88,13 @@ itself and the infeed. No section leads to it, so the source impedance is the sa
 for every first location, and one call solves them all:
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:sweep"
+--8<-- "docs/snippets/cross_country_fault.py:sweep"
 ```
 
 Every pair, as a check:
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:pairs"
+--8<-- "docs/snippets/cross_country_fault.py:pairs"
 ```
 
 The [output](#output) has both side by side. The substation is the worst second
@@ -124,7 +124,7 @@ with earth return, the screens bonded to an ideal earth at both ends. The formul
 the network calculation with electrodes of 0 Ω.
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:iec"
+--8<-- "docs/snippets/cross_country_fault.py:iec"
 ```
 
 For A3 and B2, connected by cables, the formula gives 4901 A instead of 5252 A. For
@@ -139,7 +139,7 @@ The screens of a cable carry the highest current when the two faults sit at or n
 its ends. Between B1 and B2 they return 94 % of it:
 
 ```python
---8<-- "docs/snippets/double_earth_fault.py:screens"
+--8<-- "docs/snippets/cross_country_fault.py:screens"
 ```
 
 The cable is in operation when the fault occurs, hence 70 °C at the start; 250 °C is
@@ -175,7 +175,7 @@ circuit that the protection clears. This guide does not apply there.
 
 ## Output
 
-```text title="Output of double_earth_fault.py"
+```text title="Output of cross_country_fault.py"
 faults at A3 and B2: I_kEE = 5252 A
   A3: U_E = 3527 V, Z_E = 1.979 Ohm, r = 0.339
   B2: U_E = 3200 V, Z_E = 1.627 Ohm, r = 0.374
@@ -206,11 +206,11 @@ $U_E = 2451 \cdot 5.8997 = 14\,460$ V. For A3 and B2 the phase impedances of the
 cables add up to $2.759 + j\,1.259\ \Omega$. With $2\,Z_Q = 0.211 + j\,2.106\ \Omega$
 the loop has 4.4885 Ω, and the formula gives $22\,000/4.4885 = 4901$ A.
 
-OpenDSS solves the same double earth faults in the full three-phase network, with
+OpenDSS solves the same cross-country faults in the full three-phase network, with
 every conductor and screen and with the charging currents. For all 42 pairs the
 current agrees within 0.3 %, and $U_E$ at both locations within 0.8 %
-([comparison](../explanation/program-comparison.md#double-earth-fault)). The notebook
-[Double earth fault](../examples/double_earth_fault.ipynb) follows the current through
+([comparison](../explanation/program-comparison.md#cross-country-fault)). The notebook
+[Cross-country fault](../examples/cross_country_fault.ipynb) follows the current through
 the network and varies the electrode at the end of the overhead line.
 
 ## References

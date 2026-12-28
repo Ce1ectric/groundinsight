@@ -74,16 +74,6 @@ markdown_extensions:
 
 plugins:
   - search
-  # Pages that moved keep their old address (audit pass 19, D1): the plugin
-  # writes a small HTML page at the old path that forwards to the new one,
-  # and the forwarding keeps the #anchor of the old link. The page a moved
-  # page forwards to carries the old anchors where its sections went apart
-  # (explanation/index.md maps every section of the former Concepts page).
-  - redirects:
-      redirect_maps:
-        concepts.md: explanation/index.md
-        quickstart.md: getting-started/index.md
-        installation.md: getting-started/installation.md
   - mkdocstrings:
       default_handler: python
       handlers:
@@ -116,6 +106,20 @@ plugins:
       # under docs/ into a notebook page; the scripts in docs/snippets/ are
       # example code that is included into pages and published as files.
       include: ["*.ipynb"]
+  # Pages that moved keep their old address (audit pass 19, D1): the plugin
+  # writes a small HTML page at the old path that forwards to the new one,
+  # and the forwarding keeps the #anchor of the old link. The page a moved
+  # page forwards to carries the old anchors where its sections went apart
+  # (explanation/index.md maps every section of the former Concepts page).
+  # Listed after mkdocs-jupyter, which makes the notebooks pages: only then can
+  # an old address forward to one.
+  - redirects:
+      redirect_maps:
+        concepts.md: explanation/index.md
+        quickstart.md: getting-started/index.md
+        installation.md: getting-started/installation.md
+        howto/double-earth-fault.md: howto/cross-country-fault.md
+        examples/double_earth_fault.md: examples/cross_country_fault.ipynb
 
 # Build hooks. reference_cases.py writes the table of the closed-form
 # reference cases into explanation/verification.md from REFERENCE_CASES and
@@ -177,7 +181,7 @@ nav:
       - Bus and branch types from data sheets: howto/types-from-datasheets.md
       - Harmonics, fault scalings and DC: howto/harmonics.md
       - Compare results with EN 50522 limits: howto/en50522-check.md
-      - Double earth fault: howto/double-earth-fault.md
+      - Cross-country fault: howto/cross-country-fault.md
       - Earthing characteristic from groundfield: howto/groundfield-characteristics.md
       - Parameter sweeps and statistics: howto/sweeps.md
       - Outage and what-if studies: howto/outage.md
@@ -212,7 +216,7 @@ nav:
       - MV ring (transient): examples/mv_ring_transient.ipynb
       - Pandapower import: examples/pandapower_import.ipynb
       - Fault sweep: examples/fault_sweep.ipynb
-      - Double earth fault: examples/double_earth_fault.ipynb
+      - Cross-country fault: examples/cross_country_fault.ipynb
       - Fault decomposition: examples/fault_decomposition.ipynb
       - Electrode at the fault location: examples/cuts_and_rho_f_sweep.ipynb
       - Location response bracket: examples/bus_response_extremes.ipynb

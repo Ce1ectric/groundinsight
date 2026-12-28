@@ -197,7 +197,7 @@ branches and their impedances. The formulas for a data sheet are in
   growing distance or a vanishing common length the result becomes that without
   a trench.
 
-As for every part of the model, a comparison with measurements is still missing
+A comparison with measurements is still missing
 ([what is not validated](verification.md#what-is-not-validated)).
 
 ## See also

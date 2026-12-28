@@ -231,12 +231,13 @@ A ring that closes over a line without earth wire can be off by more than 10 %
 at the fault, and the potentials of stations away from it by up to a quarter of
 the highest potential.
 
-### A double earth fault { #double-earth-fault }
+### A cross-country fault { #cross-country-fault }
 
-Two conductors have an earth fault at the same time, at two different stations.
-The [how-to](../howto/double-earth-fault.md) replaces them by one voltage source and
-one fault on a single conductor. OpenDSS gets both faults, in the full three-phase
-network of the how-to with an isolated neutral and a charging current of 23 A.
+Two conductors have an earth fault at the same time, at two different stations (in
+EN 50522 a double earth fault). The [how-to](../howto/cross-country-fault.md) replaces
+them by one voltage source and one fault on a single conductor. OpenDSS gets both
+faults, in the full three-phase network of the how-to with an isolated neutral and a
+charging current of 23 A.
 Values are OpenDSS / `groundinsight`.
 
 | Faults at | $I''_{kEE}$ in A | $U_\text{E}$ at the first in V | $U_\text{E}$ at the second in V |

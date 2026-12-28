@@ -230,7 +230,7 @@ table = feld.touch_voltages(adapted, world, fault="F",
 - The coupling never decides whether a network can be solved: a part of it without an
   electrode is refused, or floats, as it does without the coupling.
 
-As for every part of the model, a comparison with measurements is still missing
+A comparison with measurements is still missing
 ([what is not validated](verification.md#what-is-not-validated)).
 
 ## See also

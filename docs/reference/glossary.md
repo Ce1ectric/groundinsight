@@ -21,7 +21,7 @@ reports it. The symbols follow EN 50522 where the standard has one.
 | `Z_G` | the name of `Z_E` in the result tables (grounding impedance) | columns `grounding_impedance_Ohm`, `grounding_impedance_deg` of `res_all_impedances()` |
 | `Z_dp` | driving-point impedance: the voltage at a bus per ampere injected there against remote earth | `Z_E` is `Z_dp` at the fault bus; `gi.bus_response`, `gi.analyze_cuts` |
 | `I_F`, `3I_0` | fault current, the earth-fault current `3I_0` of EN 50522: the scaled source currents that reach the fault | `ResultReductionFactor.i_fault` |
-| `I''_kEE` | double earth-fault current: it flows between two earth faults of different conductors at two locations (IEC 60909-3, EN 50522) | `I_F_A` of `res_fault()`, with a voltage source at one location and the fault at the other ([how-to](../howto/double-earth-fault.md)) |
+| `I''_kEE` | current of a cross-country fault: it flows between two earth faults of different conductors at two locations (IEC 60909-3, EN 50522) | `I_F_A` of `res_fault()`, with a voltage source at one location and the fault at the other ([how-to](../howto/cross-country-fault.md)) |
 | `I_E` | earth current, `U_E / Z_E`: the current an ideal electrode at the fault bus would take, the part of the fault current that does not return to the sources through shields and conductors | `ResultReductionFactor.i_earth`; column `I_E_A` of `res_fault()` |
 | `r` | reduction factor of EN 50522, the earth current over the fault current; on a long line the cable's `|1 − k|` | `ResultReductionFactor.value`; column `r` of `res_fault()`, `reduction_factor` of `res_all_impedances()` |
 | `U_vT` | prospective touch voltage: the potential difference a person bridges between a touched part and the ground 1 m away, before body and additional resistances | `ResultBus.u_touch`, `u_touch_freq`; column `U_vT_V` of `res_buses()`, for a bus with `k_touch` ([explanation](../explanation/touch-and-transfer.md)) |
@@ -50,6 +50,7 @@ reports it. The symbols follow EN 50522 where the standard has one.
 
 | Symbol or term | Meaning | In groundinsight |
 |---|---|---|
+| cross-country fault | earth faults of two different conductors at two locations at the same time (*Doppelerdschluss*), in EN 50522 a double earth fault | a voltage source at one location and a fault at the other ([how-to](../howto/cross-country-fault.md)) |
 | earthing conductor | the lumped connection (*Erdungsleiter*) that carries the current between the installation and the earthing system | `ResultBus.i_inj`; columns `I_inj_A`, `I_inj_degree` |
 | earth electrode | the part in the soil (*Erder*); carries the current that leaves into the soil at this bus | `ResultBus.ia`; columns `I_bus_A`, `I_bus_degree` |
 | shield, screen | metallic screen of a cable, the earthing conductor of a cable branch | a branch with `grounding_conductor=True` |

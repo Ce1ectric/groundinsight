@@ -27,9 +27,10 @@ edition carries the amendment A1:2024.
 - Reduction factors of cable screens and earth wires from their impedances,
   for any topology — the standard's informative Annex I gives typical
   values at 50 Hz.
-- The double earth-fault current `I''_kEE` of a network with an isolated or
-  resonant-earthed neutral, which the standard uses for the thermal design of
-  earthing conductors and electrodes ([how-to](../howto/double-earth-fault.md)).
+- The current `I''_kEE` of a cross-country fault (in EN 50522 a double earth fault)
+  in a network with an isolated or resonant-earthed neutral, which the standard
+  uses for the thermal design of earthing conductors and electrodes
+  ([how-to](../howto/cross-country-fault.md)).
 - Earth potential rise of every bus, for the transfer of potentials between
   bonded stations.
 - The final temperatures of uninsulated earthing conductors and electrodes
@@ -67,12 +68,12 @@ fault current is an input — from the network operator, or from a pandapower
 `calc_sc` run imported with `read_shortcircuit_results` /
 `apply_shortcircuit_characteristics` ([I/O](../api/io.md)).
 
-## IEC 60909-3:2009 — double earth faults
+## IEC 60909-3:2009 — cross-country faults
 
 The standard gives the current between two simultaneous earth faults of different
 conductors. `groundinsight` has no function for its formula. It computes that current
 from the network with its electrodes, and
-[Double earth fault](../howto/double-earth-fault.md#iec-60909-3) sets the two side by
+[Cross-country fault](../howto/cross-country-fault.md#iec-60909-3) sets the two side by
 side: with ideal electrodes they are equal in a radial network.
 
 **Not implemented**: the part of the standard on the partial short-circuit currents

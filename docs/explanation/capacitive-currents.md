@@ -659,7 +659,8 @@ depend on voltage and capacitance.
 - **Transient studies** do not include neutral-point elements.
 - **One earth fault.** If a second conductor fails at another station, a
   short-circuit current flows between the two
-  ([Double earth fault](../howto/double-earth-fault.md)).
+  ([Cross-country fault](../howto/cross-country-fault.md), in EN 50522 a double earth
+  fault).
 
 ## 10 How the statements are checked { #checks }
 
