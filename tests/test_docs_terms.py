@@ -28,7 +28,7 @@ def _prose(path: pathlib.Path) -> str:
 
 @pytest.fixture(scope="module")
 def texts() -> dict:
-    paths = [ROOT / "README.md"]
+    paths = [ROOT / "README.md", ROOT / "gui" / "README.md"]
     for folder, suffixes in PLACES:
         paths += [path for path in (ROOT / folder).rglob("*")
                   if path.suffix in suffixes and ".ipynb_checkpoints" not in path.parts]
