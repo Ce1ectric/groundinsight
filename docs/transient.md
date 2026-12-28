@@ -80,6 +80,11 @@ stationary solve, and without it the same
 place, with the same warning (`PHASE_PROXY`). Branches that lie in one
 [trench](explanation/trench.md) couple with all their conductors.
 
+**Electrodes in the same soil** influence each other in both solvers as in the
+[stationary solve](explanation/soil-coupling.md). An electrode of such a group with
+an `L_formula` or a `C_formula` is refused: nothing in the model says how much of
+the current beside its resistance the neighbours feel.
+
 **Which sources take part.** A source with a waveform injects if it feeds the
 fault in the stationary solve as well: active branches connect it to the fault
 bus, and it belongs to the voltage level that carries the fault. Any other one
@@ -293,7 +298,8 @@ phase conductor by a mutual resistance and inductance. The unknowns are
   `to_bus`), and the loops of the [phase currents](#phase-currents).
 
 A shield without an inductance is part of the conductance matrix $G$ of the
-electrodes.
+electrodes, and so are the [mutual resistances](explanation/soil-coupling.md#the-model)
+of electrodes in the same soil.
 
 ### Equations
 

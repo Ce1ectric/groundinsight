@@ -74,6 +74,7 @@ Data model::
       "sources":  {name: {"bus": str, "kind": "current", "I": complex}
                    | {"bus": str, "kind": "voltage", "E": complex, "Zsrc": complex}},
       "mutuals":  {(name, name): complex},   # optional: branches in one trench
+      "soil":     {(bus, bus): float},       # optional: electrodes in the same soil
       "fault_bus": str,
       "scaling": float,
     }
@@ -88,6 +89,15 @@ and shield, shield and phase conductor, phase conductor and phase conductor
 alike. :func:`trench_mutuals` computes it from the fields of the branches and
 from the published formula in 30 digits (``mpmath``), so neither the geometry
 nor the impedance comes from the package.
+
+Electrodes in the same soil
+---------------------------
+``"soil"`` holds the potential in Ohm that one ampere from the electrode of one
+bus brings to that of another, every pair once. The electrodes named there get
+a current of their own as an unknown and the law
+``u_k - z_k * I_k = sum(M_kj * I_j)``, while the package inverts the matrix of
+these laws and stamps the result. :func:`soil_mutuals` reads the couplings of a
+network.
 """
 
 from __future__ import annotations
@@ -224,6 +234,44 @@ def trench_mutuals(network, frequency: float) -> Dict[Tuple[str, str], complex]:
     return mutuals
 
 
+def soil_mutuals(network) -> Dict[Tuple[str, str], float]:
+    """What the electrodes of the couplings of a network do to each other, now.
+
+    A coupling is calculated for one resistivity at every bus. Another one
+    scales what two electrodes do to each other with the geometric mean of the
+    two ratios.
+
+    Parameters
+    ----------
+    network : groundinsight.Network
+        The network.
+
+    Returns
+    -------
+    dict of tuple of str to float
+        Mutual resistance in Ohm for every pair of active buses, once.
+    """
+    mutuals = {}
+    for coupling in network.electrode_couplings.values():
+        places = [(i, name) for i, name in enumerate(coupling.buses) if network.buses[name].active]
+        for (i, first), (j, second) in itertools.combinations(places, 2):
+            ratio = 1.0
+            for k, name in ((i, first), (j, second)):
+                ratio *= network.buses[name].specific_earth_resistance / coupling.rho_Ohm_m[k]
+            mutuals[first, second] = coupling.resistance_Ohm[i][j] * math.sqrt(ratio)
+    return mutuals
+
+
+def _in_one_soil(net: dict) -> Dict[str, List[Tuple[str, float]]]:
+    """For every electrode in ``net["soil"]`` the others and the mutual resistances."""
+    others: Dict[str, List[Tuple[str, float]]] = {}
+    for (first, second), resistance in net.get("soil", {}).items():
+        if all(net["buses"][b].get("active", True) and has_electrode(net, b) for b in (first, second)):
+            others.setdefault(first, []).append((second, resistance))
+            others.setdefault(second, []).append((first, resistance))
+    return others
+
+
 def _neighbours(net: dict) -> Dict[str, List[Tuple[str, complex]]]:
     """Per branch the branches in its trench and the impedance to each of them.
 
@@ -310,6 +358,7 @@ def reference_network(network, frequency: float, fault: str) -> dict:
         "branches": branches,
         "sources": sources,
         "mutuals": trench_mutuals(network, frequency),
+        "soil": soil_mutuals(network),
         "fault_bus": fault_obj.bus,
         "scaling": scaling,
     }
@@ -691,8 +740,8 @@ def has_electrode(net: dict, bus: str) -> bool:
 def linked_groups(net: dict, bus: str) -> List[List[str]]:
     """The earthing groups that carry a current when one is injected at ``bus``.
 
-    The group of ``bus`` first, then those a trench couples to it, directly
-    or through a third one.
+    The group of ``bus`` first, then those a trench or the soil couples to it,
+    directly or through a third one.
 
     Parameters
     ----------
@@ -708,8 +757,12 @@ def linked_groups(net: dict, bus: str) -> List[List[str]]:
     """
     shields = _shield_branches(net, {b: i for i, b in enumerate(_active_buses(net))})
     neighbours = _neighbours(net)
+    in_one_soil = _in_one_soil(net)
     groups = [earthing_group(net, bus)]
     for group in groups:  # grows while it is read
+        for other in [other for b in group for other, _ in in_one_soil.get(b, [])]:
+            if not any(other in known for known in groups):
+                groups.append(earthing_group(net, other))
         for n in shields:
             if net["branches"][n]["a"] not in group:
                 continue
@@ -722,8 +775,9 @@ def linked_groups(net: dict, bus: str) -> List[List[str]]:
 def driving_point_system(net: dict, bus: str) -> Tuple[np.ndarray, np.ndarray, List[str]]:
     """The MNA system of the earthing group of ``bus``, one ampere injected there.
 
-    Unknowns: the potential of every bus of :func:`linked_groups` and the
-    current of every shield inside them -- the formulation of
+    Unknowns: the potential of every bus of :func:`linked_groups`, the
+    current of every shield inside them and of every electrode that shares the
+    soil with another -- the formulation of
     :func:`solve_oneway`, without source, phase current or Thevenin loop. A
     group that only a trench links to ``bus`` may have no electrode; its first
     bus is then its reference, at 0 V.
@@ -746,12 +800,20 @@ def driving_point_system(net: dict, bus: str) -> Tuple[np.ndarray, np.ndarray, L
     n_bus = len(buses)
     shields = _shield_branches(net, bus_index)
     neighbours = _neighbours(net)
-    size = n_bus + len(shields)
+    in_one_soil = _in_one_soil(net)
+    electrode = {b: n_bus + len(shields) + k for k, b in enumerate(b for b in buses if b in in_one_soil)}
+    size = n_bus + len(shields) + len(electrode)
     A = np.zeros((size, size), dtype=complex)
     rhs = np.zeros(size, dtype=complex)
     for b in buses:
-        if has_electrode(net, b):
+        if has_electrode(net, b) and b not in electrode:
             A[bus_index[b], bus_index[b]] += 1.0 / complex(net["buses"][b]["z"])
+    for b, column in electrode.items():
+        A[bus_index[b], column] += 1.0
+        A[column, bus_index[b]] += 1.0
+        A[column, column] -= complex(net["buses"][b]["z"])
+        for other, resistance in in_one_soil[b]:
+            A[column, electrode[other]] -= resistance
     for k, n in enumerate(shields):
         d = net["branches"][n]
         ia, ib = bus_index[d["a"]], bus_index[d["b"]]
@@ -888,6 +950,10 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
         c += 1
     column[("IF",)] = c
     c += 1
+    in_one_soil = _in_one_soil(net)
+    for b in in_one_soil:
+        column[("Ia", b)] = c
+        c += 1
     size = c
     A = np.zeros((size, size), dtype=complex)
     rhs = np.zeros(size, dtype=complex)
@@ -909,7 +975,9 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
         r += 1
     for b in buses:  # earth KCL
         z = net["buses"][b]["z"]
-        if z is not None and not _isinf(z):
+        if b in in_one_soil:
+            A[r, column[("Ia", b)]] += 1.0
+        elif z is not None and not _isinf(z):
             A[r, column[("u", b)]] += 1.0 / complex(z)
         for n in branches:
             if not has_shield[n]:
@@ -924,6 +992,11 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
                 A[r, column[("I", s)]] += 1.0
         if b == fault_bus:
             A[r, [column[("IF",)], *(column[("I", s)] for s in outside)]] -= 1.0
+        r += 1
+    for b, others in in_one_soil.items():  # electrodes in the same soil
+        A[r, column[("u", b)]] += 1.0
+        for other, resistance in [(b, complex(net["buses"][b]["z"])), *others]:
+            A[r, column[("Ia", other)]] -= resistance
         r += 1
     neighbours = _neighbours(net)
     for n in branches:  # branch laws
@@ -975,7 +1048,8 @@ def solve_coupled(net: dict, R_F: complex = 0.0) -> dict:
                 for n in net["branches"]},
         "I_p": {n: (complex(x[column[("Ip", n)]]) if n in branches and has_phase[n] else 0j)
                 for n in net["branches"]},
-        "I_a": {b: (0j if net["buses"][b]["z"] is None or _isinf(net["buses"][b]["z"])
+        "I_a": {b: (complex(x[column[("Ia", b)]]) if b in in_one_soil
+                    else 0j if net["buses"][b]["z"] is None or _isinf(net["buses"][b]["z"])
                     else u[b] / complex(net["buses"][b]["z"])) for b in buses},
         "I_src": {s: complex(x[column[("I", s)]]) for s in sources},
         "I_F": complex(x[column[("IF",)]] + sum(x[column[("I", s)]] for s in outside)),

@@ -195,6 +195,7 @@ nav:
       - Impedance formulas and where they come from: explanation/formulas.md
       - Phase currents in rings and meshes: explanation/phase-currents.md
       - Cables in one trench: explanation/trench.md
+      - Electrodes in the same soil: explanation/soil-coupling.md
       - Reduction factors and earthing impedance: explanation/reduction-factors.md
       - Capacitive currents and the reduction factor: explanation/capacitive-currents.md
       - Touch voltage and transferred potential: explanation/touch-and-transfer.md
@@ -217,6 +218,7 @@ nav:
       - Location response bracket: examples/bus_response_extremes.ipynb
       - Phase currents in meshes: examples/mesh_phase_currents.ipynb
       - Cables in one trench: examples/cables_in_one_trench.ipynb
+      - Electrodes in the same soil: examples/electrodes_in_one_soil.ipynb
       - Direct-current studies: examples/dc_studies.ipynb
       - Thermal limits: examples/thermal_limits.ipynb
   - Reference:
@@ -245,6 +247,7 @@ nav:
           - Location response: api/response.md
           - Neutral-point elements and supply areas: api/supply.md
           - Cables in one trench: api/trench.md
+          - Electrodes in the same soil: api/electrode_coupling.md
           - Reference cases: api/reference.md
           - Standard library of types: api/library.md
           - Statistics and classification: api/statistics.md

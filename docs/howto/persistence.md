@@ -51,6 +51,11 @@ functions add the header, the encoding rules and the atomic write.
     place of a branch in a trench, which 2026.12.0 would drop to compute
     without the coupling between the cables; it refuses the file instead.
 
+!!! warning "Changed in schema version 4"
+    The layout is that of version 2 again. The new version number stands for the
+    [electrode couplings](../explanation/soil-coupling.md) of the network. Releases
+    up to 2026.12.3 would compute without them; they refuse the file instead.
+
 ## Diagram, views and types
 
 A front end saves more than the network: where each element is drawn

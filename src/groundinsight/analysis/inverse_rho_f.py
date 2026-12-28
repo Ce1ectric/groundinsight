@@ -56,8 +56,10 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 import numpy as np
 import polars as pl
 
+from .._electrodes import coupling_of
 from .._proximity import proximity_cases
 from .._state import NetworkState
+from ..diagnostics import listed
 from ..models.core_models import ComplexNumber, Fault, Network
 from ..network_operations import run_fault
 from ..progress import StudyHooks
@@ -153,8 +155,10 @@ def evaluate_max_epr_under_k(
     Raises
     ------
     ValueError
-        If ``bus_names`` is empty, ``k`` does not have length 5, or any
-        name is not in the network.
+        If ``bus_names`` is empty, ``k`` does not have length 5, any name is
+        not in the network, or an electrode is influenced by others through
+        the soil (:class:`~groundinsight.ElectrodeCoupling`), which was
+        calculated with the electrodes the network has.
 
     Examples
     --------
@@ -172,6 +176,18 @@ def evaluate_max_epr_under_k(
         fault_scalings=fault_scalings,
         run_fault_kwargs=run_fault_kwargs,
     )
+
+
+def _refuse_coupled_electrodes(network: Network, bus_names: List[str]) -> None:
+    """Raise a ``ValueError`` if a coupling was calculated with electrodes the search would replace."""
+    coupled = [bus for bus in bus_names if coupling_of(network, bus) is not None]
+    if coupled:
+        raise ValueError(
+            f"The electrodes at {listed(coupled)} influence each other through the soil (electrode coupling "
+            f"'{coupling_of(network, coupled[0])}'), and that was calculated with the electrodes the network has. "
+            "The search replaces them by others, for which it does not hold. Remove the coupling "
+            "(network.remove_electrode_coupling) to search without it."
+        )
 
 
 def _evaluate_max_epr_under_k(
@@ -227,6 +243,7 @@ def _evaluate_max_epr_under_k(
     missing = [b for b in bus_names if b not in network.buses]
     if missing:
         raise ValueError(f"Unknown bus(es) in network: {missing!r}.")
+    _refuse_coupled_electrodes(network, bus_names)
 
     rfk: Dict[str, Any] = dict(run_fault_kwargs) if run_fault_kwargs else {}
     if fault_scalings is None:

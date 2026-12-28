@@ -71,7 +71,8 @@ A characteristic is computed for one electrode alone in the soil. The
 factor and the impedance describe that electrode as long as its potential
 funnel is its own. In a network, electrodes connected by cable screens or a
 PEN carry currents of their own; when they lie close together, each raises
-the soil potential at the others. The network model does not see that: it
+the soil potential at the others. A network without a
+[coupling between them](soil-coupling.md) does not see that: it
 connects the electrode impedances through the conductors, which amounts to
 connecting the electrodes in parallel, and leaves out the *mutual
 resistance* between them. Two things change:
@@ -79,11 +80,15 @@ resistance* between them. Two things change:
 - **The earthing impedance is too low.** The neighbours lift the potential
   of each electrode, so the same current needs a higher $U_E$ than the
   parallel connection says.
-- **The touch factor is too high.** The neighbours lift the surface around
-  the station as well, so the surface is closer to the electrode potential
-  and the touch voltage is a smaller part of it.
+- **The touch factor no longer holds.** Where the neighbours lift the surface
+  around the station as well, the surface is closer to the electrode potential
+  and the touch voltage is a smaller part of it. An electrode that takes current
+  out of the soil, as a house behind a broken PEN does, has a larger touch
+  voltage than the factor gives
+  ([an example](soil-coupling.md#touch-voltages)).
 
-The two errors partly cancel in $U_\mathrm{vT}$, but not completely.
+In the first case the two errors partly cancel in $U_\mathrm{vT}$, but not
+completely.
 
 ### An example
 
@@ -124,8 +129,8 @@ difference goes to zero.
 
 ### What the network says itself
 
-The network leaves the mutual resistance out, but it can tell where that
-matters. `run_fault` and `run_fault_sweep` estimate it with every solve.
+Where the network has no mutual resistances, it can tell whether they matter.
+`run_fault` and `run_fault_sweep` estimate them with every solve.
 Electrodes far apart against their own size have the mutual resistance
 
 $$
@@ -176,9 +181,14 @@ of the lower layer, 500 Ω·m:
 
 ### What to do
 
-- **Characterise a closely coupled system as one.** A station with the
-  houses on its PEN, a meshed settlement, a substation with its adjacent
-  buildings: compute the field of the whole system and attach the
+- **Enter the coupling.** groundfield calculates once what the electrodes do to
+  each other, and the network takes it into every solve
+  ([Electrodes in the same soil](soil-coupling.md),
+  [how-to](../howto/groundfield-characteristics.md#electrodes-close-together-their-coupling-in-the-network)).
+  Lines may open and stations may go out of service without a new field
+  calculation, and the touch voltages come from the field.
+- **Characterise a system with very many electrodes as one.** For an LV network
+  with a hundred houses, compute the field of the whole system and attach the
   impedance seen at the feed to the bus where the fault current enters
   (`characterize(..., quantity="input")`,
   [how-to](../howto/groundfield-characteristics.md#electrodes-close-together-one-characteristic-at-the-feed)).
@@ -190,10 +200,9 @@ of the lower layer, 500 Ω·m:
   still 8 % at 200 m. The network [reports](#what-the-network-says-itself)
   electrodes that are not far enough apart.
 - **A system characteristic is valid for that system.** It describes the
-  houses as they were computed. A study that changes them — an outage of a
-  house electrode, a new building — needs a new characterisation;
-  modelling the mutual resistance between buses in the network itself is
-  not part of the package.
+  houses as they were computed. A study that changes them — a broken PEN, an
+  outage of a house electrode, a new building — needs a new characterisation,
+  or the coupling, which only a new building changes.
 
 ## Relation to the EPR bound
 

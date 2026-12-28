@@ -46,6 +46,8 @@ rise at the fault bus stays at or below `u_limit`.
   `c_bounds` checks that the earth potential rise grows with `c`, which a
   bisection assumes; a formula whose reactance does not scale with ρ can turn,
   and the search then says so instead of returning a wrong maximum.
+- Electrodes [in the same soil](../explanation/soil-coupling.md) keep influencing
+  each other: their mutual resistances follow `c` as well.
 - The network is left as it was, also when the search fails or is cancelled
   (`should_cancel=`); `progress=` reports every solve.
 - Every trial after the first one per fault location re-solves only the

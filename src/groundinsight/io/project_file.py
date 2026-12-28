@@ -8,7 +8,7 @@ writes and :func:`load_project` (and :func:`load_network_from_json`) reads:
 two header keys and five sections::
 
     {
-        "schema_version": 3,
+        "schema_version": 4,
         "groundinsight_version": "2026.12.0",
         "network": { ... the network's model_dump_json ... },
         "diagram": { ... the Diagram, or null ... },
@@ -85,6 +85,11 @@ Version 3 adds the place of a branch in a trench (the ``trench*`` fields of
 :class:`~groundinsight.Branch`). The layout is that of version 2; 2026.12.0
 would drop the fields and compute without the coupling between the branches.
 
+Version 4 adds ``electrode_couplings``, the electrodes that influence each
+other through the soil (:class:`~groundinsight.ElectrodeCoupling`). The
+layout is that of version 3; an earlier release would drop the field and
+compute as if every electrode stood alone.
+
 When to increment :data:`SCHEMA_VERSION`
 ----------------------------------------
 Whenever a release writes something an earlier release would ignore or
@@ -121,7 +126,7 @@ from ..models.core_models import BranchType, BusType, Network
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION: int = 3
+SCHEMA_VERSION: int = 4
 """Version of the project-file layout this release writes, and the newest one
 it reads. See the module docstring for when it is incremented."""
 
@@ -280,7 +285,7 @@ def load_project(path: _PathLike) -> Project:
     >>> gi.save_project(path, gi.create_network(name="Süd", frequencies=[50.0]))
     >>> project = gi.load_project(path)
     >>> project.network.name, project.schema_version, project.diagram
-    ('Süd', 3, None)
+    ('Süd', 4, None)
     """
     return _read_project(os.fspath(path))
 
@@ -451,7 +456,7 @@ def project_from_json(text: str, source: str = "<text>") -> Project:
     >>> project = gi.project_from_json(gi.project_to_json(
     ...     gi.create_network(name="n", frequencies=[50.0]), gi.Diagram()))
     >>> project.schema_version, project.diagram == gi.Diagram()
-    (3, True)
+    (4, True)
     """
     return _parse_project(text, None, source)
 

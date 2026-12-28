@@ -25,10 +25,12 @@ what a front end gets instead, and they are deliberately plain:
   version it does not know (:data:`READABLE_DTO_SCHEMA_VERSIONS`) instead of
   guessing. Version 2 added the diagram and characteristic DTOs, the
   touch-voltage columns of the key figures and the rename, diagram and
-  characteristic commands, version 3 the trench fields of ``add_branch``.
-  All of them have a default, so a DTO or a request of an older version reads
-  unchanged; an older reader would refuse the new fields, hence the new
-  numbers.
+  characteristic commands, version 3 the trench fields of ``add_branch``, version 4 the table
+  ``electrode_couplings`` and the ``add_electrode_coupling`` and
+  ``remove_electrode_coupling`` commands.
+  All of them have a default or did not exist before, so a DTO or a request of
+  an older version reads unchanged; an older reader would refuse the new
+  fields and commands, hence the new numbers.
 * **Schemas of a REST API.** The DTOs are pydantic models, so they are the
   request and response schemas of a future HTTP layer as they stand:
   :func:`json_schemas` returns the JSON schema of every DTO, of the edit
@@ -117,12 +119,12 @@ __all__ = [
     "parse_job_request",
 ]
 
-DTO_SCHEMA_VERSION = 3
+DTO_SCHEMA_VERSION = 4
 """Version of the DTO layout this release writes. Incremented when a field
 changes its meaning or shape, or a field is added -- whenever a reader of the
 previous version would misread or refuse a DTO of this one."""
 
-READABLE_DTO_SCHEMA_VERSIONS = (1, 2, 3)
+READABLE_DTO_SCHEMA_VERSIONS = (1, 2, 3, 4)
 """Versions of the DTO layout this release reads. An older one lacks the fields
 added since, which take their defaults."""
 
@@ -387,7 +389,7 @@ class TableDTO(BaseDTO):
 
 class NetworkTablesDTO(BaseDTO):
     """
-    The input of a network as twelve tables.
+    The input of a network as thirteen tables.
 
     The tables are those of :meth:`Network.to_tables
     <groundinsight.Network.to_tables>`.
@@ -399,7 +401,8 @@ class NetworkTablesDTO(BaseDTO):
     tables : dict of str to TableDTO
         ``network``, ``frequencies``, ``bus_types``, ``branch_types``,
         ``buses``, ``branches``, ``sources``, ``source_values``, ``faults``,
-        ``fault_scalings``, ``neutrals``, ``neutral_harmonics`` -- in that order and with the pinned schema of
+        ``fault_scalings``, ``neutrals``, ``neutral_harmonics``,
+        ``electrode_couplings`` -- in that order and with the pinned schema of
         :data:`groundinsight.io.TABLE_SCHEMAS`. The type tables also list the
         session's catalogue types that no element uses yet.
     """

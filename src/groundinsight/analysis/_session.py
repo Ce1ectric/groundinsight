@@ -40,6 +40,8 @@ full. It does not try where the answer would need more than the diagonal:
 
 * a 0 Hz stand-in is in use -- its size follows the smallest impedance of the
   network, possibly a bus impedance the search changes;
+* electrodes influence each other through the soil -- a trial changes the
+  entries between them as well;
 * a bus gains or loses its electrode, or a value is shorted, open, NaN or
   not passive -- that changes what the solver treats as reference earth, or
   is an error the model reports in its own words;
@@ -185,6 +187,7 @@ class BusImpedanceSession:
         self._grid = parts.grid_admittance
         self._loop = parts.loop_admittance
         self._trench = parts.trench_admittance
+        self._soil = np.zeros((0, len(self._frequencies)), dtype=complex)  # see NodalParts.fixed_electrodes
         self._i_vectors = list(parts.i_vectors)
         # Frequencies whose phase currents came from the coupled solve: they
         # follow the electrodes, so a trial re-solves the coupled system
@@ -208,8 +211,9 @@ class BusImpedanceSession:
         -------
         BusImpedanceSession or None
             ``None`` when sessions are switched off, the network carries no
-            solved system of this fault, the system uses a 0 Hz stand-in
-            (whose size may follow the bus impedances).
+            solved system of this fault, or a trial would change more than
+            the diagonal of ``Y``
+            (:attr:`~groundinsight.electrical_network.NodalParts.fixed_electrodes`).
         """
         if not _ENABLED:
             return None
@@ -219,7 +223,7 @@ class BusImpedanceSession:
         if network.active_fault != fault or not electrical.u_vectors:
             return None
         parts = electrical.nodal_parts()
-        if parts is None or parts.dc_substitute:
+        if parts is None or parts.fixed_electrodes:
             return None
         fault_row = electrical.bus_indices.get(network.faults[fault].bus)
         if fault_row is None:
@@ -311,7 +315,7 @@ class BusImpedanceSession:
             bus_z[index] = new
         y_bus = bus_admittances(bus_z, self._present)
         matrices = assemble_nodal_matrices(
-            self._pattern, y_bus, self._grid, self._loop, self._trench, self._frequencies,
+            self._pattern, y_bus, self._grid, self._loop, self._trench, self._soil, self._frequencies,
         )
         factors = []
         for column, freq in enumerate(self._frequencies):

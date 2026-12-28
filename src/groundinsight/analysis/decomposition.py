@@ -42,7 +42,11 @@ whether, or for which fault, the network was solved.
 Because ``Z_side`` is source-free it does **not** change when the fault bus's
 own rho-f characteristic is varied -- which is the useful statement: the
 network's parallel contribution is a fixed property, the local electrode is the
-variable, and the total is their parallel combination.
+variable, and the total is their parallel combination. The one exception is an
+electrode that others influence through the soil
+(:class:`~groundinsight.ElectrodeCoupling`). ``Z_local`` is then the potential
+of the fault bus over the current its electrode still takes, higher than the
+impedance of the bus, and neither value holds for another electrode there.
 
 An earlier formulation isolated each side into its own sub-network instead. That
 is equivalent wherever the sides are galvanically separate, and **wrong in a
@@ -101,6 +105,7 @@ import numpy as np
 import polars as pl
 from pydantic import BaseModel, Field, field_validator
 
+from groundinsight._electrodes import coupling_of
 from groundinsight.electrical_network import EarthingNetwork, ElectricalNetwork, restricted_columns
 from groundinsight.models.core_models import Network
 from groundinsight.trench import TrenchImpedances, trench_groups
@@ -213,7 +218,9 @@ class CutAnalysis(BaseModel):
     branches : dict of str to list of str
         The branches of each cut, including the implicit ``"rest"`` side.
     z_local : dict of float to complex
-        Impedance of the fault bus's own electrode per frequency.
+        Impedance of the fault bus's own electrode per frequency; with
+        neighbours that raise it through the soil, its potential over its
+        current.
     z_side : dict of str to dict of float to complex
         Impedance of each direction, from source-free current division.
     z_parallel : dict of float to complex
@@ -680,6 +687,42 @@ def _validate_cuts(
     return resolved, incident
 
 
+def _local_impedance(
+    earthing: EarthingNetwork, network: Network, fault_bus: str, freq: float,
+    u: Optional[Dict[str, complex]], influenced: bool,
+) -> Optional[complex]:
+    """
+    Impedance of the fault bus's own electrode, alone or raised by its neighbours.
+
+    Parameters
+    ----------
+    earthing : EarthingNetwork
+        The assembled network.
+    network : Network
+        The network.
+    fault_bus : str
+        Name of the fault bus.
+    freq : float
+        The frequency.
+    u : dict of str to complex, optional
+        The potentials of the unit injection, or ``None`` if there is none.
+    influenced : bool
+        Whether other electrodes raise this one through the soil.
+
+    Returns
+    -------
+    complex, optional
+        The impedance, or ``None`` if the bus has none, or, for an
+        influenced electrode, if the unit injection carries no current here.
+    """
+    local = _resolve(earthing, network.buses[fault_bus].impedance.get(freq), freq)
+    if not influenced or local is None or u is None:
+        return local
+    potentials = np.array([[u[bus]] for bus in earthing.bus_indices])
+    current = earthing.electrode_currents(freq, potentials)[earthing.bus_indices[fault_bus], 0]
+    return complex(u[fault_bus] / current) if current else None
+
+
 def analyze_cuts(
     network: Network,
     *,
@@ -763,13 +806,12 @@ def analyze_cuts(
     identity_residual: Dict[float, float] = {}
 
     infinite = complex(np.inf, 0.0)
+    influenced = coupling_of(network, fault_bus) is not None
     for freq in frequencies:
-        local = _resolve(
-            earthing, network.buses[fault_bus].impedance.get(freq), freq
-        )
+        u = _unit_injection(earthing, fault_bus, freq)
+        local = _local_impedance(earthing, network, fault_bus, freq, u, influenced)
         z_local[freq] = local if local is not None else infinite
 
-        u = _unit_injection(earthing, fault_bus, freq)
         if u is None:
             z_driving_point[freq] = infinite
             for name in resolved:

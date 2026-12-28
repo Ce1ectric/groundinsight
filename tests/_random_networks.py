@@ -24,6 +24,7 @@ What it draws from:
 
 from __future__ import annotations
 
+import math
 import random
 from typing import Dict, NamedTuple, Optional
 
@@ -131,6 +132,41 @@ def network(seed: int, levels: bool = False) -> Case:
     scalings = {f: round(rnd.uniform(0.2, 1.2), 2) for f in net.frequencies}
     scalings = rnd.choice([{}, {}, scalings, {net.frequencies[-1]: 0.7}, dict.fromkeys(net.frequencies, 0.0)])
     return Case(net, scalings, rnd.choice([None, None, 20.0, 110.0]) if levels else None)
+
+
+def couple_electrodes(net: gi.Network, seed: int) -> None:
+    """
+    Put the electrodes of a network into the same soil, in groups of two to five.
+
+    The electrodes of a group lie at random places. The mutual resistance of
+    two of them falls with their distance from nearly the geometric mean of
+    their own resistances, where they almost touch, to about 1 % of it. A bus
+    can be in a group without having an electrode, or out of service.
+
+    Parameters
+    ----------
+    net : gi.Network
+        A network of :func:`network`, changed in place.
+    seed : int
+        Seed of the generator.
+    """
+    rnd = random.Random(seed)
+    names = rnd.sample(list(net.buses), len(net.buses))
+    while len(names) > 1:
+        group = [names.pop() for _ in range(min(rnd.randint(2, 5), len(names)))]
+        if len(group) < 2 or rnd.random() < 0.2:
+            continue
+        places = [complex(rnd.uniform(0, 3), rnd.uniform(0, 3)) for _ in group]
+        first = net.frequencies[0]
+        own = [abs(net.buses[name].impedance[first].real) for name in group]
+        own = [resistance if 0 < resistance < 1e6 else 10.0 for resistance in own]
+        net.add_electrode_coupling(gi.ElectrodeCoupling(
+            name=f"soil at {group[0]}", buses=group,
+            resistance_Ohm=[[math.sqrt(r_i * r_j) * math.exp(-abs(p_i - p_j)) for r_j, p_j in zip(own, places, strict=True)]
+                            for r_i, p_i in zip(own, places, strict=True)],
+            # The network has at most the resistivity of the field calculation.
+            rho_Ohm_m=[net.buses[name].specific_earth_resistance * rnd.choice([1.0, 1.0, 2.0, 5.0]) for name in group],
+        ))
 
 
 def _add_stations(net: gi.Network, rnd: random.Random, count: int) -> None:

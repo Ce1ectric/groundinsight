@@ -109,6 +109,7 @@ from pydantic import BaseModel, Field
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 
+from groundinsight._electrodes import coupling_of
 from groundinsight.electrical_network import restricted_columns
 from groundinsight.models.core_models import Network
 from groundinsight.utils.compat import renamed_parameters
@@ -797,7 +798,9 @@ def bus_response(
     Raises
     ------
     ValueError
-        If the fault has not been solved, if the bus is unknown or inactive, or
+        If the fault has not been solved, if the bus is unknown or inactive, if
+        its electrode is influenced by others through the soil
+        (:class:`~groundinsight.ElectrodeCoupling`), or
         if the network without that electrode has no path to reference earth --
         in which case there is nothing to characterise, because the location's
         behaviour *is* its own electrode.
@@ -852,6 +855,14 @@ def bus_response(
         raise ValueError(
             f"Bus '{target}' is not part of the solved system of network "
             f"'{network.name}'. Active buses: {known}."
+        )
+
+    coupling = coupling_of(network, target)
+    if coupling is not None:
+        raise ValueError(
+            f"Bus '{target}' belongs to the electrode coupling '{coupling}': its electrode and its neighbours "
+            f"influence each other through the soil, so it is not one shunt that could be exchanged in a closed "
+            f"form. Change the earthing impedance of the bus and call run_fault again for each electrode."
         )
 
     index = electrical.bus_indices

@@ -237,7 +237,7 @@ worst.
 
 ## Networks as tables
 
-`gi.network_from_tables(...)` builds a network from twelve tables — Polars
+`gi.network_from_tables(...)` builds a network from thirteen tables — Polars
 frames, CSV files or a directory of `<table>.csv` files — and
 `Network.to_tables()` exports one in exactly that form. The schema is pinned
 in `groundinsight.io.TABLE_SCHEMAS` (column order and dtype); required
@@ -256,6 +256,7 @@ the model default (`None` where the field accepts it).
 - `fault_scalings`: **`fault`**, **`frequency_Hz`**, **`scaling`** — long format; a fault without rows scales every frequency with 1.0.
 - `neutrals`: **`name`**, **`kind`**, **`bus`**, **`voltage_level`**, `nominal_frequency`, `coil_current`, `active_residual_current`, `current_real`, `current_imag`, `remaining_capacitive_current`, `active`, `description` — the neutral-point elements; `kind` is `isolated`, `resonant` or `low_impedance`, the columns of the other kinds stay empty.
 - `neutral_harmonics`: **`neutral`**, **`frequency_Hz`**, **`real`**, `imag` — long format; the `harmonic_currents` of the elements in A.
+- `electrode_couplings`: **`coupling`**, **`bus_a`**, **`bus_b`**, **`resistance_Ohm`**, `rho_Ohm_m`, `description` — long format, one row per electrode (`bus_a` = `bus_b`, with its `rho_Ohm_m`) and one per pair: the resistance matrix of [electrodes in the same soil](../explanation/soil-coupling.md); `description` stands in the first row of a coupling.
 
 Only `frequencies`, `bus_types` and `buses` are required. The tables hold
 *input* only: the impedance dictionaries are evaluated from the type
@@ -326,7 +327,7 @@ text. The file holds two header keys and five sections:
 
 ```json
 {
-    "schema_version": 3,
+    "schema_version": 4,
     "groundinsight_version": "2026.12.0",
     "network": {
         "name": "Umspannwerk Süd",
@@ -363,14 +364,16 @@ text. The file holds two header keys and five sections:
 | *(absent)* | 0.6.0 and earlier | the model dump only — read unchanged |
 | `1` | 2026.11.x | the two header keys next to the fields of the model dump |
 | `2` | 2026.12.0 | the two header keys and the sections `network` (the model dump), `diagram`, `views`, `types` (catalogue types no element uses) and `criteria` (assessment criteria); the last two are optional when reading |
-| `3` | later releases | as version 2; the branches may name their place in a trench |
+| `3` | 2026.12.1 to 2026.12.3 | as version 2; the branches may name their place in a trench |
+| `4` | later releases | as version 3; the network may hold `electrode_couplings`, electrodes that influence each other through the soil |
 
 A file with a newer `schema_version` than the running release supports is
 refused with a `ValueError` that names both versions, instead of being read
 with whatever the newer release added silently dropped. The version is
 incremented whenever a release writes something an earlier release would
 ignore or misread. Version 2 added the earthing characteristics, which change
-the bus impedances, version 3 the coupling between the branches of a trench.
+the bus impedances, version 3 the coupling between the branches of a trench,
+version 4 the coupling between electrodes in the same soil.
 The envelope of version 2 makes a reader that knows no schema version
 (`gi.Network.model_validate_json`, 0.6.0) fail on the missing network fields
 instead of computing without them. Read project files with

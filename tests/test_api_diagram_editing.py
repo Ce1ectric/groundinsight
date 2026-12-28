@@ -330,12 +330,15 @@ def test_every_new_command_undoes_and_redoes_exactly():
 def test_the_catalogues_cover_every_command():
     from tests.test_audit_pass19_service_layer import _command_catalogue
 
-    # The characteristic commands, Batch, the criteria and the neutral-point
-    # elements have their own tests (tests/test_assessment.py for
-    # set_criteria, tests/test_api_neutrals.py for the neutrals).
+    # The characteristic commands, Batch, the criteria, the neutral-point
+    # elements and the electrode couplings have their own tests
+    # (tests/test_assessment.py for set_criteria, tests/test_api_neutrals.py
+    # for the neutrals, tests/test_api_electrode_couplings.py for the
+    # electrode couplings).
     characteristic_ops = {"set_characteristic", "clear_characteristic", "import_characteristic",
                           "batch", "add_view", "update_view", "remove_view", "set_colour_scheme",
-                          "set_criteria", "add_neutral", "update_neutral", "remove_neutral", "rename_neutral"}
+                          "set_criteria", "add_neutral", "update_neutral", "remove_neutral", "rename_neutral",
+                          "add_electrode_coupling", "remove_electrode_coupling"}
     covered = {c.op for c in _command_catalogue()} | {c.op for c in _catalogue()} | characteristic_ops
     assert covered == set(api.COMMAND_OPS)
 
@@ -427,13 +430,13 @@ def test_home_and_environment_variables_are_expanded(tmp_path, monkeypatch):
 # --- DTO schema version -----------------------------------------------------
 
 
-def test_dto_version_3_is_written_and_version_1_is_read():
-    assert api.DTO_SCHEMA_VERSION == 3
-    assert api.READABLE_DTO_SCHEMA_VERSIONS == (1, 2, 3)
+def test_dto_version_4_is_written_and_version_1_is_read():
+    assert api.DTO_SCHEMA_VERSION == 4
+    assert api.READABLE_DTO_SCHEMA_VERSIONS == (1, 2, 3, 4)
     old = {"dto_schema_version": 1, "op": "remove_bus", "name": "b7"}
     assert api.parse_command(old).name == "b7"
     row = api.ElementRefDTO.model_validate({"dto_schema_version": 1, "kind": "bus", "name": "b"})
     assert row.kind == "bus"
     with pytest.raises(ValueError):
-        api.ElementRefDTO.model_validate({"dto_schema_version": 4, "kind": "bus", "name": "b"})
-    assert api.ElementRefDTO(kind="bus", name="b").dto_schema_version == 3
+        api.ElementRefDTO.model_validate({"dto_schema_version": 5, "kind": "bus", "name": "b"})
+    assert api.ElementRefDTO(kind="bus", name="b").dto_schema_version == 4

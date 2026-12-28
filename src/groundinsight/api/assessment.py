@@ -82,10 +82,16 @@ def _touch(network: gi.Network, fault: str, criteria: CriteriaDTO, t_k: Optional
         notes.append("touch voltage: the limit is a curve and neither the fault nor the criteria give t_F")
         return {}
     frame = _quietly(gi.check_touch_voltages, network, fault, criteria.u_touch_limit, t_k_s=t_k)
-    rows = {row["bus_name"]: row for row in frame.iter_rows(named=True)}
-    if not any(row["U_vT_V"] is not None for row in rows.values()):
-        notes.append("touch voltage: no bus has a tabulated touch factor")
-    return rows
+    notes.extend(f"touch voltage: {reason}" for reason in _without_touch_voltage(network.results[fault], frame))
+    return {row["bus_name"]: row for row in frame.iter_rows(named=True)}
+
+
+def _without_touch_voltage(result: gi.Result, frame: pl.DataFrame) -> List[str]:
+    """Why buses of the touch-voltage check have no value, where that is not plain from the bus itself."""
+    left_out = [record.message for record in result.diagnostics if record.code == "TOUCH_FACTORS_NOT_USED"]
+    if not left_out and frame["U_vT_V"].is_null().all():
+        return ["no bus has a tabulated touch factor"]
+    return left_out
 
 
 def _thermal(network: gi.Network, fault: str, criteria: CriteriaDTO, t_k: Optional[float],

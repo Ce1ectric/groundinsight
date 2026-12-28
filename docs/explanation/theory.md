@@ -7,6 +7,7 @@ measurements or analytical expressions. The pages next to it go deeper into
 single parts of the model: [impedance formulas](formulas.md),
 [phase currents in rings and meshes](phase-currents.md),
 [cables in one trench](trench.md),
+[electrodes in the same soil](soil-coupling.md),
 [reduction factors and the earthing impedance](reduction-factors.md),
 [splitting the network and the location response](decomposition.md) and
 [direct current](dc.md).
@@ -299,12 +300,13 @@ lists what has been checked against what.
    other than what the formulas contain. The transient solvers drop the
    phasor assumption, not the lumped one.
 2. **Lumped electrodes in homogeneous soil.** Every bus is one impedance to
-   remote earth; neighbouring electrodes do not couple resistively; the soil
-   is one `rho` per bus and per branch. The model gives earth potential rises,
-   not touch or step voltages and not the potential on the surface. Where
-   electrodes stand too close together for this, the diagnostics of the result
-   say so, with an estimate of the effect: see
-   [Electrodes that see each other](touch-and-transfer.md#what-the-network-says-itself).
+   remote earth, and the soil is one `rho` per bus and per branch. The model gives
+   earth potential rises, not touch or step voltages and not the potential on the
+   surface. Electrodes influence each other only where the input says how strongly,
+   with a matrix from a field calculation: see
+   [Electrodes in the same soil](soil-coupling.md). Where they stand too close
+   together and the entry is missing, the diagnostics of the result say so, with
+   [an estimate of the effect](touch-and-transfer.md#what-the-network-says-itself).
 3. **Phase conductor and shield of a branch, coupled.** Per branch the
    faulted phase conductor and the shield are one 2x2 impedance matrix, both
    loops with earth return, and phase conductors, shields and electrodes are

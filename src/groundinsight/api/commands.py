@@ -65,6 +65,7 @@ __all__ = [
     "AddBranchType",
     "AddBus",
     "AddBusType",
+    "AddElectrodeCoupling",
     "AddFault",
     "AddSource",
     "AddView",
@@ -81,6 +82,7 @@ __all__ = [
     "RemoveBranchType",
     "RemoveBus",
     "RemoveBusType",
+    "RemoveElectrodeCoupling",
     "RemoveFault",
     "RemoveSource",
     "AddNeutral",
@@ -330,8 +332,8 @@ def _restore_order(network: gi.Network, collection: str, order: List[str]) -> No
     network : Network
         The network.
     collection : str
-        ``"buses"``, ``"branches"``, ``"sources"``, ``"faults"`` or
-        ``"results"``.
+        ``"buses"``, ``"branches"``, ``"sources"``, ``"neutrals"``,
+        ``"electrode_couplings"``, ``"faults"`` or ``"results"``.
     order : list of str
         The former key order.
     """
@@ -1273,6 +1275,115 @@ class RemoveNeutral(Command):
         _restore_order(context.network, "neutrals", order)
 
 
+# ---------------------------------------------------------------------------
+# electrode couplings
+# ---------------------------------------------------------------------------
+
+
+class AddElectrodeCoupling(Command):
+    """
+    Add an electrode coupling (``Network.add_electrode_coupling``).
+
+    The matrix is usually calculated by a field program: see
+    :func:`groundinsight.integrations.groundfield.adapt`. This command lets a
+    front end enter one by hand, from a report of another program, or write
+    one back unchanged (for example shrunk, see
+    :func:`~groundinsight.api.editing.removal`).
+
+    Attributes
+    ----------
+    name : str
+        Name of the coupling.
+    buses : list of str
+        Its buses.
+    resistance_Ohm : list of list of float
+        The resistance matrix, one row per bus.
+    rho_Ohm_m : list of float
+        The specific earth resistance of every bus, for which the matrix
+        holds.
+    description : str, optional
+        Free text.
+    provenance : dict, optional
+        Where the matrix comes from, in the JSON form of
+        :class:`groundinsight.CharacteristicProvenance`.
+    overwrite : bool
+        Replaces a coupling of the same name.
+    """
+
+    op: Literal["add_electrode_coupling"] = "add_electrode_coupling"
+    name: str
+    buses: List[str]
+    resistance_Ohm: List[List[float]]
+    rho_Ohm_m: List[float]
+    description: Optional[str] = None
+    provenance: Optional[Dict[str, Any]] = None
+    overwrite: bool = False
+
+    @property
+    def label(self) -> str:
+        """
+        ``add electrode coupling '<name>'``.
+
+        Returns
+        -------
+        str
+            The label in the undo history.
+        """
+        return f"add electrode coupling '{self.name}'"
+
+    def _apply(self, context: CommandContext) -> None:
+        network = context.network
+        old = network.electrode_couplings.get(self.name)
+        coupling = gi.ElectrodeCoupling.model_validate(self.model_dump(include=set(gi.ElectrodeCoupling.model_fields)))
+        network.add_electrode_coupling(coupling, overwrite=self.overwrite)
+        self._undo = (old,)
+
+    def _revert(self, context: CommandContext) -> None:
+        network, (old,) = context.network, self._undo
+        if old is None:
+            network.remove_electrode_coupling(self.name)
+        else:
+            network.add_electrode_coupling(old, overwrite=True)
+
+
+class RemoveElectrodeCoupling(Command):
+    """
+    Remove an electrode coupling (``Network.remove_electrode_coupling``).
+
+    Attributes
+    ----------
+    name : str
+        The coupling.
+    """
+
+    op: Literal["remove_electrode_coupling"] = "remove_electrode_coupling"
+    name: str
+
+    @property
+    def label(self) -> str:
+        """
+        ``remove electrode coupling '<name>'``.
+
+        Returns
+        -------
+        str
+            The label in the undo history.
+        """
+        return f"remove electrode coupling '{self.name}'"
+
+    def _apply(self, context: CommandContext) -> None:
+        network = context.network
+        if self.name not in network.electrode_couplings:
+            raise CommandError(f"{self.label}: it does not exist")
+        order = list(network.electrode_couplings)
+        self._undo = (network.remove_electrode_coupling(self.name), order)
+
+    def _revert(self, context: CommandContext) -> None:
+        removed, order = self._undo
+        context.network.add_electrode_coupling(removed)
+        _restore_order(context.network, "electrode_couplings", order)
+
+
 class AddFault(Command):
     """
     Add a fault (``Network.add_fault``).
@@ -1860,7 +1971,10 @@ def _rename_bus(network: gi.Network, old: str, new: str) -> None:
 
 def _rewire(network: gi.Network, old: str, new: str, done: List[Any]) -> None:
     """
-    Point every branch end, source and fault at bus ``old`` to bus ``new``.
+    Point everything that refers to bus ``old`` to bus ``new``.
+
+    These are the branch ends, the sources, the faults and the electrode
+    couplings.
 
     Parameters
     ----------
@@ -1880,6 +1994,26 @@ def _rewire(network: gi.Network, old: str, new: str, done: List[Any]) -> None:
     for element in users:
         element.bus = new
         done.append(lambda e=element: setattr(e, "bus", old))
+    _rewire_coupling(network, old, new, done)
+
+
+def _rewire_coupling(network: gi.Network, old: str, new: str, done: List[Any]) -> None:
+    """
+    Give the electrode of bus ``old`` in a coupling to bus ``new``.
+
+    Parameters
+    ----------
+    network : Network
+        The network; both buses exist.
+    old, new : str
+        The former and the new bus.
+    done : list of callable
+        A change appends the call that reverses it.
+    """
+    for coupling in [c for c in network.electrode_couplings.values() if old in c.buses]:
+        buses = tuple(new if bus == old else bus for bus in coupling.buses)
+        network.add_electrode_coupling(coupling.model_copy(update={"buses": buses}), overwrite=True)
+        done.append(lambda c=coupling: network.add_electrode_coupling(c, overwrite=True))
 
 
 def _rename_branch(network: gi.Network, old: str, new: str) -> None:
@@ -2012,13 +2146,13 @@ class _Rename(Command):
 
 class RenameBus(_Rename):
     """
-    Rename a bus; branches, sources and faults follow, and so does its symbol.
+    Rename a bus; branches, sources, faults and electrode couplings follow, and so does its symbol.
 
     The library keeps elements under their name and refuses a rename in
-    place, so the command adds a renamed copy, rewires every branch, source
-    and fault to it and removes the old bus -- all through the library's
-    editing API, all or nothing. The bus keeps its position in the network
-    and overridden derived values.
+    place, so the command adds a renamed copy, rewires every branch, source,
+    fault and electrode coupling to it and removes the old bus -- all through
+    the library's editing API, all or nothing. The bus keeps its position in
+    the network and overridden derived values.
     """
 
     op: Literal["rename_bus"] = "rename_bus"
@@ -2958,6 +3092,8 @@ COMMAND_TYPES = (
     AddNeutral,
     UpdateNeutral,
     RemoveNeutral,
+    AddElectrodeCoupling,
+    RemoveElectrodeCoupling,
     AddFault,
     UpdateFault,
     RemoveFault,

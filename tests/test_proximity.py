@@ -535,7 +535,8 @@ def test_the_message_of_run_fault():
     assert record.message == (
         "Fault 'F': the electrodes at 'C', 'B', 'D' stand so close together that the current of each raises the "
         "potential at the others. The network leaves this out; by an estimate, Z_E is about 10 % higher and U_E about "
-        "10 % higher. A field program such as groundfield calculates such electrodes together.")
+        "10 % higher. Let groundfield calculate these electrodes together and enter their coupling "
+        "(groundinsight.integrations.groundfield.adapt).")
     assert record.elements == [("fault", "F"), ("bus", "C"), ("bus", "B"), ("bus", "D")]
     assert record.category == "ModelAssumptionWarning"
 
@@ -572,7 +573,7 @@ def test_a_fault_at_the_feeding_station_has_no_potential_to_speak_of():
     net = _row([4.0, 4.0], [0.03], [0.01], fault="A")
     record, = _solved(net)
     assert net.res_fault("F")["EPR_fault_V"][0] == 0.0
-    assert "by an estimate, Z_E is about 13 % higher. A field program" in record.message
+    assert "by an estimate, Z_E is about 13 % higher. Let groundfield" in record.message
 
 
 # --------------------------------------------------------------------------
@@ -595,8 +596,8 @@ def test_the_message_of_the_sweep():
     assert record.message == str(caught[0].message) == (
         "For a fault at 'A', 'B' (2 of 3 locations) the electrodes stand so close together that the current of each "
         "raises the potential at the others. The network leaves this out; by an estimate, Z_E is up to about 13 % "
-        "higher (at 'B') and U_E up to about 12 % lower (at 'B'). A field program such as groundfield calculates such "
-        "electrodes together.")
+        "higher (at 'B') and U_E up to about 12 % lower (at 'B'). Let groundfield calculate these electrodes together "
+        "and enter their coupling (groundinsight.integrations.groundfield.adapt).")
 
 
 def _swept(monkeypatch, net: gi.Network, **arguments) -> Dict[str, List[float]]:

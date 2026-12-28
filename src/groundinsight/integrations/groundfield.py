@@ -1,7 +1,7 @@
 # integrations/groundfield.py
 
 """
-Earthing characteristics from groundfield.
+Earthing characteristics from groundfield, and what electrodes close together do to each other.
 
 groundfield computes the field of an earthing arrangement and exports the
 result for groundinsight as a *BusType document*: a JSON object with the
@@ -51,8 +51,19 @@ How the document maps onto a characteristic
 
 The formula is untrusted text like any formula of a file and goes through
 the formula guard of :class:`~groundinsight.EarthingCharacteristic`.
+
+Electrodes close together
+-------------------------
+A characteristic belongs to one electrode that stands alone. What several do
+to each other through the soil is calculated by :func:`electrode_coupling`,
+:func:`adapt` enters it into a copy of a network, and :func:`touch_voltages`
+gives the touch voltages of a solved fault from the field of all electrode
+currents. Each program keeps its task: the lines, the sources and the faults
+are in the network, the places, the shapes and the soil of the electrodes in
+the world.
 """
 
+import cmath
 import hashlib
 import json
 import logging
@@ -60,11 +71,18 @@ import math
 import os
 import re
 from datetime import UTC, datetime
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
+import polars as pl
 
+from ..diagnostics import InputWarning, emit, listed
 from ..models.characteristic import CharacteristicProvenance, EarthingCharacteristic
+from ..models.core_models import RES_BUSES_SCHEMA
+from ..models.electrode_coupling import ElectrodeCoupling, mismatch_finding
+
+if TYPE_CHECKING:
+    from ..models.core_models import Network
 
 logger = logging.getLogger(__name__)
 
@@ -73,14 +91,18 @@ __all__ = [
     "BUSTYPE_SCHEMA_VERSIONS",
     "ELECTRODES",
     "EXTENSION_KEY",
+    "TOUCH_VOLTAGE_SCHEMA",
+    "adapt",
     "add_electrode",
     "available",
     "bustype_document",
     "characteristic_from_bustype_spec",
     "characterize",
+    "electrode_coupling",
     "electrode_world",
     "read_bustype_json",
     "scaled_soils",
+    "touch_voltages",
     "write_bustype_json",
 ]
 
@@ -786,7 +808,7 @@ def require_groundfield() -> Any:
         import groundfield
     except ImportError as exc:
         raise ImportError(
-            "characterize needs groundfield, the field solver: install it with "
+            "This calculation needs groundfield, the field solver: install it with "
             "'pip install groundfield' (until its release 2026.11.0 is on PyPI: "
             "'pip install -e <path to the groundfield repository>'). Reading and "
             "writing BusType documents needs no groundfield."
@@ -1554,3 +1576,410 @@ def available() -> bool:
     import importlib.util
 
     return importlib.util.find_spec("groundfield") is not None
+
+
+# ---------------------------------------------------------------------------
+# electrodes that influence each other through the soil
+# ---------------------------------------------------------------------------
+
+#: Column layout of :func:`touch_voltages`, that of the same columns of
+#: ``Network.res_buses``.
+TOUCH_VOLTAGE_SCHEMA: Dict[str, Any] = {
+    name: RES_BUSES_SCHEMA[name] for name in ("bus_name", "fault", "frequency_Hz", "is_rms", "EPR_V", "I_bus_A", "U_vT_V")
+}
+
+
+def _electrode_of_each_bus(
+    network: "Network", world: Any, electrodes: Optional[Mapping[str, str]]
+) -> Dict[str, str]:
+    """
+    Which electrode of a world is the one of which bus.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    world : groundfield.World
+        The electrodes.
+    electrodes : mapping of str to str, optional
+        Name of the electrode per bus, where the two differ.
+
+    Returns
+    -------
+    dict of str to str
+        Name of the electrode per bus, in the order of the network.
+
+    Raises
+    ------
+    ValueError
+        If a bus or an electrode does not exist, or if two buses have the
+        same electrode.
+    """
+    there = {electrode.name for electrode in world.electrodes}
+    if electrodes is None:
+        return {bus: bus for bus in network.buses if bus in there}
+    _refuse_wrong_electrodes(network, there, electrodes)
+    return {bus: electrodes[bus] for bus in network.buses if bus in electrodes}
+
+
+def _refuse_wrong_electrodes(network: "Network", there: Set[str], electrodes: Mapping[str, str]) -> None:
+    """
+    Refuse a mapping whose buses or electrodes do not exist, or that uses an electrode twice.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    there : set of str
+        Names of the electrodes of the world.
+    electrodes : mapping of str to str
+        Name of the electrode per bus.
+
+    Raises
+    ------
+    ValueError
+        If there is such a bus or electrode.
+    """
+    unknown = [bus for bus in electrodes if bus not in network.buses]
+    if unknown:
+        raise ValueError(f"electrodes names {listed(unknown)}, which the network '{network.name}' has no bus for.")
+    missing = [electrode for electrode in electrodes.values() if electrode not in there]
+    if missing:
+        raise ValueError(f"The world has no electrode {listed(missing)}. It has {listed(sorted(there))}.")
+    if len(set(electrodes.values())) < len(electrodes):
+        raise ValueError("electrodes gives two buses the same electrode. Enter it at one of them.")
+
+
+def electrode_coupling(
+    network: "Network",
+    world: Any,
+    *,
+    electrodes: Optional[Mapping[str, str]] = None,
+    engine: Any = None,
+    segment_length: float = 0.5,
+    name: str = "groundfield",
+    description: Optional[str] = None,
+) -> ElectrodeCoupling:
+    """
+    Calculate with groundfield how the electrodes of some buses influence each other.
+
+    One field calculation gives the resistance matrix of all electrodes
+    (``groundfield.solve_mutual_matrix``). :func:`adapt` enters it into a copy
+    of the network at once.
+
+    Parameters
+    ----------
+    network : Network
+        The network. The ``specific_earth_resistance`` its buses have now
+        belongs to the matrix.
+    world : groundfield.World
+        The electrodes at their places in the soil, homogeneous or of two
+        layers. Without the lines between them: those are in the network, and
+        what the world connects is one electrode to it. Sources are ignored.
+    electrodes : mapping of str to str, optional
+        Name of the electrode per bus. Without it every electrode belongs to
+        the bus of the same name.
+    engine : groundfield.Engine, optional
+        An engine of the caller, of the image family; its first frequency
+        counts. Without it one for 50 Hz is created.
+    segment_length : float
+        Segment length of the engine created here, in m.
+    name : str
+        Name of the coupling.
+    description : str, optional
+        A brief description.
+
+    Returns
+    -------
+    ElectrodeCoupling
+        The coupling, with the version of groundfield and the soil in its
+        ``provenance``.
+
+    Raises
+    ------
+    ImportError
+        If groundfield is not installed.
+    ValueError
+        If fewer than two buses have an electrode in ``world``, if
+        ``electrodes`` does not fit, or if two electrodes are one because
+        they touch or the world connects them.
+
+    Examples
+    --------
+    >>> import groundfield as gf  # doctest: +SKIP
+    >>> world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))  # doctest: +SKIP
+    >>> _ = add_electrode(world, "ring", name="S1", position=(0.0, 0.0))  # doctest: +SKIP
+    >>> _ = add_electrode(world, "foundation", name="H1", position=(25.0, 0.0))  # doctest: +SKIP
+    >>> electrode_coupling(net, world).to_frame()  # doctest: +SKIP
+    """
+    gf = require_groundfield()
+    mapping = _electrode_of_each_bus(network, world, electrodes)
+    if len(mapping) < 2:
+        raise ValueError(
+            f"Only {len(mapping)} bus(es) of the network '{network.name}' have an electrode in the world, and one "
+            "alone influences nothing. Name the electrodes like their buses, or say with electrodes={bus: electrode} "
+            "which belongs to which."
+        )
+    if engine is None:
+        engine = gf.create_engine(frequencies=[50.0], segment_length=segment_length)
+    matrix = np.real(gf.solve_mutual_matrix(world, engine, list(mapping.values())))
+    return ElectrodeCoupling(
+        name=name,
+        description=description,
+        buses=list(mapping),
+        resistance_Ohm=matrix.tolist(),
+        rho_Ohm_m=[network.buses[bus].specific_earth_resistance for bus in mapping],
+        provenance=CharacteristicProvenance(
+            source="groundfield",
+            groundfield_version=str(gf.__version__),
+            solver=str(engine.backend),
+            soil=world.soil.model_dump(mode="json"),
+            created=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            input_hash=_input_hash([(0.0, world, None)], engine, {"electrodes": mapping}),
+        ),
+    )
+
+
+def adapt(
+    network: "Network",
+    world: Any,
+    *,
+    electrodes: Optional[Mapping[str, str]] = None,
+    engine: Any = None,
+    segment_length: float = 0.5,
+    name: str = "groundfield",
+    description: Optional[str] = None,
+    overwrite: bool = False,
+) -> "Network":
+    """
+    A copy of a network whose electrodes influence each other through the soil.
+
+    For electrodes that stand close together (``ELECTRODES_CLOSE``).
+    groundfield calculates once what they do to each other, and the copy has
+    it as an :class:`~groundinsight.ElectrodeCoupling`. Everything else stays
+    as it is: every bus keeps its own earthing impedance, and lines, sources,
+    faults and what is out of service may change afterwards without a new
+    field calculation.
+
+    Parameters
+    ----------
+    network : Network
+        The network; it is not changed. Buses without an electrode in
+        ``world`` stay as they are.
+    world : groundfield.World
+        The electrodes at their places in the soil, without the lines between
+        them, see :func:`electrode_coupling`.
+    electrodes : mapping of str to str, optional
+        Name of the electrode per bus. Without it every electrode belongs to
+        the bus of the same name.
+    engine : groundfield.Engine, optional
+        An engine of the caller, of the image family.
+    segment_length : float
+        Segment length of the engine created here, in m.
+    name : str
+        Name of the coupling.
+    description : str, optional
+        A brief description of the coupling.
+    overwrite : bool
+        Replace a coupling of the same name.
+
+    Returns
+    -------
+    Network
+        The copy, without results.
+
+    Raises
+    ------
+    ImportError
+        If groundfield is not installed.
+    ValueError
+        As for :func:`electrode_coupling`, and if the network has a coupling
+        of the same name or with one of the same buses.
+
+    Warns
+    -----
+    InputWarning
+        ``ELECTRODE_MISMATCH`` if a bus has another earthing impedance than
+        its electrode in ``world``: the two programs do not mean the same
+        electrode or the same soil.
+
+    Examples
+    --------
+    >>> import groundfield as gf  # doctest: +SKIP
+    >>> from groundinsight.integrations import groundfield as feld  # doctest: +SKIP
+    >>> world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))  # doctest: +SKIP
+    >>> _ = feld.add_electrode(world, "ring", name="S1", position=(0.0, 0.0))  # doctest: +SKIP
+    >>> _ = feld.add_electrode(world, "foundation", name="H1", position=(25.0, 0.0))  # doctest: +SKIP
+    >>> adapted = feld.adapt(net, world)  # doctest: +SKIP
+    >>> gi.run_fault(adapted, "F")  # doctest: +SKIP
+    """
+    coupling = electrode_coupling(
+        network, world, electrodes=electrodes, engine=engine, segment_length=segment_length, name=name,
+        description=description,
+    )
+    adapted = network.model_copy(deep=True)
+    adapted.results = {}
+    adapted.add_electrode_coupling(coupling, overwrite=overwrite)
+    finding = mismatch_finding(adapted, coupling)
+    if finding:
+        emit(InputWarning, finding[0], code="ELECTRODE_MISMATCH", elements=finding[1], stacklevel=2)
+    return adapted
+
+
+def touch_voltages(
+    network: "Network",
+    world: Any,
+    *,
+    fault: str,
+    electrodes: Optional[Mapping[str, str]] = None,
+    engine: Any = None,
+    segment_length: float = 0.5,
+    touch_distance: float = 1.0,
+    touch_interior: Union[bool, str] = False,
+    n_angles: int = 24,
+) -> pl.DataFrame:
+    """
+    The touch voltages of a fault at electrodes that influence each other.
+
+    groundfield leads the electrode currents of the solved fault into the
+    soil, all of them at once, and reads the voltage between each electrode
+    and the surface around it.
+
+    ``Network.res_buses`` has no touch voltage for such electrodes. It would
+    be ``k_touch`` times the potential of the bus, with the touch factor of
+    an electrode that stands alone, and that is wrong in both directions. In
+    a row of houses on one PEN conductor each raises the ground around the
+    others, and the voltage is half as large. Behind a break of the PEN
+    conductor a house takes current out of the soil instead of leading it in,
+    and beside the break the voltage is 1.6 times as large.
+
+    Parameters
+    ----------
+    network : Network
+        The network with the solved fault, usually from :func:`adapt`.
+    world : groundfield.World
+        The electrodes, see :func:`electrode_coupling`.
+    fault : str
+        Name of the fault.
+    electrodes : mapping of str to str, optional
+        Name of the electrode per bus. Without it every electrode belongs to
+        the bus of the same name.
+    engine : groundfield.Engine, optional
+        An engine of the caller; the frequencies are those of the network.
+        ``backend="mom"`` gives better voltages at meshes and foundations.
+    segment_length : float
+        Segment length of the engine created here, in m.
+    touch_distance : float
+        Reach of the touch voltage, 1 m by EN 50522.
+    touch_interior : bool or "meshes"
+        ``interior`` of ``touch_voltage_envelope``: also inside the meshes of
+        an open-air grid.
+    n_angles : int
+        Directions of the envelope.
+
+    Returns
+    -------
+    polars.DataFrame
+        Columns of :data:`TOUCH_VOLTAGE_SCHEMA`, one row per bus and frequency
+        and one with the RMS value. ``U_vT_V`` is the largest voltage around
+        the electrode. Buses out of service have no row.
+
+    Raises
+    ------
+    ImportError
+        If groundfield is not installed.
+    ValueError
+        If the fault is not solved or the network has changed since, or if
+        ``electrodes`` does not fit.
+
+    Examples
+    --------
+    >>> feld.touch_voltages(adapted, world, fault="F")  # doctest: +SKIP
+    """
+    if fault not in network.results or network.is_result_stale(fault):
+        raise ValueError(f"The network '{network.name}' has no current result for the fault '{fault}': call run_fault first.")
+    gf = require_groundfield()
+    touch, _ = _evaluation_options(touch_distance, n_angles, touch_interior, None)
+    mapping = _electrode_of_each_bus(network, world, electrodes)
+    if engine is None:
+        engine = gf.create_engine(segment_length=segment_length)
+    fed = {mapping[bus.name]: bus for bus in network.results[fault].buses if bus.name in mapping}
+    around = {
+        freq: _voltages_around(gf, world, engine.with_frequencies(freq), _currents_into_the_soil(fed, freq), touch)
+        for freq in network.frequencies
+    }
+    rows: List[Tuple[Any, ...]] = []
+    for electrode, bus in fed.items():
+        rows += _touch_rows(fault, bus, {freq: voltages[electrode] for freq, voltages in around.items()})
+    return pl.DataFrame(rows, schema=TOUCH_VOLTAGE_SCHEMA, orient="row")
+
+
+def _currents_into_the_soil(fed: Mapping[str, Any], freq: float) -> Dict[str, complex]:
+    """The current in A that every electrode leads into the soil, for the bus results ``fed`` by electrode."""
+    return {electrode: complex(bus.ia_freq.get(freq) or 0.0) for electrode, bus in fed.items()}
+
+
+def _touch_rows(fault: str, bus: Any, voltages: Mapping[float, np.ndarray]) -> List[Tuple[Any, ...]]:
+    """
+    The rows of one bus in the table of :func:`touch_voltages`.
+
+    Parameters
+    ----------
+    fault : str
+        Name of the fault.
+    bus : ResultBus
+        The result of the bus.
+    voltages : mapping of float to numpy.ndarray
+        Magnitude in V at every place of the feet, per frequency.
+
+    Returns
+    -------
+    list of tuple
+        One row per frequency and the RMS row.
+    """
+    rows: List[Tuple[Any, ...]] = [
+        (bus.name, fault, freq, False, abs(complex(bus.uepr_freq[freq])), abs(complex(bus.ia_freq.get(freq) or 0.0)),
+         float(np.max(at_all_places)))
+        for freq, at_all_places in voltages.items()
+    ]
+    # The largest RMS value at one place, not the RMS of the largest values.
+    rms = np.sqrt(np.max(sum(at_all_places**2 for at_all_places in voltages.values())))
+    return rows + [(bus.name, fault, None, True, bus.uepr, bus.ia, float(rms))]
+
+
+def _voltages_around(
+    gf: Any, world: Any, engine: Any, currents: Mapping[str, complex], touch: Dict[str, Any]
+) -> Dict[str, np.ndarray]:
+    """
+    The voltages between electrodes and the surface around them.
+
+    Parameters
+    ----------
+    gf : module
+        groundfield.
+    world : groundfield.World
+        The electrodes; its sources are left out.
+    engine : groundfield.Engine
+        An engine for one frequency.
+    currents : mapping of str to complex
+        The current every electrode leads into the soil, in A.
+    touch : dict
+        Keyword arguments of ``touch_voltage_envelope``.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray
+        Magnitude in V at every place of the feet, per electrode of ``currents``.
+    """
+    if not any(currents.values()):
+        return {electrode: np.zeros(1) for electrode in currents}
+    fed = world.model_copy(deep=True)
+    fed.sources = []
+    for electrode, current in currents.items():
+        if current:
+            gf.create_source(fed, attached_to=electrode, magnitude=abs(current), phase_deg=math.degrees(cmath.phase(current)))
+    field = engine.solve(fed)
+    return {
+        electrode: np.abs(gf.touch_voltage_envelope(field, fed, electrode=electrode, frequency_index=0, **touch)[1])
+        for electrode in currents
+    }

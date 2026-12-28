@@ -15,6 +15,10 @@ what has no derivative.
   each other, ``u_s = R_s i_s + L_s i_s' + R_m i_p + M i_p'`` and the same with
   the two exchanged and ``R_p``, ``L_p`` for the phase conductor. Branches of
   one trench couple with all their conductors.
+* **Electrodes in the same soil.** The electrode ends at a node of its own, the
+  soil around it, and the current goes on from there to remote earth. On that
+  way the currents of the other electrodes induce nothing, but each of them
+  raises the node by its mutual resistance.
 * **Nodes.** The phase node of the faulted bus is its earthing node (the
   fault). A source takes its current from the earthing node of its bus and
   drives it into the phase node; a voltage source does so with an EMF behind
@@ -105,6 +109,9 @@ class RefNetwork:
     trench : list of tuple of (str, str, float, float)
         Resistance and inductance between the conductors of two branches that
         share a trench; negative where they count in opposite directions.
+    soil : list of tuple of (str, str, float)
+        What one ampere from the electrode of one bus raises that of another
+        to, in Ohm, every pair once.
     """
 
     electrodes: Dict[str, Tuple[float, Optional[float], Optional[float]]]
@@ -112,6 +119,7 @@ class RefNetwork:
     sources: List[RefSource]
     fault_bus: str
     trench: List[Tuple[str, str, float, float]] = field(default_factory=list)
+    soil: List[Tuple[str, str, float]] = field(default_factory=list)
 
 
 class _System:
@@ -129,22 +137,33 @@ class _System:
         nodes = len(self.earth)
         phase = {bus: nodes + k for k, bus in enumerate(b for b in net.electrodes if b != net.fault_bus)}
         phase[net.fault_bus] = self.earth[net.fault_bus]
+        shared = sorted({bus for pair in net.soil for bus in pair[:2]})
+        around = {bus: 2 * nodes - 1 + k for k, bus in enumerate(shared)}
+        nodes_in_all = 2 * nodes - 1 + len(around)
         currents = (
             [("shield", b.name) for b in net.branches if b.shield]
             + [("phase", b.name) for b in net.branches if b.phase]
             + [("electrode", bus) for bus, (_, L, _) in net.electrodes.items() if L is not None]
             + [("source", s.name) for s in net.sources if s.R is not None]
+            + [("soil", bus) for bus in around]
         )
-        self.current = {key: 2 * nodes - 1 + k for k, key in enumerate(currents)}
-        size = 2 * nodes - 1 + len(currents)
+        self.current = {key: nodes_in_all + k for k, key in enumerate(currents)}
+        size = nodes_in_all + len(currents)
         self.E, self.F, self.G = np.zeros((size, size)), np.zeros((size, size)), np.zeros((size, len(net.sources)))
 
         for bus, (R, L, C) in net.electrodes.items():
-            node = self.earth[bus]
-            self.F[node, node] -= 1.0 / R
-            self.E[node, node] += C or 0.0
+            node, soil = self.earth[bus], around.get(bus)
+            ends = {node: 1.0} if soil is None else {node: 1.0, soil: -1.0}
+            for a, sign_a in ends.items():
+                for b, sign_b in ends.items():
+                    self.F[a, b] -= sign_a * sign_b / R
+                    self.E[a, b] += sign_a * sign_b * (C or 0.0)
             if L is not None:
-                self._conductor(("electrode", bus), node, None, 0.0, L)
+                self._conductor(("electrode", bus), node, soil, 0.0, L)
+            if soil is not None:
+                self._conductor(("soil", bus), soil, None, 0.0, 0.0)
+        for first, second, R in net.soil:
+            self._couple(("soil", first), ("soil", second), R, 0.0)
         for b in net.branches:
             if b.shield:
                 self._conductor(("shield", b.name), self.earth[b.from_bus], self.earth[b.to_bus], b.R_s, b.L_s)

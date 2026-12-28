@@ -57,6 +57,50 @@ version section when a release is cut.
   electrodes together: a station and five houses 25 m apart have 3.3 Ω in the field
   and 1.9 Ω in the network. A run with warnings turned into errors
   (`-W error::groundinsight.ModelAssumptionWarning`) now stops at such a network.
+- **Electrodes in the same soil influence each other in the network.** The new
+  element `ElectrodeCoupling` holds the resistance matrix of electrodes that stand
+  close together, as a field program calculates it for all of them;
+  `gi.create_electrode_coupling` and `Network.add_electrode_coupling` enter it. The
+  solver takes the mutual resistances into account at the electrodes. Every bus
+  keeps its own earthing impedance, and lines, faults and what is out of service
+  may change without another field calculation. The soil is no line: a fault current
+  finds no way through it. A station and five houses 25 m apart have 3.34 Ω then, as
+  in the field, and 1.88 Ω without the coupling, and the houses behind a broken PEN
+  conductor are raised to 1411 V instead of 0 V. Sweeps, outage studies,
+  `gi.analyze_cuts`, the search for the admissible soil resistivity and both
+  transient solvers include the coupling. `gi.bus_response` and
+  `gi.find_max_rho_f_scaling` refuse a bus whose electrode others influence, because
+  they would put another electrode in its place. Networks without the new element are
+  computed as before. New page *Electrodes in the same soil* and an example notebook
+  of the same name.
+- **groundfield calculates the coupling in one call.**
+  `groundinsight.integrations.groundfield.adapt(net, world)` returns a copy of the
+  network with the coupling of the electrodes in a groundfield world;
+  `electrode_coupling` returns the coupling alone. The electrodes of a whole
+  low-voltage network can count as one. Against the calculation of station, houses
+  and PEN conductor in one field the potentials differ by 0.03 %, with the PEN
+  conductor closed and broken.
+- **Touch voltages where electrodes influence each other** come from the field:
+  `groundinsight.integrations.groundfield.touch_voltages(net, world, fault="F")`
+  calculates them with the electrode currents of the solved fault. The touch factor
+  of an electrode that stands alone does not hold there. At a house behind a broken
+  PEN conductor it gives 396 V where the field has 642 V. `U_vT` and `U_transfer` of
+  such buses therefore stay empty in the results, with the record
+  `TOUCH_FACTORS_NOT_USED`, and `gi.check_touch_voltages` warns.
+- **`gi.check_network` reads the couplings.** `ELECTRODE_COUPLING_INVALID` reports
+  what `gi.run_fault` would refuse, `ELECTRODE_MISMATCH` a bus whose earthing
+  impedance differs by more than 20 % from the electrode of the field calculation.
+
+### Changed
+
+- **Project files are written in schema version 4.** The layout is that of
+  version 2. The number is new because 2026.12.3 would drop the electrode couplings
+  and compute without them; it refuses the file instead. Older files load unchanged,
+  and `gi.Database` adds the new column to an existing database when it opens it,
+  after a backup. `Network.to_tables` has a thirteenth table, `electrode_couplings`.
+- **The DTOs of the service layer have version 4.** New are the commands
+  `add_electrode_coupling` and `remove_electrode_coupling` and the table. Requests of
+  versions 1 to 3 still parse.
 
 ### Docs
 
@@ -4511,14 +4555,9 @@ Carried forward:
 
 **Earthing characteristics.**
 
-- Mutual resistance between the electrodes of different buses. A network of
-  single-electrode characteristics connects the electrodes in parallel and
-  misses how closely spaced electrodes raise each other's potential (43 % low
-  on `Z_E` for a station and five houses 25 m apart, 8 % at 200 m); today the
-  remedy is one characteristic of the whole system at the feed, which does
-  not follow an outage of a single electrode. A coupling impedance between
-  bus electrodes, from groundfield's multi-port solution, would close it --
-  a model extension of the nodal kernel, planned as a work package of its own.
+- Electrode couplings over the frequency. The matrix holds the resistances at
+  direct current. In two layers of 100 and 500 Ω·m the coupling at 250 Hz differs
+  from them by up to 9 % for electrodes 300 m apart, at 1 kHz by up to 25 %.
 - Recompute the characteristics of the example project
   `docs/examples/ortsnetzstation_5_haeuser.json` and the electrode presets of
   the standard library (`scripts/build_standard_bus_types.py`) with the

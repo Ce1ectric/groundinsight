@@ -147,6 +147,15 @@ the frame is empty for a network without trenches. The schema is
 
 <!-- result-table: trench_couplings -->
 
+### `ElectrodeCoupling.to_frame()` { #electrode-coupling }
+
+The resistance matrix of [electrodes in the same soil](../explanation/soil-coupling.md)
+as a long table: one row per electrode and one per pair. The schema is
+`gi.ELECTRODE_COUPLING_SCHEMA`, and the table `electrode_couplings` of
+`Network.to_tables()` has the same columns.
+
+<!-- result-table: electrode_coupling -->
+
 ## Studies
 
 ### `SweepResult.buses()`, `.branches()`, `.impedances()`, `.cuts()`
@@ -229,6 +238,15 @@ the fault; the limit is the caller's
 `gi.TOUCH_VOLTAGE_SCHEMA`.
 
 <!-- result-table: touch_voltages -->
+
+### `groundfield.touch_voltages(network, world, fault=...)`
+
+The touch voltages of [electrodes in the same soil](../explanation/soil-coupling.md#touch-voltages),
+from the field of all their currents. One row per bus and frequency, and one with
+the RMS value. Schema constant
+`groundinsight.integrations.groundfield.TOUCH_VOLTAGE_SCHEMA`.
+
+<!-- result-table: field_touch_voltages -->
 
 ### `EarthingCharacteristic.to_frame()`
 

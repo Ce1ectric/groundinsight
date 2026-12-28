@@ -264,8 +264,9 @@ lines without earth wire.
 - **It is no validation.** Whether a real installation behaves like the model
   only a measurement can tell; see
   [what is not validated](verification.md#what-is-not-validated).
-- **What the model leaves out is left out here too**: the resistive coupling
-  between neighbouring electrodes, layered soil, soil ionisation.
+- **What the model leaves out is left out here too**: layered soil, soil
+  ionisation, and in these networks the influence of
+  [neighbouring electrodes](soil-coupling.md) on each other.
 
 ## Run it yourself
 

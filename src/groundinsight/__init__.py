@@ -38,6 +38,7 @@ from .models.characteristic import (
     CharacteristicValues,
     EarthingCharacteristic,
 )
+from .models.electrode_coupling import ELECTRODE_COUPLING_SCHEMA, ElectrodeCoupling
 from .models.core_models import (
     Branch,
     BranchType,
@@ -93,6 +94,7 @@ from .network_operations import (
     create_isolated_neutral,
     create_resonant_neutral,
     create_low_impedance_neutral,
+    create_electrode_coupling,
     build_electrical_network,
     run_fault,
     create_network_assistant,
@@ -228,6 +230,9 @@ __all__ = [
     "IsolatedNeutral",
     "ResonantNeutral",
     "LowImpedanceNeutral",
+    # Electrodes that influence each other through the soil.
+    "ElectrodeCoupling",
+    "ELECTRODE_COUPLING_SCHEMA",
     "Path",
     "Result",
     "ResultBus",
@@ -245,6 +250,7 @@ __all__ = [
     "create_isolated_neutral",
     "create_resonant_neutral",
     "create_low_impedance_neutral",
+    "create_electrode_coupling",
     "build_electrical_network",
     "run_fault",
     # Side-effect-free solve: same numbers as run_fault, network untouched.

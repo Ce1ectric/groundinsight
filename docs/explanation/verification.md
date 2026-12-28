@@ -47,7 +47,9 @@ meshes, parallel cables, mixed construction, open ends, two sources, a source
 on the fault bus, 0/50/150/250 Hz, inactive elements. On 40 random networks
 with [cables in one trench](trench.md), and on further ones at the limits of
 distance, length and electrodes, it agrees to 1e-10; the reference solver reads
-the positions of the cables and evaluates their mutual impedance itself.
+the positions of the cables and evaluates their mutual impedance itself. On random
+networks with [electrodes in the same soil](soil-coupling.md), some of them with
+trenches as well, it agrees to 1e-7 at every fault location.
 
 On seeded random meshes the suite checks properties that any correct solution
 of the model must have, independent of a second implementation:
@@ -122,8 +124,10 @@ comparison would test — and that bound what to expect from it — are:
   ([Cables in one trench](trench.md#what-is-covered-and-what-is-not));
 - only the faulted phase conductor is modelled, not the healthy phases; what
   they change in a ring is [quantified](program-comparison.md#healthy-phases);
-- electrodes are lumped impedances to remote earth, without resistive coupling
-  between neighbouring electrodes; what that leaves out is
+- electrodes are lumped impedances to remote earth. They influence each other where
+  the input gives their resistance matrix, with its values at direct current
+  ([Electrodes in the same soil](soil-coupling.md#what-is-covered-and-what-is-not));
+  what is left out without it is
   [estimated and reported](touch-and-transfer.md#what-the-network-says-itself);
 - the soil is homogeneous per element (one `rho` per bus and per branch);
 - the stationary solve is quasi-stationary: no travelling waves, no soil

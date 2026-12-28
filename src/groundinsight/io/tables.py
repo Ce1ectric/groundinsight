@@ -6,7 +6,7 @@ Networks as tables: build one from spreadsheet-style tables, export one.
 The people who use groundinsight keep their networks in spreadsheets and in
 exports of network-planning tools; one ``create_*`` call per element is no
 way to bring such a network in. This module maps a
-network onto twelve tables with a pinned schema each -- :data:`TABLE_SCHEMAS`,
+network onto thirteen tables with a pinned schema each -- :data:`TABLE_SCHEMAS`,
 the same schema a GUI table editor works on -- and back:
 
 * :func:`network_from_tables` builds a :class:`Network` from Polars frames,
@@ -74,6 +74,7 @@ from ..models.core_models import (
     Branch, BranchType, Bus, BusType, Fault, IsolatedNeutral, LowImpedanceNeutral, Network,
     ResonantNeutral, Source,
 )
+from ..models.electrode_coupling import ElectrodeCoupling
 
 logger = logging.getLogger(__name__)
 
@@ -201,6 +202,14 @@ TABLE_SCHEMAS: Dict[str, Dict[str, Any]] = {
         "description": _TEXT,
     },
     "neutral_harmonics": {"neutral": _TEXT, "frequency_Hz": _FLOAT, "real": _FLOAT, "imag": _FLOAT},
+    "electrode_couplings": {
+        "coupling": _TEXT,
+        "bus_a": _TEXT,
+        "bus_b": _TEXT,
+        "resistance_Ohm": _FLOAT,
+        "rho_Ohm_m": _FLOAT,
+        "description": _TEXT,
+    },
 }
 """Column layout of every table, in output order, with its Polars dtype.
 
@@ -218,7 +227,12 @@ and is empty for none. A row of ``neutrals`` is a neutral-point element:
 ``kind`` is ``"isolated"``, ``"resonant"`` or ``"low_impedance"``, the columns
 of the other kinds stay empty, ``current_real``/``current_imag`` are the
 current of a low-impedance neutral in A; ``neutral_harmonics`` holds the
-``harmonic_currents`` of the elements."""
+``harmonic_currents`` of the elements. A row of ``electrode_couplings`` is
+one entry of the resistance matrix of :class:`~groundinsight.ElectrodeCoupling`:
+``coupling`` is its name, ``bus_a``/``bus_b`` the pair (``bus_a == bus_b`` for
+the electrode's own resistance), given once per unordered pair and in the
+order of ``coupling.buses``; ``rho_Ohm_m`` belongs to the row of the bus
+itself, ``description`` to the first row of the coupling."""
 
 REQUIRED_COLUMNS: Dict[str, Tuple[str, ...]] = {
     "network": ("name",),
@@ -238,6 +252,7 @@ REQUIRED_COLUMNS: Dict[str, Tuple[str, ...]] = {
     "fault_scalings": ("fault", "frequency_Hz", "scaling"),
     "neutrals": ("name", "kind", "bus", "voltage_level"),
     "neutral_harmonics": ("neutral", "frequency_Hz", "real"),
+    "electrode_couplings": ("coupling", "bus_a", "bus_b", "resistance_Ohm"),
 }
 """Columns a table must have. A missing optional column, and an empty cell in
 one, mean the model default -- or ``None`` where the model field accepts
@@ -1183,6 +1198,7 @@ def _build(
                 problems.add("sources", str(exc), row)
 
     _build_neutrals(frames, network, bus_names, problems)
+    _build_electrode_couplings(frames, network, bus_names, problems)
     # --- faults and their scalings ----------------------------------------------
     fault_rows = _unique_names(frames["faults"], "faults", "name", problems)
     scalings: Dict[str, Dict[float, float]] = {}
@@ -1381,6 +1397,233 @@ def _neutral_rows(network: Network) -> Tuple[List[Dict[str, Any]], List[Dict[str
     return elements, harmonics
 
 
+class _CouplingRows:
+    """
+    The rows of ``electrode_couplings`` found so far, by coupling name.
+
+    Attributes
+    ----------
+    order : dict of str to list of str
+        Buses of each coupling, in the order they first appear.
+    values : dict of str to dict of tuple of (str, str) to float
+        The resistances found, by pair.
+    rho : dict of str to dict of str to float
+        The specific earth resistances found, by bus.
+    description : dict of str to str
+        The descriptions found.
+    first_row : dict of str to int
+        1-based row each coupling first appears in.
+    bad : dict of str to bool
+        Whether a bus of the coupling is not in ``buses``.
+    """
+
+    def __init__(self) -> None:
+        self.order: Dict[str, List[str]] = {}
+        self.values: Dict[str, Dict[Tuple[str, str], float]] = {}
+        self.rho: Dict[str, Dict[str, float]] = {}
+        self.description: Dict[str, str] = {}
+        self.first_row: Dict[str, int] = {}
+        self.bad: Dict[str, bool] = {}
+
+
+def _build_electrode_couplings(
+    frames: Dict[str, Optional[pl.DataFrame]], network: Optional[Network], bus_names: Any, problems: _Problems
+) -> None:
+    """
+    Add the electrode couplings of the tables to the network.
+
+    Parameters
+    ----------
+    frames : dict of str to polars.DataFrame or None
+        The coerced tables.
+    network : Network or None
+        The network under construction; ``None`` if it could not be created
+        (the rows are still checked).
+    bus_names : container of str
+        Names of the rows of ``buses``.
+    problems : _Problems
+        Receives every problem.
+    """
+    found = _CouplingRows()
+    for row, record in _rows(frames["electrode_couplings"]):
+        if _skip_row(record, "electrode_couplings", row, problems):
+            continue
+        _collect_coupling_row(record, row, bus_names, found, problems)
+    for name, buses in found.order.items():
+        coupling = _coupling_from_values(
+            name, buses, found.values.get(name, {}), found.rho.get(name, {}), found.description.get(name),
+            found.first_row[name], problems,
+        )
+        _add_coupling(network, coupling, buses, found.bad.get(name, False), found.first_row[name], problems)
+
+
+def _collect_coupling_row(
+    record: Dict[str, Any], row: int, bus_names: Any, found: _CouplingRows, problems: _Problems
+) -> None:
+    """
+    One row of ``electrode_couplings``, added to the couplings found so far.
+
+    Parameters
+    ----------
+    record : dict
+        The coerced row.
+    row : int
+        1-based row.
+    bus_names : container of str
+        Names of the rows of ``buses``.
+    found : _CouplingRows
+        Receives the values of the row.
+    problems : _Problems
+        Receives an unknown bus.
+    """
+    name = record["coupling"]
+    found.first_row.setdefault(name, row)
+    order = found.order.setdefault(name, [])
+    a, b = record["bus_a"], record["bus_b"]
+    for column, bus in {"bus_b": b, "bus_a": a}.items():
+        if bus not in bus_names:
+            problems.add("electrode_couplings", f"bus {bus!r} is not in buses (coupling {name!r}).", row, column)
+            found.bad[name] = True
+    order.extend(bus for bus in dict.fromkeys((a, b)) if bus not in order)
+    values = found.values.setdefault(name, {})
+    if (a, b) in values or (b, a) in values:
+        problems.add(
+            "electrode_couplings", f"the pair {a!r} and {b!r} of coupling {name!r} is there twice.", row, "bus_b",
+        )
+    values[(a, b)] = record["resistance_Ohm"]
+    if a == b and record.get("rho_Ohm_m") is not None:
+        found.rho.setdefault(name, {})[a] = record["rho_Ohm_m"]
+    if record.get("description") is not None:
+        found.description.setdefault(name, record["description"])
+
+
+def _add_coupling(
+    network: Optional[Network], coupling: Optional[ElectrodeCoupling], buses: Sequence[str], bad: bool, row: int,
+    problems: _Problems,
+) -> None:
+    """
+    Add one coupling found in the tables to the network, or say why not.
+
+    Parameters
+    ----------
+    network : Network or None
+        The network, or ``None`` if it could not be created.
+    coupling : ElectrodeCoupling or None
+        The coupling, or ``None`` if one of its rows was refused already.
+    buses : sequence of str
+        Its buses.
+    bad : bool
+        Whether a bus of it is not in the table ``buses``.
+    row : int
+        1-based row of its first row, for messages.
+    problems : _Problems
+        Receives a network that refuses it.
+    """
+    if coupling is None or bad or network is None or not all(bus in network.buses for bus in buses):
+        return
+    try:
+        network.add_electrode_coupling(coupling)
+    except ValueError as exc:
+        problems.add("electrode_couplings", str(exc), row)
+
+
+def _coupling_from_values(
+    name: str, buses: List[str], pairs: Dict[Tuple[str, str], float], rho: Dict[str, float],
+    description: Optional[str], row: int, problems: _Problems,
+) -> Optional[ElectrodeCoupling]:
+    """
+    One electrode coupling from its rows of ``electrode_couplings``.
+
+    Parameters
+    ----------
+    name : str
+        Name of the coupling.
+    buses : list of str
+        Its buses, in the order they first appear.
+    pairs : dict of tuple of (str, str) to float
+        The resistances found, each unordered pair under either order.
+    rho : dict of str to float
+        The specific earth resistances found, by bus.
+    description : str, optional
+        Its description.
+    row : int
+        1-based row of its first row, for messages.
+    problems : _Problems
+        Receives a missing pair and every validation error.
+
+    Returns
+    -------
+    ElectrodeCoupling or None
+        The element, or ``None`` if a pair or a specific earth resistance is
+        missing, or if it does not validate.
+    """
+    matrix = _coupling_matrix(name, buses, pairs, row, problems)
+    missing_rho = [bus for bus in buses if bus not in rho]
+    if missing_rho:
+        problems.add(
+            "electrode_couplings", f"coupling {name!r} is missing rho_Ohm_m for {missing_rho[0]!r}.",
+            row, "rho_Ohm_m",
+        )
+    if matrix is None or missing_rho:
+        return None
+    try:
+        return ElectrodeCoupling(
+            name=name, buses=buses, resistance_Ohm=matrix, rho_Ohm_m=[rho[bus] for bus in buses],
+            description=description,
+        )
+    except ValidationError as exc:
+        problems.add("electrode_couplings", str(exc), row)
+        return None
+
+
+def _coupling_matrix(
+    name: str, buses: List[str], pairs: Dict[Tuple[str, str], float], row: int, problems: _Problems,
+) -> Optional[List[List[float]]]:
+    """
+    The resistance matrix of one coupling from its pairs.
+
+    Parameters
+    ----------
+    name : str
+        Name of the coupling.
+    buses : list of str
+        Its buses.
+    pairs : dict of tuple of (str, str) to float
+        The resistances found, each unordered pair under either order.
+    row : int
+        1-based row of its first row, for messages.
+    problems : _Problems
+        Receives the first pair missing.
+
+    Returns
+    -------
+    list of list of float or None
+        ``None`` if a pair of buses has no resistance.
+    """
+    def value(a: str, b: str) -> Optional[float]:
+        return pairs.get((a, b), pairs.get((b, a)))
+
+    matrix = [[value(a, b) for b in buses] for a in buses]
+    for i, values in enumerate(matrix):
+        for j, resistance in enumerate(values):
+            if resistance is None:
+                problems.add(
+                    "electrode_couplings",
+                    f"coupling {name!r} is missing the resistance of {buses[i]!r} and {buses[j]!r}.",
+                    row, "resistance_Ohm",
+                )
+                return None
+    return matrix
+
+
+def _electrode_coupling_rows(network: Network) -> List[Dict[str, Any]]:
+    """The rows of the table ``electrode_couplings`` of a network."""
+    rows: List[Dict[str, Any]] = []
+    for coupling in network.electrode_couplings.values():
+        rows.extend(coupling.to_frame().to_dicts())
+    return rows
+
+
 def _type_rows(
     elements: Mapping[str, Any], kind: str, columns: Mapping[str, Any]
 ) -> List[Dict[str, Any]]:
@@ -1547,6 +1790,7 @@ def network_to_tables(network: Network) -> Dict[str, pl.DataFrame]:
                 {"fault": name, "frequency_Hz": float(frequency), "scaling": float(scaling)}
             )
     rows["neutrals"], rows["neutral_harmonics"] = _neutral_rows(network)
+    rows["electrode_couplings"] = _electrode_coupling_rows(network)
     return {
         table: pl.DataFrame(rows[table], schema=schema)
         if rows[table]

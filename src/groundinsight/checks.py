@@ -56,10 +56,11 @@ assumption behind a phase-current proxy, arrive with the result in
 import logging
 import math
 from itertools import compress, product
-from typing import Callable, Collection, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Collection, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
+from ._electrodes import CoupledElectrodes, ElectrodeGroup, electrode_groups
 from .diagnostics import Diagnostic, collecting, unique
 from .models.characteristic import extrapolation_findings
 from .models.core_models import (
@@ -69,6 +70,12 @@ from .models.core_models import (
     Network,
     Source,
     validate_frequencies,
+)
+from .models.electrode_coupling import (
+    ElectrodeCoupling,
+    mismatch_finding,
+    refuse_shared_electrodes,
+    refuse_unknown_buses,
 )
 from .supply import carrying_level, fault_level, feeds_level, supply_areas
 from .trench import TrenchImpedances, common_lengths, groups_in_trench, trench_members
@@ -205,6 +212,17 @@ CHECK_CODES: Dict[str, Tuple[str, str]] = {
         "A branch names a trench but shares its section with no other branch; "
         "it couples to nothing.",
     ),
+    "ELECTRODE_COUPLING_INVALID": (
+        _ERROR,
+        "An electrode coupling names a bus that does not exist, shares an "
+        "electrode with another coupling, or its matrix does not fit the "
+        "earthing impedances its buses have.",
+    ),
+    "ELECTRODE_MISMATCH": (
+        _WARNING,
+        "The earthing impedance of a bus differs from the resistance its "
+        "electrode coupling was calculated with.",
+    ),
 }
 """Every code :func:`check_network` produces itself, mapped to its severity
 (``"error"`` or ``"warning"``) and meaning. Package warnings collected during
@@ -236,6 +254,7 @@ class _Report:
         self.branches: Dict[str, Branch] = {}
         self.sources: Dict[str, Source] = {}
         self.faults: Dict[str, Fault] = {}
+        self.couplings: Dict[str, ElectrodeCoupling] = {}
         self.frequencies: List[float] = []
         self.checked_faults: List[str] = []
         # Set by the reference checks: a topology with dangling references
@@ -358,6 +377,7 @@ def _check_elements(report: _Report) -> None:
     report.branches = _mapping(report, "branches", "branch", Branch)
     report.sources = _mapping(report, "sources", "source", Source)
     report.faults = _mapping(report, "faults", "fault", Fault)
+    report.couplings = _mapping(report, "electrode_couplings", "electrode_coupling", ElectrodeCoupling)
 
 
 def _check_frequencies(report: _Report) -> None:
@@ -1102,6 +1122,84 @@ def _check_trenches(report: _Report) -> None:
             )
 
 
+def _check_electrode_couplings(report: _Report) -> None:
+    """
+    Whether the electrode couplings fit the network.
+
+    An error where the solver would refuse one: a bus that is not there, an
+    electrode in two couplings, or resistances the impedances of the buses
+    cannot carry. A warning where it would calculate, but with another
+    electrode than the field program had.
+    """
+    couplings = report.couplings
+    refused = [
+        _refused(report, [name], refuse_unknown_buses, [coupling], report.buses)
+        for name, coupling in couplings.items()
+    ]
+    refused.append(_refused(report, list(couplings), refuse_shared_electrodes, couplings.values()))
+    if any(refused):
+        return
+    for group in electrode_groups(report.network):
+        _refused(report, [group.name], _calculate_group, report, group)
+    for coupling in couplings.values():
+        finding = mismatch_finding(report.network, coupling)
+        if finding:
+            report.add("ELECTRODE_MISMATCH", *finding)
+
+
+def _refused(report: _Report, names: Sequence[str], step: Callable[..., None], *args: Any) -> bool:
+    """
+    Take a step of the solver and report it if it raises.
+
+    Parameters
+    ----------
+    report : _Report
+        The report.
+    names : sequence of str
+        The electrode couplings that the step is about.
+    step : callable
+        The step.
+    *args
+        Its arguments.
+
+    Returns
+    -------
+    bool
+        Whether it raised a ``ValueError``.
+    """
+    try:
+        step(*args)
+    except ValueError as exc:
+        report.add("ELECTRODE_COUPLING_INVALID", str(exc), [("electrode_coupling", name) for name in names])
+        return True
+    return False
+
+
+def _calculate_group(report: _Report, group: ElectrodeGroup) -> None:
+    """
+    Calculate the entries of one coupling as the solver does.
+
+    Parameters
+    ----------
+    report : _Report
+        The report; its buses and frequencies are used.
+    group : ElectrodeGroup
+        The electrodes of the coupling that are in service.
+
+    Raises
+    ------
+    ValueError
+        If the impedances of the buses cannot carry the mutual resistances.
+    """
+    tables = [report.buses[bus].impedance or {} for bus in group.buses]
+    values = np.array([
+        [complex(table[f].real, table[f].imag) if table.get(f) is not None else math.nan for f in report.frequencies]
+        for table in tables
+    ], dtype=complex).reshape(len(tables), len(report.frequencies))
+    rows = {bus: row for row, bus in enumerate(group.buses)}
+    CoupledElectrodes.of([group], rows, values, np.isfinite(values), report.frequencies)
+
+
 def check_network(network: Network, *, fault: Optional[str] = None) -> List[Diagnostic]:
     """
     Every problem of a network, as data, without raising.
@@ -1193,4 +1291,5 @@ def check_network(network: Network, *, fault: Optional[str] = None) -> List[Diag
     report.run("supply", _check_supply)
     report.run("topology", _check_topology)
     report.run("trench", _check_trenches)
+    report.run("electrode", _check_electrode_couplings)
     return unique(report.records)

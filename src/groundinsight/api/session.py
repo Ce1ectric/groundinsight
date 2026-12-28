@@ -774,7 +774,7 @@ class ProjectSession:
 
     def export_tables(self, directory: str, csv_format: str = "standard") -> List[str]:
         """
-        Write the network's twelve tables as ``<table>.csv`` files.
+        Write the network's thirteen tables as ``<table>.csv`` files.
 
         The tables of :meth:`Network.to_tables
         <groundinsight.Network.to_tables>`, which
@@ -1556,7 +1556,7 @@ class ProjectSession:
 
     def tables(self) -> NetworkTablesDTO:
         """
-        The network's input as the twelve tables of ``Network.to_tables``.
+        The network's input as the thirteen tables of ``Network.to_tables``.
 
         Returns
         -------

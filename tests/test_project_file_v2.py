@@ -4,9 +4,10 @@ The project file with its sections, and the network diagram.
 
 Since version 2 the file is an envelope ``{schema_version,
 groundinsight_version, network, diagram, views}``; versions 1 and none hold
-the network's fields at the top level. Version 3 has the layout of version 2
-and adds the place of a branch in a trench. Reading accepts every version,
-writing produces the current one only. The migration from version 1 is checked
+the network's fields at the top level. Versions 3 and 4 have the layout of
+version 2 and add the place of a branch in a trench and the electrode
+couplings. Reading accepts every version, writing produces the current one
+only. The migration from version 1 is checked
 against a file that release 2026.11.1 wrote
 (``tests/data/project_written_by_2026_11_1.json``): the network read from it
 equals the one the release saved, the stored result stays current, and a
@@ -104,12 +105,12 @@ def test_save_and_load_a_project_with_diagram_and_views(tmp_path):
     gi.save_project(path, net, _diagram(), views)
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert list(payload) == ["schema_version", "groundinsight_version", "network", "diagram", "views", "types", "criteria"]
-    assert payload["schema_version"] == gi.io.project_file.SCHEMA_VERSION == 3
+    assert payload["schema_version"] == gi.io.project_file.SCHEMA_VERSION == 4
     project = gi.load_project(path)
     assert project.network.model_dump_json() == net.model_dump_json()
     assert project.diagram == _diagram()
     assert project.views == views
-    assert project.schema_version == 3 and project.groundinsight_version == gi.__version__
+    assert project.schema_version == 4 and project.groundinsight_version == gi.__version__
     assert project.network.stale_results() == []
     assert project.network.buses["S1"].type.characteristic == _table()
 
@@ -118,7 +119,7 @@ def test_save_network_to_json_writes_the_sections_without_diagram(tmp_path):
     path = tmp_path / "plain.json"
     gi.save_network_to_json(_network(), path)
     project = gi.load_project(path)
-    assert (project.schema_version, project.diagram, project.views) == (3, None, [])
+    assert (project.schema_version, project.diagram, project.views) == (4, None, [])
 
 
 def test_a_view_that_is_not_an_object_is_refused_before_the_disk_is_touched(tmp_path):
@@ -189,6 +190,6 @@ def test_saving_a_version_1_project_writes_the_current_version(tmp_path):
     path = tmp_path / "migrated.json"
     gi.save_project(path, project.network)
     again = gi.load_project(path)
-    assert again.schema_version == 3
+    assert again.schema_version == 4
     assert again.network.model_dump_json() == project.network.model_dump_json()
     assert again.network.stale_results() == []

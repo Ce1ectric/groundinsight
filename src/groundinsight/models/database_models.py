@@ -1182,6 +1182,10 @@ class NetworkDB(Base):
     # another table refers to, and its bus is checked when the network is
     # rebuilt.
     neutrals = Column(JSON, nullable=True)
+    # The electrode couplings, {name: element} as their JSON, like neutrals:
+    # one column instead of a table, because a coupling's buses are checked
+    # when the network is rebuilt rather than by a foreign key.
+    electrode_couplings = Column(JSON, nullable=True)
     # Plain column rather than a foreign key into ``faults``: the faults table
     # now points back at ``networks``, and declaring both directions would make
     # the two tables mutually dependent for schema creation. The value is only
@@ -1241,6 +1245,7 @@ class NetworkDB(Base):
             faults={fault.name: fault.to_pydantic() for fault in self.faults},
             sources={source.name: source.to_pydantic() for source in self.sources},
             neutrals=self.neutrals or {},
+            electrode_couplings=self.electrode_couplings or {},
             paths={path.name: path.to_pydantic() for path in self.paths},
             active_fault=self.active_fault_name,
             results=_results_from_json(self.results),
@@ -1267,5 +1272,8 @@ class NetworkDB(Base):
             frequencies=network.frequencies,
             results=_results_to_json(network.results),
             neutrals={name: neutral.model_dump(mode="json") for name, neutral in network.neutrals.items()} or None,
+            electrode_couplings={
+                name: coupling.model_dump(mode="json") for name, coupling in network.electrode_couplings.items()
+            } or None,
             active_fault_name=network.active_fault,
         )

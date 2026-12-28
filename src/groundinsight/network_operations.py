@@ -19,8 +19,9 @@ from .models.core_models import (
     Network, Bus, BusType, Branch, BranchType, Fault, Source,
     IsolatedNeutral, ResonantNeutral, LowImpedanceNeutral,
 )
+from .models.electrode_coupling import ElectrodeCoupling
 from .utils.compat import renamed_parameters, warn_stacklevel
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Sequence
 
 
 logger = logging.getLogger(__name__)
@@ -629,6 +630,77 @@ def create_resonant_neutral(
     if network:
         network.add_neutral(neutral)
     return neutral
+
+
+def create_electrode_coupling(
+    name: str,
+    buses: Sequence[str],
+    resistance_Ohm: Sequence[Sequence[float]],
+    rho_Ohm_m: Optional[Sequence[float]] = None,
+    description: Optional[str] = None,
+    network: Optional[Network] = None,
+) -> ElectrodeCoupling:
+    """
+    Create an :class:`ElectrodeCoupling` and optionally add it to a network.
+
+    For a resistance matrix from any field program. With groundfield,
+    :func:`groundinsight.integrations.groundfield.adapt` calculates the matrix
+    and enters it.
+
+    Parameters
+    ----------
+    name : str
+        Name of the group of electrodes.
+    buses : sequence of str
+        The buses of the electrodes.
+    resistance_Ohm : sequence of sequence of float
+        ``resistance_Ohm[i][j]`` is the potential of electrode ``i`` for one
+        ampere that electrode ``j`` leads into the soil.
+    rho_Ohm_m : sequence of float, optional
+        ``specific_earth_resistance`` of every bus for which the matrix
+        holds. Defaults to the values the buses have in ``network``.
+    description : str, optional
+        A brief description.
+    network : Network, optional
+        The network to add the coupling to.
+
+    Returns
+    -------
+    ElectrodeCoupling
+        The new element.
+
+    Raises
+    ------
+    ValueError
+        If the matrix does not fit the buses or cannot be that of separate
+        electrodes, if a bus is not in the network or belongs to another
+        coupling, if the name is taken, or if neither ``rho_Ohm_m`` nor
+        ``network`` is given.
+
+    Examples
+    --------
+    >>> from groundinsight.api.examples import build_minimal
+    >>> import groundinsight as gi
+    >>> net = build_minimal()
+    >>> coupling = gi.create_electrode_coupling(
+    ...     name="b2 and b3", buses=["bus2", "bus3"], network=net,
+    ...     resistance_Ohm=[[1.0, 0.2], [0.2, 1.0]])
+    >>> coupling.rho_Ohm_m
+    (100.0, 100.0)
+    """
+    if rho_Ohm_m is None:
+        if network is None:
+            raise ValueError("Without a network, rho_Ohm_m must say for which specific earth resistances the matrix holds.")
+        missing = [bus for bus in buses if bus not in network.buses]
+        if missing:
+            raise ValueError(f"Electrode coupling '{name}': no bus {', '.join(map(repr, missing))} in network '{network.name}'.")
+        rho_Ohm_m = [network.buses[bus].specific_earth_resistance for bus in buses]
+    coupling = ElectrodeCoupling(
+        name=name, description=description, buses=buses, resistance_Ohm=resistance_Ohm, rho_Ohm_m=rho_Ohm_m,
+    )
+    if network:
+        network.add_electrode_coupling(coupling)
+    return coupling
 
 
 def create_low_impedance_neutral(
