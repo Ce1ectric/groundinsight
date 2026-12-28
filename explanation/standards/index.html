@@ -818,14 +818,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../howto/double-earth-fault/" class="md-nav__link">
+      <a href="../../howto/cross-country-fault/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Double earth fault
+    Cross-country fault
   
 
     
@@ -1718,10 +1718,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#iec-60909-32009-double-earth-faults" class="md-nav__link">
+  <a href="#iec-60909-32009-cross-country-faults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        IEC 60909-3:2009 — double earth faults
+        IEC 60909-3:2009 — cross-country faults
       
     </span>
   </a>
@@ -2030,14 +2030,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/double_earth_fault/" class="md-nav__link">
+      <a href="../../examples/cross_country_fault/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Double earth fault
+    Cross-country fault
   
 
     
@@ -3531,10 +3531,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#iec-60909-32009-double-earth-faults" class="md-nav__link">
+  <a href="#iec-60909-32009-cross-country-faults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        IEC 60909-3:2009 — double earth faults
+        IEC 60909-3:2009 — cross-country faults
       
     </span>
   </a>
@@ -3632,9 +3632,10 @@ edition carries the amendment A1:2024.</p>
 <li>Reduction factors of cable screens and earth wires from their impedances,
   for any topology — the standard's informative Annex I gives typical
   values at 50 Hz.</li>
-<li>The double earth-fault current <code>I''_kEE</code> of a network with an isolated or
-  resonant-earthed neutral, which the standard uses for the thermal design of
-  earthing conductors and electrodes (<a href="../../howto/double-earth-fault/">how-to</a>).</li>
+<li>The current <code>I''_kEE</code> of a cross-country fault (in EN 50522 a double earth fault)
+  in a network with an isolated or resonant-earthed neutral, which the standard
+  uses for the thermal design of earthing conductors and electrodes
+  (<a href="../../howto/cross-country-fault/">how-to</a>).</li>
 <li>Earth potential rise of every bus, for the transfer of potentials between
   bonded stations.</li>
 <li>The final temperatures of uninsulated earthing conductors and electrodes
@@ -3667,11 +3668,11 @@ superposes, not to the source currents one by one.</p>
 fault current is an input — from the network operator, or from a pandapower
 <code>calc_sc</code> run imported with <code>read_shortcircuit_results</code> /
 <code>apply_shortcircuit_characteristics</code> (<a href="../../api/io/">I/O</a>).</p>
-<h2 id="iec-60909-32009-double-earth-faults">IEC 60909-3:2009 — double earth faults<a class="headerlink" href="#iec-60909-32009-double-earth-faults" title="Permanent link">&para;</a></h2>
+<h2 id="iec-60909-32009-cross-country-faults">IEC 60909-3:2009 — cross-country faults<a class="headerlink" href="#iec-60909-32009-cross-country-faults" title="Permanent link">&para;</a></h2>
 <p>The standard gives the current between two simultaneous earth faults of different
 conductors. <code>groundinsight</code> has no function for its formula. It computes that current
 from the network with its electrodes, and
-<a href="../../howto/double-earth-fault/#iec-60909-3">Double earth fault</a> sets the two side by
+<a href="../../howto/cross-country-fault/#iec-60909-3">Cross-country fault</a> sets the two side by
 side: with ideal electrodes they are equal in a radial network.</p>
 <p><strong>Not implemented</strong>: the part of the standard on the partial short-circuit currents
 through earth, with its tower impedances and reduction factors of earth wires; the

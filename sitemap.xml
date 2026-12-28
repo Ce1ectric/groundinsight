@@ -117,15 +117,15 @@
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
+         <loc>https://ce1ectric.github.io/groundinsight/examples/cross_country_fault/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
          <loc>https://ce1ectric.github.io/groundinsight/examples/cuts_and_rho_f_sweep/</loc>
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
          <loc>https://ce1ectric.github.io/groundinsight/examples/dc_studies/</loc>
-         <lastmod>2026-12-28</lastmod>
-    </url>
-    <url>
-         <loc>https://ce1ectric.github.io/groundinsight/examples/double_earth_fault/</loc>
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
@@ -241,11 +241,11 @@
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
-         <loc>https://ce1ectric.github.io/groundinsight/howto/diagnostics/</loc>
+         <loc>https://ce1ectric.github.io/groundinsight/howto/cross-country-fault/</loc>
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
-         <loc>https://ce1ectric.github.io/groundinsight/howto/double-earth-fault/</loc>
+         <loc>https://ce1ectric.github.io/groundinsight/howto/diagnostics/</loc>
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
