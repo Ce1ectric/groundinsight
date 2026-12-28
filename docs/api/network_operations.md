@@ -22,7 +22,9 @@ ingredients:
 2. **Instances** — `Bus`, `Branch` with concrete values for
    `specific_earth_resistance`, `length`, `parallel_coefficient`, and for
    cables laid side by side their place in a
-   [trench](../explanation/trench.md).
+   [trench](../explanation/trench.md). Where electrodes stand close together,
+   `create_electrode_coupling` enters what they do to each other
+   ([Electrodes in the same soil](../explanation/soil-coupling.md)).
 3. **Excitation** — at least one `Source` (current or voltage) and
    one `Fault` declaring which bus is the ground-fault location and
    which fault scaling per frequency applies.

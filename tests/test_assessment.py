@@ -108,3 +108,18 @@ def test_missing_limits_are_named_not_guessed():
     assert any("no limit given" in note for note in dto.notes)
     with pytest.raises(api.ProjectError):
         api.ProjectSession.from_example("minimal").assessment("fault")
+
+
+def test_a_touch_voltage_that_is_not_known_is_named():
+    """Neighbours change the touch voltage at A and B, and the assessment says so instead of leaving it blank."""
+    session = _session()
+    session.apply(api.SetCriteria(criteria=CRITERIA))
+    session.apply(api.AddElectrodeCoupling(
+        name="soil", buses=["A", "B"], resistance_Ohm=[[8.6, 0.5], [0.5, 8.6]], rho_Ohm_m=[100.0, 100.0]))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", gi.GroundinsightWarning)
+        session.solve("F")
+    dto = session.assessment("F")
+    known = {row["bus_name"]: row["touch_utilisation_pct"] is not None for row in dto.buses.rows}
+    assert known == {"A": False, "B": False, "C": True}
+    assert [note for note in dto.notes if "factors of 'A', 'B' are not used" in note] == dto.notes

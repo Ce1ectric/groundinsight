@@ -438,10 +438,13 @@ not a dependency of groundinsight; install it next to it. `add_electrode` and
 house foundation, a rod), the same geometry alone and inside a larger world.
 Closely spaced electrodes -- a station with the houses on its PEN -- influence
 each other through the soil, and `run_fault` reports them
-(`ELECTRODES_CLOSE`); characterise them together
-(`characterize(..., quantity="input")`, the impedance seen at the feed) and
-attach that characteristic to the bus where the fault current enters, rather
-than one characteristic per electrode.
+(`ELECTRODES_CLOSE`). `adapt(net, world)` calculates once what they do to each
+other and returns a copy of the network with an
+[`ElectrodeCoupling`](electrode_coupling.md), `touch_voltages` their touch
+voltages in a solved fault: see
+[Electrodes in the same soil](../explanation/soil-coupling.md). A system with
+very many electrodes is better characterised as one
+(`characterize(..., quantity="input")`, the impedance seen at the feed).
 
 ::: groundinsight.integrations.groundfield
 

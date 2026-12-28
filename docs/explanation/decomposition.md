@@ -54,6 +54,11 @@ electrode of the fault bus where the phase currents are given: there
 `r` is the current into an ideal electrode there — see
 [Reduction factors and earthing impedance](reduction-factors.md#reduction-factor).
 
+An electrode that influences others through the soil is more than one term `Y_B`:
+in its place another electrode would raise the others differently.
+`gi.bus_response` refuses a bus with such a [coupling](soil-coupling.md). The other
+buses of the network are not affected, and their response contains the coupling.
+
 ### Where the phase currents follow the electrode
 
 With current sources on a radial network the phase currents are given, and the
@@ -140,6 +145,12 @@ induces a voltage in the other. The shares are read from the solved network, so
 they contain that effect, and the identity above still closes. `Z_side` of one
 direction is then no property of that direction alone: it holds for the network
 as it is laid, together with the other side.
+
+The same holds for [electrodes in the same soil](soil-coupling.md). `Z_local` is
+then what the neighbours leave of the electrode, its potential over its current,
+and not its own impedance: the more the neighbours raise the ground, the less
+current it takes. `Z_side` contains what the electrode of the fault bus does to
+those on that side, so it changes with that electrode.
 
 Every cut branch has to be incident to the fault bus. A cut placed further out
 still separates the network, but its far side is no longer a parallel element of

@@ -104,8 +104,8 @@ not shown ([how-to](../howto/en50522-check.md#harmonics-and-dc)).
 
 The results rest on the model described in [Model and assumptions](theory.md) and
 [Verification](verification.md): a quasi-stationary phasor solve per frequency
-(transient solvers aside), lumped electrodes without resistive coupling
-between them, homogeneous soil per element through `rho`, the coupling of the
+(transient solvers aside), lumped electrodes that influence each other only where
+the input says so, homogeneous soil per element through `rho`, the coupling of the
 faulted phase to the earthing conductors as Norton sources, and the formulas
 the user supplies. An assessment has to check that these assumptions fit the
 installation.

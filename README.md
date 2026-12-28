@@ -69,6 +69,11 @@ it for every frequency of interest.
   voltages in each other; with four feeders side by side over 2 km this
   raises the earth potential rise at the fault by 15 % and that at a station
   of a neighbouring feeder more than fivefold.
+- **Electrodes in the same soil.** Where stations and houses stand close together,
+  [groundfield](https://github.com/Ce1ectric/groundfield) calculates once what
+  their electrodes do to each other, and the network takes it into every solve. A
+  station with five houses 25 m apart has an earthing impedance of 3.3 Ω then,
+  not 1.9 Ω.
 - **One reduction factor.** `value` (column `r`) is $|I_E|/|3I_0|$ with
   $I_E = U_E/Z_E$, the current into an ideal electrode at the fault (Norton's
   theorem), so the chain $U_E = r \cdot 3I_0 \cdot Z_E$ of EN 50522 holds

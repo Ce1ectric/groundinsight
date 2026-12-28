@@ -104,6 +104,9 @@ network step by step and checks every number by hand.
 - **Cables in one trench**: branches that name the same trench couple
   inductively with each other, see
   [Cables in one trench](explanation/trench.md)
+- **Electrodes in the same soil**: groundfield calculates what electrodes close
+  together do to each other, and the network takes it into every solve, see
+  [Electrodes in the same soil](explanation/soil-coupling.md)
 - **Splitting the network at the fault** (`gi.Cut`, `gi.analyze_cuts`) —
   what each direction contributes, from source-free current division, see
   [Fault-location decomposition](api/decomposition.md)

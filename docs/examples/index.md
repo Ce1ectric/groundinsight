@@ -54,6 +54,11 @@ written in NumPy, or a second solver.
   changes at the fault and at the other stations, which currents flow in
   the trench, and how distance and common length count — checked against a
   solve of all conductors written in NumPy.
+- **[Electrodes in the same soil](electrodes_in_one_soil.ipynb)** — a station
+  and the houses on its PEN conductor stand in each other's potential funnel:
+  what that changes, step by step with a matrix from groundfield, what happens
+  behind a broken PEN, and why the touch factor no longer holds. Checked against
+  a solve written in NumPy.
 - **[Direct-current studies](dc_studies.ipynb)** — `f = 0` as an ordinary
   frequency: removable singularities, dropped reactances, ideal bonds and
   true poles, each against a reference that does not come from

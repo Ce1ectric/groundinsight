@@ -38,6 +38,7 @@ from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 import numpy as np
 from scipy.linalg import block_diag
 
+from groundinsight._electrodes import CoupledElectrodes, electrode_groups, refuse_reactive_electrodes
 from groundinsight.models.core_models import Branch, Bus, Network
 from groundinsight.simulation._phase_network import PhaseNetwork
 from groundinsight.trench import TrenchImpedances, trench_groups
@@ -126,8 +127,8 @@ class LumpedNetwork:
     bus_index : dict of str to int
         Matrix index of every active bus.
     conductance : numpy.ndarray
-        ``G``: the resistances of the electrodes and the shields without an
-        inductance.
+        ``G``: the resistances of the electrodes, with what they do to each
+        other through the soil, and the shields without an inductance.
     capacitance : numpy.ndarray
         ``C`` per bus: its own and half of that of every shield that ends
         there.
@@ -177,7 +178,8 @@ class LumpedNetwork:
         ------
         ValueError
             If a bus has no positive resistance to earth, a value is
-            negative or a capacitance is infinite.
+            negative, a capacitance is infinite, or an electrode that others
+            influence through the soil is more than a resistance.
         """
         lumped = cls(frequency)
         active = [(name, bus) for name, bus in network.buses.items() if bus.active]
@@ -185,6 +187,7 @@ class LumpedNetwork:
         lumped.capacitance = np.zeros(len(active))
         for index, (name, bus) in enumerate(active):
             lumped._add_electrode(index, name, bus)
+        lumped._couple_electrodes(network)
         lumped._add_shields(network)
         endless = [name for name, index in lumped.bus_index.items() if math.isinf(lumped.capacitance[index])]
         if endless:
@@ -215,6 +218,17 @@ class LumpedNetwork:
         if 0 < inductance < math.inf:
             self.electrode_inductance[index] = inductance
         self.capacitance[index] += _passive(_lumped(bus.C, self.frequency), f"bus '{name}'", "C", "capacitance")
+
+    def _couple_electrodes(self, network: Network) -> None:
+        """Take over what electrodes do to each other through the soil, which they have to be resistances for."""
+        groups = electrode_groups(network)
+        if not groups:
+            return
+        refuse_reactive_electrodes(network, groups)
+        resistance = 1.0 / np.diag(self.conductance)[:, None]
+        soil = CoupledElectrodes.of(groups, self.bus_index, resistance, resistance > 0, [self.frequency])
+        self.conductance[soil.rows, soil.rows] = soil.own[:, 0].real
+        self.conductance[soil.first, soil.second] = soil.mutual[:, 0].real
 
     def _add_shields(self, network: Network) -> None:
         """Take over the shields between active buses; a resistive one couples to nothing in its trench either."""

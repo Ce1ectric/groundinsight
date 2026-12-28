@@ -56,6 +56,8 @@ public name with its page.
   (`earth_current_contributions`).
 - [Cables in one trench](trench.md) — the coupled pairs of branches
   (`trench_couplings`).
+- [Electrodes in the same soil](electrode_coupling.md) — the resistance matrix of
+  electrodes that influence each other (`ElectrodeCoupling`).
 - [Reference cases](reference.md) — the closed-form cases the solver is
   checked against (`run_reference_cases`).
 - [Standard library of types](library.md) — cables and earth electrodes
@@ -99,7 +101,11 @@ sessions), the solver of the fault sweep (`FaultPorts`) with what it shares
 with a single run (`overlay_of`, `require_source`, `largest_per_column`) and
 the fault locations that the same sources feed (`feeding_groups`), the
 trenches as the solver reads them (`trench_groups`,
-`TrenchImpedances`), the estimate of what electrodes close together do to each
+`TrenchImpedances`), the electrodes in one soil as the solvers read them
+(`electrode_groups`, `CoupledElectrodes`, `coupling_of`, `refuse_reactive_electrodes`,
+`electrode_currents`) and the checks of their matrix (`overcoupled`,
+`refuse_shared_electrodes`, `refuse_unknown_buses`, `mismatch_finding`), the
+estimate of what electrodes close together do to each
 other (`SoilCoupling`, `report_proximity`, `proximity_cases`), the
 window statistics of a transient frame (`window_statistics`), the frequency rules that `gi.check_network`
 applies again (`validate_frequencies`), the bookkeeping of a network

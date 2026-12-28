@@ -27,12 +27,14 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from .commands import (
     AddBranch,
+    AddElectrodeCoupling,
     AddSource,
     Batch,
     Command,
     PlaceBus,
     RemoveBranch,
     RemoveBus,
+    RemoveElectrodeCoupling,
     RemoveFault,
     RemoveNeutral,
     RemoveSource,
@@ -41,6 +43,8 @@ from .commands import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    import groundinsight as gi
+
     from .session import ProjectSession
 
 logger = logging.getLogger(__name__)
@@ -134,6 +138,7 @@ def removal(session: "ProjectSession", items: List[Item], title: Optional[str] =
     commands: List[Command] = _removal_at(network.faults, buses, RemoveFault)
     commands += _removal_at(network.sources, buses, RemoveSource)
     commands += _removal_at(network.neutrals, buses, RemoveNeutral)
+    commands += _coupling_removals(network, buses)
     commands += [RemoveBranch(name=name) for name in branches]
     commands += [RemoveBus(name=name) for name in buses]
     if len(commands) == 1:
@@ -186,6 +191,35 @@ class _Names:
 def _removal_at(collection: Dict[str, Any], buses: List[str], command: Any) -> List[Command]:
     """One ``command`` per element of ``collection`` that stands at one of ``buses``."""
     return [command(name=name) for name, element in collection.items() if element.bus in buses]
+
+
+def _coupling_removals(network: "gi.Network", buses: List[str]) -> List[Command]:
+    """
+    What the electrode couplings of ``network`` need before ``buses`` go.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    buses : list of str
+        The buses that are about to be removed.
+
+    Returns
+    -------
+    list of Command
+        For every coupling with one of them, one command that shrinks it to
+        the other buses, or removes it if fewer than two are left.
+    """
+    commands: List[Command] = []
+    for name, coupling in network.electrode_couplings.items():
+        if not set(buses) & set(coupling.buses):
+            continue
+        rest = coupling.without(buses)
+        if rest is None:
+            commands.append(RemoveElectrodeCoupling(name=name))
+        else:
+            commands.append(AddElectrodeCoupling.model_validate({**rest.model_dump(mode="json"), "overwrite": True}))
+    return commands
 
 
 def _offset(nodes: Dict[str, Any], buses: List[str], at: Optional[Tuple[float, float]], grid: float

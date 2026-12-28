@@ -125,6 +125,11 @@ def build(
                 name=s.name, bus=s.bus, voltage=phasors, network=net,
                 source_impedance={float(f): complex(s.R, 2.0 * math.pi * f * (s.L or 0.0)) for f in frequencies},
             )
+    if rn.soil:
+        mutual = {frozenset(pair): resistance for *pair, resistance in rn.soil}
+        shared = sorted(frozenset().union(*mutual))
+        gi.create_electrode_coupling(name="soil", buses=shared, network=net, resistance_Ohm=[
+            [rn.electrodes[a][0] if a == b else mutual.get(frozenset((a, b)), 0.0) for b in shared] for a in shared])
     gi.create_fault(name="F1", bus=rn.fault_bus, network=net)
     return net
 
@@ -189,6 +194,9 @@ _RING_WITH_LINE = [_FEEDER[0], section("L2", "A", "B", 2.0, "no earth wire"), _F
 _MESH = [_FEEDER[0], section("L2", "A", "B", 2.0, "earth wire"), section("L3", "B", "C", 4.0, "thin screen"), _RING[3],
          section("L5", "A", "C", 1.5, "thin screen"), section("L6", "S", "A", 3.3, "cable")]
 
+#: What the electrodes do to each other through the soil, in Ohm.
+_SOIL = [("S", "A", 0.4), ("A", "B", 1.1), ("S", "B", 0.3), ("A", "C", 0.9), ("B", "C", 1.5), ("S", "C", 0.2)]
+
 CASES: Dict[str, RefNetwork] = {
     "feeder, current": RefNetwork(_STATIONS, _FEEDER, _CURRENT, "C"),
     "ring, current": RefNetwork(_STATIONS, _RING, _CURRENT, "B"),
@@ -200,6 +208,8 @@ CASES: Dict[str, RefNetwork] = {
     "ring, voltage": RefNetwork(_STATIONS, _RING, _VOLTAGE, "B"),
     "ring with line, voltage": RefNetwork(_STATIONS, _RING_WITH_LINE, _VOLTAGE, "B"),
     "mesh, both": RefNetwork(_STATIONS, _MESH, _VOLTAGE + [RefSource("P", "C")], "B"),
+    "mesh in one soil, current": RefNetwork(_STATIONS, _MESH, _CURRENT, "B", soil=_SOIL),
+    "feeder in one soil, voltage": RefNetwork(_STATIONS, _FEEDER, _VOLTAGE, "C", soil=_SOIL),
 }
 
 

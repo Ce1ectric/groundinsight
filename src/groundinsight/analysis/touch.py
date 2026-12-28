@@ -43,7 +43,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import polars as pl
 
-from ..diagnostics import InputWarning, emit
+from ..diagnostics import InputWarning, ModelAssumptionWarning, emit
 from ..models.core_models import Network
 
 logger = logging.getLogger(__name__)
@@ -269,7 +269,11 @@ def check_touch_voltages(
     -----
     A bus without a tabulated touch factor gets nulls from ``U_vT_V`` on.
     When no bus of the result has one, the warning ``TOUCH_FACTORS_MISSING``
-    says so -- an all-null frame is not a passed check. The assessment reads
+    says so -- an all-null frame is not a passed check. A bus whose electrode
+    others influence (:class:`~groundinsight.ElectrodeCoupling`) has nulls as
+    well, with the warning ``TOUCH_FACTORS_NOT_USED``: its touch voltage comes
+    from :func:`groundinsight.integrations.groundfield.touch_voltages`, whose
+    table has the same columns ``bus_name`` and ``U_vT_V``. The assessment reads
     the stored result; :meth:`Network.stale_results` tells whether the
     network has changed since.
 
@@ -299,7 +303,10 @@ def check_touch_voltages(
     duration = t_k_s if t_k_s is not None else network.faults[fault].t_k_s
     limit = limit_at(u_limit, duration)
     rows = [_touch_row(bus, fault, duration, limit) for bus in result.buses]
-    if not any(row["U_vT_V"] is not None for row in rows):
+    left_out = [record for record in result.diagnostics if record.code == "TOUCH_FACTORS_NOT_USED"]
+    for record in left_out:
+        emit(ModelAssumptionWarning, record.message, code="TOUCH_FACTORS_NOT_USED", elements=record.elements)
+    if not left_out and not any(row["U_vT_V"] is not None for row in rows):
         emit(
             InputWarning,
             f"No bus of the result of fault '{fault}' has a tabulated touch factor, "

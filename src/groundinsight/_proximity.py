@@ -7,8 +7,10 @@ Electrodes that stand so close together that they influence each other through t
 own. That is right as long as the electrodes stand far apart. Closer together,
 the current of each of them raises the potential of the soil at the others,
 and the earthing impedance is higher than the network says. The field in the
-soil is the business of a field program such as groundfield. What the network
-can tell is where its own assumption fails, and that is what this module does.
+soil is the business of a field program such as groundfield, whose result the
+network takes over (:mod:`groundinsight.models.electrode_coupling`). What the
+network can tell is where its own assumption fails, and that is what this module
+does.
 
 **The estimate.** Electrodes far apart against their own size have the mutual
 resistance
@@ -49,6 +51,11 @@ is recorded with the result, from :data:`WARNED_FROM` on it is a warning. The
 two are apart because the estimate is mostly too low: a line is longer than
 the straight way, and layers of the soil carry the influence further.
 
+**What the network already has.** Electrodes of a coupling
+(:mod:`groundinsight.models.electrode_coupling`) are not looked at a second
+time, and the currents ``p`` and ``I`` contain what they do to each other. A
+pair of electrodes of which one stands outside is estimated as before.
+
 **Limits.** An electrode that no line leads to is not seen. Where the influence
 is strong, the first order overstates it.
 """
@@ -66,6 +73,7 @@ from .diagnostics import ModelAssumptionWarning, emit, listed, note
 
 if TYPE_CHECKING:
     from .electrical_network import ElectricalNetwork
+    from .models.core_models import Network
 
 __all__ = [
     "RECORDED_FROM", "WARNED_FROM", "ProximityCase", "SoilCoupling", "proximity_cases", "report_proximity",
@@ -105,10 +113,31 @@ class SoilCoupling:
         #: impedance of the shields rises with the frequency, and fewer
         #: electrodes take part.
         self.frequency = min((freq for freq in network.frequencies if freq > 0), default=0.0)
-        impedance, self._admittance = electrical.grounding_shunts(self.frequency)
-        self._own = np.abs(impedance)
+        self._electrical = electrical
+        self._own = np.abs(electrical.grounding_shunts(self.frequency)[0])
         node = {name: number for number, name in enumerate(network.buses)}
         self._node = np.array([node[name] for name in electrical.bus_indices], dtype=np.int64)
+        self._root_rho, self._lines = self._soil_along_the_lines(network, node)
+        self._mutual: Dict[int, np.ndarray] = {}
+        self._coupling = self._coupled_to_each_other(network, electrical)
+
+    def _soil_along_the_lines(self, network: "Network", node: Dict[str, int]) -> Tuple[np.ndarray, csr_matrix]:
+        """
+        The soil at each electrode, and how far apart the electrodes are along the lines.
+
+        Parameters
+        ----------
+        network : Network
+            The network.
+        node : dict of str to int
+            The place of each bus.
+
+        Returns
+        -------
+        tuple of (numpy.ndarray, scipy.sparse.csr_matrix)
+            The root of the largest specific earth resistance at every
+            electrode, and the shortest way between two electrodes in metres.
+        """
         table = np.array([
             (node[branch.from_bus], node[branch.to_bus], branch.length, branch.specific_earth_resistance)
             for branch in network.branches.values() if branch.from_bus in node and branch.to_bus in node
@@ -117,12 +146,36 @@ class SoilCoupling:
         rho = np.array([bus.specific_earth_resistance for bus in network.buses.values()], dtype=float)
         for end in ends.T:
             np.maximum.at(rho, end, table[:, 3])
-        self._root_rho = np.sqrt(rho[self._node])
         # Of several lines between two buses the shortest: the matrix would add them up.
         order = np.lexsort((table[:, 2], ends[:, 1], ends[:, 0]))
         first = order[np.diff(ends[order], axis=0, prepend=-1).any(axis=1)]
-        self._lines = csr_matrix((1000.0 * table[first, 2], ends[first].T), shape=(len(node), len(node)))
-        self._mutual: Dict[int, np.ndarray] = {}
+        lines = csr_matrix((1000.0 * table[first, 2], ends[first].T), shape=(len(node), len(node)))
+        return np.sqrt(rho[self._node]), lines
+
+    def _coupled_to_each_other(self, network: "Network", electrical: "ElectricalNetwork") -> np.ndarray:
+        """
+        A number for every electrode of a coupling, 0 where there is none.
+
+        Electrodes of the same number: the network has their influence on
+        each other already.
+
+        Parameters
+        ----------
+        network : Network
+            The network.
+        electrical : ElectricalNetwork
+            The assembled network.
+
+        Returns
+        -------
+        numpy.ndarray
+            One number per electrode.
+        """
+        coupling_of = np.zeros(self._node.size, dtype=np.int64)
+        for number, coupling in enumerate(network.electrode_couplings.values(), start=1):
+            rows = [electrical.bus_indices[bus] for bus in coupling.buses if bus in electrical.bus_indices]
+            coupling_of[rows] = number
+        return coupling_of
 
     def mutual_resistances(self, rows: np.ndarray) -> np.ndarray:
         """
@@ -136,9 +189,11 @@ class SoilCoupling:
         Returns
         -------
         numpy.ndarray
-            One row per electrode in Ohm, zero for the electrode itself. No
-            electrode raises another to more than its own potential, so the
-            smaller of the two earthing impedances is the upper limit.
+            One row per electrode in Ohm, zero for the electrode itself and
+            for those whose influence the network already has
+            (``network.electrode_couplings``). No electrode raises another to
+            more than its own potential, so the smaller of the two earthing
+            impedances is the upper limit.
         """
         if len(self._mutual) * self._own.size > _KEPT:
             self._mutual.clear()
@@ -151,6 +206,7 @@ class SoilCoupling:
                 mutual = np.outer(self._root_rho[new], self._root_rho) / (2 * math.pi * ways)
             np.minimum(mutual, np.minimum.outer(self._own[new], self._own), out=mutual)
             mutual[np.arange(new.size), new] = 0.0
+            mutual[(self._coupling[new, None] == self._coupling) & (self._coupling > 0)] = 0.0
             self._mutual.update(zip(new.tolist(), mutual.astype(np.float32), strict=True))
         return np.array([self._mutual[row] for row in rows.tolist()])
 
@@ -203,7 +259,7 @@ class SoilCoupling:
             Relative change of the magnitudes of ``Z_E`` and ``U_E``,
             ``(locations, 2)``: 0.1 for 10 % more, NaN where ``U_E`` is zero.
         """
-        shares, currents = self._admittance[:, None] * responses, self._admittance[:, None] * potentials
+        shares, currents = (self._electrical.electrode_currents(self.frequency, u) for u in (responses, potentials))
         weights = np.abs(shares)
         counting = _counts(weights) | _counts(np.abs(currents))
         leading, beyond = _leading(weights)
@@ -245,7 +301,9 @@ class SoilCoupling:
             Rows of the nodal system. The influence of all other electrodes
             changes neither ``Z_E`` nor ``U_E`` by more than :data:`_UNNAMED`.
         """
-        shares, currents = self._admittance * response, self._admittance * potentials
+        shares, currents = self._electrical.electrode_currents(
+            self.frequency, np.stack([response, potentials], axis=1)
+        ).T
         leading, beyond = _leading(np.abs(shares)[:, None])
         first = leading[:, 0]
         raised, raised_in_fault = _raised(shares[first], currents[first], self.mutual_resistances(first))
@@ -376,8 +434,8 @@ def _report(case: ProximityCase, stacklevel: int, closing: str = "") -> None:
     """Record or warn, depending on the change of ``Z_E``."""
     message = (
         f"{case.electrodes} stand so close together that the current of each raises the potential at the others. The "
-        f"network leaves this out; by an estimate, {case.estimate}. A field program such as groundfield calculates "
-        f"such electrodes together.{closing}"
+        f"network leaves this out; by an estimate, {case.estimate}. Let groundfield calculate these electrodes "
+        f"together and enter their coupling (groundinsight.integrations.groundfield.adapt).{closing}"
     )
     study = _CASES.get()
     if abs(case.change) < WARNED_FROM:

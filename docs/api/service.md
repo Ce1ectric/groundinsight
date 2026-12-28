@@ -123,6 +123,8 @@ warnings raised during the check keep their own codes (`FREQUENCY_ORDER`,
 | `FLOATING_ISLAND` | error | Buses joined by grounding conductors with no reference to earth. |
 | `TRENCH_INVALID` | error | The values of a trench are missing or contradict each other, or its shields couple more strongly than their self impedances allow. |
 | `TRENCH_WITHOUT_NEIGHBOUR` | warning | A branch names a trench but shares its section with no other branch. |
+| `ELECTRODE_COUPLING_INVALID` | error | An electrode coupling names a bus that does not exist or belongs to another one as well, or its mutual resistances do not fit the electrodes of the network. |
+| `ELECTRODE_MISMATCH` | warning | The earthing impedance of a bus differs by more than 20 % from the resistance its electrode coupling was calculated with. |
 
 ## Progress and cancellation
 
@@ -203,6 +205,7 @@ category and the function whose docstring describes the condition:
 | `DC_LIMIT` | `DCLimitWarning` | impedance evaluation at 0 Hz |
 | `EARTHING_IMPEDANCE_UNDEFINED` | `ModelAssumptionWarning` | `run_fault`: `Z_E` undefined at a frequency |
 | `ELECTRODES_CLOSE` | `ModelAssumptionWarning` | `run_fault`, `run_fault_sweep`: electrodes that influence each other through the soil |
+| `ELECTRODE_MISMATCH` | `InputWarning` | `groundfield.adapt`: a bus and its electrode in the field calculation differ |
 | `FAULT_LOCATIONS_FAILED` | `InputWarning` | `run_fault_sweep`: fault locations without a solution, missing from the table |
 | `FREQUENCY_ORDER` | `NetworkFrequencyOrderWarning` | `Network.frequencies` not strictly increasing |
 | `IMPORT_BUS_SKIPPED` | `InputWarning` | `from_pandapower` / preview: a bus with an unparsable `vn_kv` |
@@ -231,6 +234,7 @@ category and the function whose docstring describes the condition:
 | `THERMAL_DATA_INCOMPLETE` | `InputWarning` | `check_conductor_limits` / `check_node_limits`: half-declared thermal data |
 | `THERMAL_DC_EXCLUDED` | `ModelAssumptionWarning` | `check_conductor_limits` / `check_node_limits`: 0 Hz left out of the adiabatic check |
 | `TOUCH_FACTORS_MISSING` | `InputWarning` | `check_touch_voltages`: no bus of the result has a tabulated touch factor |
+| `TOUCH_FACTORS_NOT_USED` | `ModelAssumptionWarning` | `run_fault` (record only), `check_touch_voltages`: touch factors at electrodes that others influence |
 | `THEVENIN_COUPLING` | `ModelAssumptionWarning` | `run_fault(phase_current_mode="paths")`: a Thevenin source drives coupled branches |
 | `TRANSIENT_BRANCH_SKIPPED` | `InputWarning` | `TransientStudy.solve` (state space): shields of branches without `R_self`/`L_self` |
 | `TRANSIENT_MODEL` | `TransientModelWarning` | `TransientStudy.solve`: the model is narrower than the input |
@@ -367,6 +371,7 @@ so two sessions with different caps share nothing.
 | source | `AddSource` | `UpdateSource` (a validated replacement) | `RenameSource` | `RemoveSource` |
 | neutral-point element | `AddNeutral` (`kind`: `isolated`, `resonant`, `low_impedance`) | `UpdateNeutral` (a validated replacement; `kind` may change) | `RenameNeutral` | `RemoveNeutral` |
 | fault | `AddFault` | `UpdateFault` (validated, then assigned) | `RenameFault` | `RemoveFault` |
+| electrode coupling | `AddElectrodeCoupling` | `AddElectrodeCoupling` with `overwrite` | -- | `RemoveElectrodeCoupling` |
 | bus type | `AddBusType` | `UpdateBusType` | `RenameBusType` | `RemoveBusType` |
 | branch type | `AddBranchType` | `UpdateBranchType` | `RenameBranchType` | `RemoveBranchType` |
 | frequencies | -- | `SetFrequencies` | -- | -- |
@@ -469,11 +474,13 @@ current one.
 
 Every DTO is a pydantic model with `dto_schema_version`; `model_dump_json()`
 is the wire format and never contains `NaN` or `Infinity`. This release
-writes version 3 (`DTO_SCHEMA_VERSION`) and reads versions 1 to 3
+writes version 4 (`DTO_SCHEMA_VERSION`) and reads versions 1 to 4
 (`READABLE_DTO_SCHEMA_VERSIONS`): version 2 added `DiagramDTO`,
 `CharacteristicDTO`, the touch-voltage columns of `KeyFigureRowDTO` and
-further commands, version 3 the trench fields of `add_branch`. All of them
-have defaults, so a request written for an older version still parses.
+further commands, version 3 the trench fields of `add_branch`, version 4 the
+table `electrode_couplings` and the commands `add_electrode_coupling` and
+`remove_electrode_coupling`. All of them have defaults or did not exist
+before, so a request written for an older version still parses.
 `groundinsight.api.schemas.json_schemas()` returns the JSON schema of every
 DTO plus `Command` (all edit commands) and `JobRequest` (all job requests) --
 the request and response schemas of a future REST API. The key figures are

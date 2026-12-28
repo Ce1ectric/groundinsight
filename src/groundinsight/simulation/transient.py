@@ -52,6 +52,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from groundinsight._electrodes import (
+    CoupledElectrodes,
+    ElectrodeGroup,
+    electrode_groups,
+    refuse_reactive_electrodes,
+)
 from groundinsight._state import restore_on_cancel
 from groundinsight.diagnostics import InputWarning, ModelAssumptionWarning, emit
 from groundinsight.electrical_network import (
@@ -1734,7 +1740,7 @@ class TransientStudy:
         i_spectrum : numpy.ndarray
             Injection per bin, shape ``(n_freqs, n)``.
         freqs : numpy.ndarray
-            The bin frequencies in Hz (for the log message only).
+            The bin frequencies in Hz (for messages only).
         block : int
             Bins per batch, see :meth:`_fft_block_bins`.
         coupled : sequence of tuple of (CoupledSpectrum, numpy.ndarray), optional
@@ -1749,6 +1755,8 @@ class TransientStudy:
         """
         n_freqs = freqs.size
         u_spectrum = np.zeros((len(bus_index), n_freqs), dtype=complex)
+        groups = electrode_groups(self.network)
+        refuse_reactive_electrodes(self.network, groups)
         batches = [
             (coupling, members[start:start + block])
             for coupling, members in coupled or [(None, np.arange(n_freqs))]
@@ -1758,6 +1766,8 @@ class TransientStudy:
         for coupling, bins in batches:
             self._hooks.checkpoint()
             Y_block = self._build_y_stack(bus_index, bus_Z, branch_Z, bins)
+            if groups:
+                self._couple_electrodes(Y_block, groups, bus_index, bus_Z, bins, freqs)
             if coupling is None:
                 potentials, solved = solve_bins(Y_block, i_spectrum[bins, :, np.newaxis])
                 potentials = potentials[:, :, 0]
@@ -1874,6 +1884,40 @@ class TransientStudy:
             Y[:, fi, ti] -= y
             Y[:, ti, fi] -= y
         return Y
+
+    def _couple_electrodes(
+        self,
+        Y: np.ndarray,
+        groups: Sequence[ElectrodeGroup],
+        bus_index: Dict[str, int],
+        bus_Z: Dict[str, np.ndarray],
+        bins: np.ndarray,
+        freqs: np.ndarray,
+    ) -> None:
+        """
+        Enter what electrodes do to each other through the soil.
+
+        Parameters
+        ----------
+        Y : numpy.ndarray
+            The matrices of :meth:`_build_y_stack`, changed in place.
+        groups : sequence of ElectrodeGroup
+            The electrodes that influence each other.
+        bus_index : dict of str to int
+            Active bus name to matrix index.
+        bus_Z : dict of str to numpy.ndarray
+            Impedance of the electrodes over all bins.
+        bins : numpy.ndarray
+            The bins of ``Y``.
+        freqs : numpy.ndarray
+            The bin frequencies in Hz, for messages.
+        """
+        z = np.array([self._resolved_z_stack(bus_Z[name][bins], bins) for name in bus_index])
+        closed = np.isfinite(z) & (z != 0)
+        soil = CoupledElectrodes.of(groups, bus_index, z, closed, freqs[bins])
+        alone = np.divide(1.0, z, out=np.zeros_like(z), where=closed)[soil.rows]
+        Y[:, soil.rows, soil.rows] += (soil.own - alone).T
+        Y[:, soil.first, soil.second] += soil.mutual.T
 
     def _build_i_stack(
         self,

@@ -65,6 +65,11 @@ from groundinsight.diagnostics import (
     emit,
 )
 from groundinsight.models.characteristic import CharacteristicValues, EarthingCharacteristic
+from groundinsight.models.electrode_coupling import (
+    ElectrodeCoupling,
+    refuse_shared_electrodes,
+    refuse_unknown_buses,
+)
 from groundinsight.utils.compat import renamed_parameters
 from groundinsight.utils.validations import (
     BRANCH_FORMULA_SYMBOLS,
@@ -3387,7 +3392,8 @@ class ResultBus(BaseModel):
     u_touch : float, optional
         RMS prospective touch voltage ``U_vT`` at the bus, in volts:
         ``k_touch(f) * |uepr(f)|`` summed as an RMS over the frequencies.
-        ``None`` when the bus has no tabulated touch factor.
+        ``None`` when the bus has no tabulated touch factor, or when the
+        network knows that other electrodes influence its own.
     u_touch_freq : dict of float to float
         ``U_vT`` per frequency (a magnitude: the touch factor relates
         magnitudes, not phasors); empty without a touch factor.
@@ -3405,7 +3411,10 @@ class ResultBus(BaseModel):
     own*; the potential funnels of neighbouring electrodes are not
     superposed. Where electrodes of different buses are close enough to
     overlap, a field computation of the coupled arrangement is the
-    reference.
+    reference. Buses of an :class:`ElectrodeCoupling` therefore have neither
+    value (``TOUCH_FACTORS_NOT_USED`` in the diagnostics of the result);
+    :func:`groundinsight.integrations.groundfield.touch_voltages` calculates
+    their touch voltages.
 
     Examples
     --------
@@ -3946,7 +3955,7 @@ _DIGEST_FIELDS: Dict[str, Tuple[str, ...]] = {
     ),
     "Source": ("name", "bus", "source_type", "values", "voltage", "source_impedance", "voltage_level"),
     "Fault": ("name", "bus", "scalings", "voltage_level"),
-    "Network": ("frequencies", "buses", "branches", "sources", "faults", "neutrals"),
+    "Network": ("frequencies", "buses", "branches", "sources", "faults", "neutrals", "electrode_couplings"),
 }
 
 #: The fields of a neutral-point element the solver reads, per class; the
@@ -3964,7 +3973,7 @@ _DIGEST_EXEMPT_FIELDS: Dict[str, Dict[str, str]] = {
     "Bus": {
         "description": "metadata",
         "type": "enters through the derived impedance",
-        "specific_earth_resistance": "enters through the derived impedance",
+        "specific_earth_resistance": "enters through the derived impedance, and with an electrode coupling directly",
         "characteristic": "enters through the derived impedance and touch factors",
         "R": "transient solvers only",
         "L": "transient solvers only",
@@ -4103,6 +4112,37 @@ def _neutral_records(neutrals: Dict[str, Any], strings: List[str], floats: List[
         current = getattr(neutral, "current", None)
         _impedance_record(None if current is None else {0.0: current}, strings, floats)
         _impedance_record(neutral.harmonic_currents, strings, floats)
+
+
+def _coupling_records(network: "Network", strings: List[str], floats: List[float]) -> None:
+    """
+    Append the electrode couplings to a digest record, if there are any.
+
+    Their resistances follow the specific earth resistance of the buses, so
+    that belongs to the record.
+
+    Parameters
+    ----------
+    network : Network
+        The network.
+    strings : List[str]
+        Receives the names.
+    floats : List[float]
+        Receives the resistances and the specific earth resistances, those of
+        the coupling and those of the buses.
+    """
+    if not network.electrode_couplings:
+        return
+    strings.append("|electrode_couplings")
+    for name in sorted(network.electrode_couplings):
+        coupling = network.electrode_couplings[name]
+        strings.extend((name, str(len(coupling.buses)), *coupling.buses))
+        floats.extend(value for row in coupling.resistance_Ohm for value in row)
+        floats.extend(coupling.rho_Ohm_m)
+        floats.extend(
+            network.buses[bus].specific_earth_resistance if bus in network.buses else math.nan
+            for bus in coupling.buses
+        )
 
 
 def _digest_update(digest: "hashlib._Hash", strings: List[str], floats: List[float]) -> None:
@@ -4251,6 +4291,9 @@ class Network(ValidatedAssignmentModel):
     neutrals : dict of str to IsolatedNeutral or ResonantNeutral or LowImpedanceNeutral
         Neutral-point elements keyed by name; they give their system its
         voltage and charge the capacitances of its branches.
+    electrode_couplings : dict of str to ElectrodeCoupling
+        Groups of electrodes that influence each other through the soil,
+        keyed by name.
     results : dict of str to Result
         Per-fault calculation results keyed by fault name.
     paths : dict of str to Path
@@ -4309,6 +4352,7 @@ class Network(ValidatedAssignmentModel):
     faults: Dict[str, Fault] = {}
     sources: Dict[str, Source] = {}
     neutrals: Dict[str, NeutralElement] = {}
+    electrode_couplings: Dict[str, ElectrodeCoupling] = {}
     results: Dict[str, Result] = {}  # Stores results per fault
     paths: Dict[str, Path] = {}
     active_fault: Optional[str] = None  # Name of the active fault
@@ -5049,6 +5093,64 @@ class Network(ValidatedAssignmentModel):
         del self.neutrals[name]
         return neutral
 
+    def add_electrode_coupling(self, coupling: ElectrodeCoupling, overwrite: bool = False):
+        """
+        Let electrodes influence each other through the soil.
+
+        Parameters
+        ----------
+        coupling : ElectrodeCoupling
+            The buses and their resistance matrix.
+        overwrite : bool, optional
+            If True, replaces a coupling of the same name. Defaults to False.
+
+        Raises
+        ------
+        ValueError
+            If a coupling of the same name exists and ``overwrite`` is false,
+            if one of its buses is not in the network, or if one belongs to
+            another coupling already.
+
+        Examples
+        --------
+        >>> net.add_electrode_coupling(coupling)  # doctest: +SKIP
+        """
+        if coupling.name in self.electrode_couplings and not overwrite:
+            raise ValueError(
+                f"Electrode coupling with name '{coupling.name}' already exists in the network '{self.name}'. "
+                "If you want to overwrite, set overwrite=True."
+            )
+        refuse_unknown_buses([coupling], self.buses)
+        refuse_shared_electrodes({**self.electrode_couplings, coupling.name: coupling}.values())
+        self.electrode_couplings[coupling.name] = coupling
+
+    def remove_electrode_coupling(self, name: str) -> ElectrodeCoupling:
+        """
+        Remove an electrode coupling: its electrodes no longer influence each other.
+
+        Parameters
+        ----------
+        name : str
+            Name of the coupling.
+
+        Returns
+        -------
+        ElectrodeCoupling
+            The removed coupling.
+
+        Raises
+        ------
+        ValueError
+            If the coupling does not exist.
+
+        Examples
+        --------
+        >>> net.remove_electrode_coupling("LV network 1")  # doctest: +SKIP
+        """
+        coupling = self._lookup("electrode_couplings", name)
+        del self.electrode_couplings[name]
+        return coupling
+
     def _warn_source_frequencies_outside(self, source: "Source") -> None:
         """
         Announce source values at frequencies the network is not solved at.
@@ -5144,6 +5246,7 @@ class Network(ValidatedAssignmentModel):
             _impedance_record(source.source_impedance, strings, floats)
             _level_record(source.voltage_level, strings)
         _neutral_records(self.neutrals, strings, floats)
+        _coupling_records(self, strings, floats)
         digest = hashlib.blake2b(digest_size=16)
         _digest_update(digest, strings, floats)
         return digest.digest()
@@ -5302,7 +5405,7 @@ class Network(ValidatedAssignmentModel):
         elements = getattr(self, collection)
         if name not in elements:
             kind = {"buses": "Bus", "branches": "Branch", "sources": "Source", "faults": "Fault",
-                    "neutrals": "Neutral"}[collection]
+                    "neutrals": "Neutral", "electrode_couplings": "Electrode coupling"}[collection]
             raise ValueError(
                 f"{kind} '{name}' does not exist in the network '{self.name}'."
             )
@@ -5478,8 +5581,9 @@ class Network(ValidatedAssignmentModel):
         Raises
         ------
         ValueError
-            If the bus does not exist, or if a branch, source or fault still
-            refers to it -- the message names every one of them.
+            If the bus does not exist, or if a branch, source, neutral-point
+            element, fault or electrode coupling still refers to it -- the
+            message names every one of them.
 
         Examples
         --------
@@ -5489,11 +5593,12 @@ class Network(ValidatedAssignmentModel):
         users = [f"branch '{n}'" for n, b in self.branches.items() if name in (b.from_bus, b.to_bus)]
         for kind, collection in (("source", self.sources), ("neutral", self.neutrals), ("fault", self.faults)):
             users += [f"{kind} '{n}'" for n, element in collection.items() if element.bus == name]
+        users += [f"electrode coupling '{n}'" for n, group in self.electrode_couplings.items() if name in group.buses]
         if users:
             raise ValueError(
                 f"Bus '{name}' cannot be removed: {', '.join(users)} still "
                 f"refer{'s' if len(users) == 1 else ''} to it. Remove them first "
-                "(remove_branch, remove_source, remove_neutral, remove_fault) or reconnect them "
+                "(remove_branch, remove_source, remove_neutral, remove_fault, remove_electrode_coupling) or reconnect them "
                 "(update_branch(..., from_bus=..., to_bus=...))."
             )
         del self.buses[name]
@@ -5643,7 +5748,8 @@ class Network(ValidatedAssignmentModel):
         ``U_vT_V`` and ``U_transfer_V`` are the prospective touch voltage and
         the largest transferred potential, the touch factors of the bus's
         earthing characteristic times ``|EPR|`` (magnitudes, no angle); null
-        for a bus whose characteristic tabulates no factor. See
+        for a bus whose characteristic tabulates no factor or whose electrode
+        others influence (:class:`ElectrodeCoupling`). See
         :class:`ResultBus` for the assumption behind them.
         """
         if fault is None:
@@ -5819,7 +5925,8 @@ class Network(ValidatedAssignmentModel):
             ``U_vT_max_V``, ``U_vT_max_bus``
                 The largest prospective touch voltage ``U_vT`` over the buses
                 and its bus (``ResultBus.u_touch_freq``; ties as for the
-                EPR). Null when no bus has a tabulated touch factor.
+                EPR). Null when no bus has a tabulated touch factor. Buses
+                whose electrodes influence each other are not among them.
             ``U_transfer_max_V``, ``U_transfer_max_bus``
                 The same for the transferred potential
                 (``ResultBus.u_transfer_freq``).

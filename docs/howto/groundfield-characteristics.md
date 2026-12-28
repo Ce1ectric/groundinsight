@@ -179,7 +179,7 @@ What the arguments decide:
   `impedance_source="formula"` makes the bus take its impedance from it
   instead of the table.
 
-## Electrodes close together: one characteristic at the feed
+## Electrodes close together: their coupling in the network
 
 A station and the foundations of the houses on its PEN, a few tens of metres
 apart, raise each other's potential through the soil. Characteristics
@@ -187,8 +187,53 @@ computed one electrode at a time do not see this, and the network built from
 them gives an earthing impedance that is too low — by 43 % at 25 m house
 spacing in the example of the
 [explanation](../explanation/touch-and-transfer.md#electrodes-that-see-each-other).
-Characterise such a system as a whole and attach the result to the bus where
-the fault current enters:
+A fault in the network reports electrodes that are not far enough apart
+(`ELECTRODES_CLOSE`,
+[how it knows](../explanation/touch-and-transfer.md#what-the-network-says-itself)).
+
+Put these electrodes into one world, at the places they have in the ground, and
+let `adapt` take over what they do to each other:
+
+```python
+# fragment: needs groundfield installed and a network net with the buses S and H1 to H5
+soil = gf.TwoLayerSoil(rho_1=100.0, rho_2=500.0, h_1=2.0)
+world = gf.create_world(soil=soil)
+gfi.add_electrode(world, "ring", name="S", position=(0.0, 0.0))
+for k in range(1, 6):
+    gfi.add_electrode(world, "foundation", name=f"H{k}", position=(25.0 * k, 15.0))
+
+adapted = gfi.adapt(net, world)
+gi.run_fault(adapted, "F")
+gfi.touch_voltages(adapted, world, fault="F", engine=gf.create_engine(backend="mom", segment_length=0.5))
+```
+
+- **One electrode per bus, with the name of the bus.** For other names pass
+  `electrodes={"S": "ring 1", ...}`. A bus without an electrode in the world
+  stays as it is, and so do buses far away: they need no place in the world.
+- **No lines.** The PEN conductors and cable screens are in the network. Two
+  electrodes that the world connects are one electrode to it, and `adapt` refuses
+  to give them two buses.
+- **`net` is not changed.** `adapted` is a copy with the
+  [`ElectrodeCoupling`](../api/electrode_coupling.md) and without results. In it
+  lines may open, stations may go out of service and sources and faults may
+  change without a new field calculation. It is saved like any other network.
+- **The buses keep their impedance.** If a bus has a clearly different one than
+  its electrode in the world, `adapt` reports it (`ELECTRODE_MISMATCH`).
+  Characteristics from the same electrodes and the same soil agree.
+- **Touch voltages come from the field.** `touch_voltages` leads the electrode
+  currents of the solved fault into the soil and gives the largest touch voltage
+  at each electrode. The factor `k_touch` holds for an electrode that stands
+  alone, so `res_buses` has none here
+  ([why](../explanation/soil-coupling.md#touch-voltages)).
+
+What the coupling changes, its model and its limits are on the page
+[Electrodes in the same soil](../explanation/soil-coupling.md).
+
+## Electrodes close together: one characteristic at the feed
+
+An LV network with a hundred houses would bring a hundred electrodes into the
+network. If only its effect on the feeding network matters, characterise it as a
+whole and attach the result to the bus where the fault current enters:
 
 ```python
 # fragment: needs groundfield and a build_world of the whole system
@@ -199,12 +244,23 @@ system = gfi.characterize(build_whole_lv_network, soils, electrode="ONS", engine
 
 `quantity="input"` takes the driving-point impedance seen at the source in
 `ONS` instead of the cluster impedance of one electrode: the PEN conductors
-have an impedance of their own and do not form one galvanic cluster. Separate
-characteristics remain right for electrodes far apart; how far is far
-depends on the soil (in the example the error is still 8 % at 200 m). A fault
-in the network reports electrodes that are not far enough apart
-(`ELECTRODES_CLOSE`,
-[how it knows](../explanation/touch-and-transfer.md#what-the-network-says-itself)).
+have an impedance of their own and do not form one galvanic cluster. The
+characteristic describes the system as it was computed, with every PEN closed
+and every house in place.
+
+Several LV networks side by side influence each other as well. Join the
+electrodes of each of them in the world, and `adapt` takes each as one electrode:
+
+```python
+# fragment: a world with the stations S1 and S2 and their houses, a network with the buses S1 and S2 only
+for start, end in (("S1", "S1H1"), ("S1H1", "S1H2"), ("S2", "S2H1"), ("S2H1", "S2H2")):
+    gf.create_conductor(world, start=start, end=end)     # no cross-section: an ideal connection
+adapted = gfi.adapt(net, world)
+```
+
+Separate characteristics without a coupling remain right for electrodes far
+apart; how far is far depends on the soil (in the example the error is still 8 %
+at 200 m).
 
 ## Check what you attached
 
