@@ -803,6 +803,8 @@ def solve_three_phase(
     pieces: int = 10,
     capacitance: bool = True,
     healthy_loops: bool = True,
+    second_fault: Optional[str] = None,
+    infeed_impedance: complex = 0.001 + 0.01j,
 ) -> dict:
     """
     An earth fault in the full three-phase network, solved by OpenDSS.
@@ -811,7 +813,8 @@ def solve_three_phase(
     three-phase voltage at the first station, the charging currents flow
     through capacitances along the lines, coil and resistor are elements
     between the neutral and the earthing of that station, and the fault joins
-    conductor 1 to the earthing of the faulted station.
+    conductor 1 to the earthing of the faulted station. A second fault, of
+    conductor 2 at another station, makes it a double earth fault.
 
     Parameters
     ----------
@@ -837,27 +840,34 @@ def solve_three_phase(
         ``False`` leaves conductors 2 and 3 of the last section unconnected at
         its far end. If that section closes a ring, the healthy conductors
         then form no loop, and without capacitance they carry no current.
+    second_fault : str, optional
+        Station at which conductor 2 has an earth fault at the same time.
+    infeed_impedance : complex
+        Impedance of the infeed per phase in Ohm.
 
     Returns
     -------
     dict
         ``u`` per station and the fault current ``I_F`` in the physical frame,
-        and ``I_N``, the current from the neutral into its elements.
+        ``I_N``, the current from the neutral into its elements, and ``I``,
+        per section the currents that its conductors carry away from ``from``:
+        the three phase conductors, then the screens of a cable.
     """
     number = {station: k for k, station in enumerate(electrodes)}
     infeed = number[next(iter(electrodes))]
     base = f"basefreq={_number(frequency)}"
+    behind = f"({_number(infeed_impedance.real)}, {_number(infeed_impedance.imag)})"
     commands = []
     for station, k in number.items():
         z = complex(electrodes[station])
         commands.append(
             f"New Reactor.e{k} phases=1 bus1=b{k}.4 bus2=b{k}.0 R={_number(z.real)} X={_number(z.imag)} {base}"
         )
-    for k in range(3):  # stiff infeed: 1 mOhm + j10 mOhm per phase behind the neutral, node 7
+    for k in range(3):  # the infeed behind the neutral, node 7
         commands.append(
             f"New Vsource.phase{k + 1} phases=1 bus1=b{infeed}.{k + 1} bus2=b{infeed}.7 "
             f"basekv={_number(voltage / math.sqrt(3) / 1000)} pu=1 angle={-120 * k} "
-            f"frequency={_number(frequency)} {base} Z1=(0.001, 0.01) Z0=(0.001, 0.01)"
+            f"frequency={_number(frequency)} {base} Z1={behind} Z0={behind}"
         )
     for kind, value in (neutral or {}).items():
         r, x = (value, 0.0) if kind == "R" else (0.0, value)
@@ -877,9 +887,14 @@ def solve_three_phase(
             end = f"b{number[b]}{last}" if k == pieces - 1 else f"j{n}_{k + 1}{joint}"
             commands.append(_line(f"l{n}_{k}", f"bus1={start} bus2={end}", z, c, km / pieces, frequency))
     commands.append(f"New Fault.fault phases=1 bus1=b{number[fault]}.1 bus2=b{number[fault]}.4 r=1e-6")
+    if second_fault is not None:
+        station = number[second_fault]
+        commands.append(f"New Fault.second phases=1 bus1=b{station}.2 bus2=b{station}.4 r=1e-6")
     voltages = _solve_elements(commands, frequency)
     return {
         "u": {station: voltages[f"b{k}.4"] for station, k in number.items()},
         "I_F": currents_into("Fault.fault")[0],
         "I_N": sum((currents_into(f"Reactor.neutral{kind}")[0] for kind in neutral or {}), 0j),
+        "I": [currents_into(f"Line.l{n}_0")[: 6 if isinstance(row, MvCableData) else 3]
+              for n, (_, _, _, row) in enumerate(sections)],
     }

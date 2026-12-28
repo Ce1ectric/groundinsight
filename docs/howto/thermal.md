@@ -50,6 +50,9 @@ heat factor (1 far from generators), and $K$, $\beta$ the material constants.
   Several infeeds with different R/X are combined into one current-weighted κ
   (`SC_KAPPA_MIXED`); sources without data are announced
   (`SC_DATA_INCOMPLETE`).
+- **The fault that counts.** In a network with an isolated or resonant-earthed
+  neutral a single earth fault carries tens of amperes. Check the current of a
+  [double earth fault](double-earth-fault.md) there.
 - An element with **half** of its thermal data (a material without a
   cross-section) is announced (`THERMAL_DATA_INCOMPLETE`); one with none is
   reported with its currents and `within_limit` null — enough to size it by

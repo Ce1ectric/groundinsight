@@ -231,6 +231,29 @@ A ring that closes over a line without earth wire can be off by more than 10 %
 at the fault, and the potentials of stations away from it by up to a quarter of
 the highest potential.
 
+### A double earth fault { #double-earth-fault }
+
+Two conductors have an earth fault at the same time, at two different stations.
+The [how-to](../howto/double-earth-fault.md) replaces them by one voltage source and
+one fault on a single conductor. OpenDSS gets both faults, in the full three-phase
+network of the how-to with an isolated neutral and a charging current of 23 A.
+Values are OpenDSS / `groundinsight`.
+
+| Faults at | $I''_{kEE}$ in A | $U_\text{E}$ at the first in V | $U_\text{E}$ at the second in V |
+|---|---|---|---|
+| A3 and B2 | 5242 / 5252 | 3518 / 3527 | 3189 / 3200 |
+| A2 and A3 | 6405 / 6404 | 490 / 486 | 1734 / 1737 |
+| A3 and B3 | 2066 / 2060 | 1698 / 1698 | 12143 / 12156 |
+| B3 and UW | 2453 / 2451 | 14473 / 14460 | 883 / 883 |
+
+Over all 42 pairs of stations the current differs by up to 0.3 % and
+$U_\text{E}$ at the two locations by up to 0.7 %. What the model leaves out causes
+this: the charging currents, and the currents that circulate between the three
+screens of a cable. The replacement itself is exact. Without charging currents, and
+with the current of OpenDSS as a given current, the potentials of all stations agree
+to $10^{-6}$ in 40 random radial networks with screens of 16, 25 and 35 mm² and
+lines without earth wire.
+
 ## What the comparison does not show
 
 - **The impedances are shared.** The programs get the impedances of

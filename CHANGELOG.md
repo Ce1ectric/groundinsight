@@ -42,6 +42,17 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+### Docs
+
+- **Double earth fault.** A new how-to computes the current between two earth
+  faults of different conductors, `I''_kEE`, in networks with an isolated or
+  resonant-earthed neutral: with a voltage source at one location and the fault at
+  the other. It covers the earth potential rise at both locations, all pairs of
+  stations, the formula of IEC 60909-3 and the thermal load on the screens. An
+  example notebook follows the current through the network. OpenDSS solves the same
+  faults in the full three-phase network, and the current agrees within 0.3 %.
+  The solver is unchanged.
+
 ### Internal
 
 - **The suite on macOS is started by hand.** Its two jobs no longer run with every

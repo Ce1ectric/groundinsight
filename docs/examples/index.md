@@ -58,6 +58,11 @@ written in NumPy, or a second solver.
   frequency: removable singularities, dropped reactances, ideal bonds and
   true poles, each against a reference that does not come from
   `groundinsight`.
+- **[Double earth fault](double_earth_fault.ipynb)** — two conductors faulted at
+  two stations of a network with an isolated or resonant-earthed neutral: from the
+  23 A of the first fault to the kiloamperes between the two, potentials of opposite
+  sign, every pair of stations, and an electrode behind an overhead line between
+  its two limits. Checked against a solve of all conductors written in NumPy.
 - **[Thermal limits](thermal_limits.ipynb)** — whether an earthing conductor
   survives the fault current, after IEC 60949 and IEC 60909-0.
 
