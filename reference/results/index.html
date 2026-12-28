@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1629,6 +1659,8 @@
       
         
           
+        
+      
         
       
         
@@ -2026,6 +2058,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2321,6 +2381,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#electrode-coupling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ElectrodeCoupling.to_frame()
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2448,6 +2519,17 @@
     <span class="md-ellipsis">
       
         check_touch_voltages(network, fault, u_limit, t_k_s=None)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#groundfieldtouch_voltagesnetwork-world-fault" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        groundfield.touch_voltages(network, world, fault=...)
       
     </span>
   </a>
@@ -2719,6 +2801,8 @@
       
         
           
+        
+      
         
       
         
@@ -3303,6 +3387,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3760,6 +3872,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#electrode-coupling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ElectrodeCoupling.to_frame()
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3887,6 +4010,17 @@
     <span class="md-ellipsis">
       
         check_touch_voltages(network, fault, u_limit, t_k_s=None)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#groundfieldtouch_voltagesnetwork-world-fault" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        groundfield.touch_voltages(network, world, fault=...)
       
     </span>
   </a>
@@ -4173,13 +4307,13 @@ the thermal check of the node uses the right one for each element.</p>
 <td><code>U_vT_V</code></td>
 <td>Float64</td>
 <td>V</td>
-<td>prospective touch voltage U_vT = k_touch · |EPR|, the touch factor of the bus's earthing characteristic times its EPR (<code>ResultBus.u_touch_freq</code>; RMS row <code>u_touch</code>); null for a bus without a tabulated touch factor</td>
+<td>prospective touch voltage U_vT = k_touch · |EPR|, the touch factor of the bus's earthing characteristic times its EPR (<code>ResultBus.u_touch_freq</code>; RMS row <code>u_touch</code>); null for a bus without a tabulated touch factor, and for one whose electrode others influence (<code>TOUCH_FACTORS_NOT_USED</code>)</td>
 </tr>
 <tr>
 <td><code>U_transfer_V</code></td>
 <td>Float64</td>
 <td>V</td>
-<td>largest transferred potential U_transfer = k_transfer · |EPR| (<code>ResultBus.u_transfer_freq</code>; RMS row <code>u_transfer</code>); null for a bus without a tabulated transfer factor</td>
+<td>largest transferred potential U_transfer = k_transfer · |EPR| (<code>ResultBus.u_transfer_freq</code>; RMS row <code>u_transfer</code>); null for a bus without a tabulated transfer factor, and for one whose electrode others influence</td>
 </tr>
 </tbody>
 </table>
@@ -4508,6 +4642,59 @@ the frame is empty for a network without trenches. The schema is
 <td>Float64</td>
 <td>°</td>
 <td>its angle</td>
+</tr>
+</tbody>
+</table>
+<h3 id="electrode-coupling"><code>ElectrodeCoupling.to_frame()</code><a class="headerlink" href="#electrode-coupling" title="Permanent link">&para;</a></h3>
+<p>The resistance matrix of <a href="../../explanation/soil-coupling/">electrodes in the same soil</a>
+as a long table: one row per electrode and one per pair. The schema is
+<code>gi.ELECTRODE_COUPLING_SCHEMA</code>, and the table <code>electrode_couplings</code> of
+<code>Network.to_tables()</code> has the same columns.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coupling</code></td>
+<td>String</td>
+<td>–</td>
+<td>name of the coupling</td>
+</tr>
+<tr>
+<td><code>bus_a</code></td>
+<td>String</td>
+<td>–</td>
+<td>one bus of the pair; the same as <code>bus_b</code> in the row of an electrode itself</td>
+</tr>
+<tr>
+<td><code>bus_b</code></td>
+<td>String</td>
+<td>–</td>
+<td>the other bus of the pair</td>
+</tr>
+<tr>
+<td><code>resistance_Ohm</code></td>
+<td>Float64</td>
+<td>Ω</td>
+<td>potential of one electrode per ampere that the other leads into the soil; with <code>bus_a</code> = <code>bus_b</code> the resistance of the electrode itself</td>
+</tr>
+<tr>
+<td><code>rho_Ohm_m</code></td>
+<td>Float64</td>
+<td>Ω·m</td>
+<td>specific earth resistance of the bus for which the matrix holds; only where <code>bus_a</code> = <code>bus_b</code></td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>String</td>
+<td>–</td>
+<td>description of the coupling, in its first row</td>
 </tr>
 </tbody>
 </table>
@@ -5130,7 +5317,7 @@ the fault; the limit is the caller's
 <td><code>U_vT_V</code></td>
 <td>Float64</td>
 <td>V</td>
-<td>RMS prospective touch voltage k_touch · |EPR|; null for a bus without a tabulated touch factor</td>
+<td>RMS prospective touch voltage k_touch · |EPR|; null for a bus without a tabulated touch factor, and for one whose electrode others influence</td>
 </tr>
 <tr>
 <td><code>t_k_s</code></td>
@@ -5155,6 +5342,65 @@ the fault; the limit is the caller's
 <td>Boolean</td>
 <td>–</td>
 <td>utilisation ≤ 1; null where U_vT is null</td>
+</tr>
+</tbody>
+</table>
+<h3 id="groundfieldtouch_voltagesnetwork-world-fault"><code>groundfield.touch_voltages(network, world, fault=...)</code><a class="headerlink" href="#groundfieldtouch_voltagesnetwork-world-fault" title="Permanent link">&para;</a></h3>
+<p>The touch voltages of <a href="../../explanation/soil-coupling/#touch-voltages">electrodes in the same soil</a>,
+from the field of all their currents. One row per bus and frequency, and one with
+the RMS value. Schema constant
+<code>groundinsight.integrations.groundfield.TOUCH_VOLTAGE_SCHEMA</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bus_name</code></td>
+<td>String</td>
+<td>–</td>
+<td>name of the bus</td>
+</tr>
+<tr>
+<td><code>fault</code></td>
+<td>String</td>
+<td>–</td>
+<td>name of the solved fault</td>
+</tr>
+<tr>
+<td><code>frequency_Hz</code></td>
+<td>Float64</td>
+<td>Hz</td>
+<td>frequency of the row; null on the RMS row</td>
+</tr>
+<tr>
+<td><code>is_rms</code></td>
+<td>Boolean</td>
+<td>–</td>
+<td>true on the one RMS row per element, which combines all frequencies as √Σ|X(f)|²</td>
+</tr>
+<tr>
+<td><code>EPR_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>earth potential rise of the bus in the network</td>
+</tr>
+<tr>
+<td><code>I_bus_A</code></td>
+<td>Float64</td>
+<td>A</td>
+<td>current its electrode leads into the soil in the network, and in the field</td>
+</tr>
+<tr>
+<td><code>U_vT_V</code></td>
+<td>Float64</td>
+<td>V</td>
+<td>largest prospective touch voltage around the electrode in the field</td>
 </tr>
 </tbody>
 </table>

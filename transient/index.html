@@ -1195,6 +1195,8 @@
       
         
       
+        
+      
     
     
     
@@ -1351,6 +1353,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1914,6 +1944,8 @@
       
         
       
+        
+      
     
     
     
@@ -2283,6 +2315,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2586,6 +2646,8 @@
       
         
           
+        
+      
         
       
         
@@ -3147,6 +3209,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -3819,6 +3909,10 @@ stationary solve, and without it the same
 <a href="../explanation/phase-currents/#without-the-formula-the-proxy">proxy</a> takes its
 place, with the same warning (<code>PHASE_PROXY</code>). Branches that lie in one
 <a href="../explanation/trench/">trench</a> couple with all their conductors.</p>
+<p><strong>Electrodes in the same soil</strong> influence each other in both solvers as in the
+<a href="../explanation/soil-coupling/">stationary solve</a>. An electrode of such a group with
+an <code>L_formula</code> or a <code>C_formula</code> is refused: nothing in the model says how much of
+the current beside its resistance the neighbours feel.</p>
 <p><strong>Which sources take part.</strong> A source with a waveform injects if it feeds the
 fault in the stationary solve as well: active branches connect it to the fault
 bus, and it belongs to the voltage level that carries the fault. Any other one
@@ -4004,7 +4098,8 @@ phase conductor by a mutual resistance and inductance. The unknowns are</p>
   <code>to_bus</code>), and the loops of the <a href="#phase-currents">phase currents</a>.</li>
 </ul>
 <p>A shield without an inductance is part of the conductance matrix <span class="arithmatex">\(G\)</span> of the
-electrodes.</p>
+electrodes, and so are the <a href="../explanation/soil-coupling/#the-model">mutual resistances</a>
+of electrodes in the same soil.</p>
 <h3 id="equations">Equations<a class="headerlink" href="#equations" title="Permanent link">&para;</a></h3>
 <p>Kirchhoff's voltage law along the shields and around the loops, and his current
 law at the buses, read</p>

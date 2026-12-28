@@ -944,6 +944,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#electrodes-close-together-their-coupling-in-the-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Electrodes close together: their coupling in the network
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#electrodes-close-together-one-characteristic-at-the-feed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1300,6 +1311,8 @@
       
         
       
+        
+      
     
     
     
@@ -1453,6 +1466,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1736,6 +1777,8 @@
       
         
           
+        
+      
         
       
         
@@ -2133,6 +2176,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2436,6 +2507,8 @@
       
         
           
+        
+      
         
       
         
@@ -3017,6 +3090,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3408,6 +3509,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#electrodes-close-together-their-coupling-in-the-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Electrodes close together: their coupling in the network
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#electrodes-close-together-one-characteristic-at-the-feed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3610,28 +3722,75 @@ the same factor, the same soil wetter or drier.</p>
   <code>impedance_source="formula"</code> makes the bus take its impedance from it
   instead of the table.</li>
 </ul>
-<h2 id="electrodes-close-together-one-characteristic-at-the-feed">Electrodes close together: one characteristic at the feed<a class="headerlink" href="#electrodes-close-together-one-characteristic-at-the-feed" title="Permanent link">&para;</a></h2>
+<h2 id="electrodes-close-together-their-coupling-in-the-network">Electrodes close together: their coupling in the network<a class="headerlink" href="#electrodes-close-together-their-coupling-in-the-network" title="Permanent link">&para;</a></h2>
 <p>A station and the foundations of the houses on its PEN, a few tens of metres
 apart, raise each other's potential through the soil. Characteristics
 computed one electrode at a time do not see this, and the network built from
 them gives an earthing impedance that is too low — by 43 % at 25 m house
 spacing in the example of the
 <a href="../../explanation/touch-and-transfer/#electrodes-that-see-each-other">explanation</a>.
-Characterise such a system as a whole and attach the result to the bus where
-the fault current enters:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># fragment: needs groundfield and a build_world of the whole system</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">system</span> <span class="o">=</span> <span class="n">gfi</span><span class="o">.</span><span class="n">characterize</span><span class="p">(</span><span class="n">build_whole_lv_network</span><span class="p">,</span> <span class="n">soils</span><span class="p">,</span> <span class="n">electrode</span><span class="o">=</span><span class="s2">"ONS"</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">,</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>                          <span class="n">rho_preset</span><span class="o">=</span><span class="s2">"station"</span><span class="p">,</span> <span class="n">quantity</span><span class="o">=</span><span class="s2">"input"</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                          <span class="n">name</span><span class="o">=</span><span class="s2">"station with five houses, at the station"</span><span class="p">)</span>
+A fault in the network reports electrodes that are not far enough apart
+(<code>ELECTRODES_CLOSE</code>,
+<a href="../../explanation/touch-and-transfer/#what-the-network-says-itself">how it knows</a>).</p>
+<p>Put these electrodes into one world, at the places they have in the ground, and
+let <code>adapt</code> take over what they do to each other:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># fragment: needs groundfield installed and a network net with the buses S and H1 to H5</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">soil</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">TwoLayerSoil</span><span class="p">(</span><span class="n">rho_1</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">rho_2</span><span class="o">=</span><span class="mf">500.0</span><span class="p">,</span> <span class="n">h_1</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">world</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_world</span><span class="p">(</span><span class="n">soil</span><span class="o">=</span><span class="n">soil</span><span class="p">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">gfi</span><span class="o">.</span><span class="n">add_electrode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"ring"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"S"</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">gfi</span><span class="o">.</span><span class="n">add_electrode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"foundation"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"H</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="p">(</span><span class="mf">25.0</span> <span class="o">*</span> <span class="n">k</span><span class="p">,</span> <span class="mf">15.0</span><span class="p">))</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">adapted</span> <span class="o">=</span> <span class="n">gfi</span><span class="o">.</span><span class="n">adapt</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="n">world</span><span class="p">)</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">gi</span><span class="o">.</span><span class="n">run_fault</span><span class="p">(</span><span class="n">adapted</span><span class="p">,</span> <span class="s2">"F"</span><span class="p">)</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">gfi</span><span class="o">.</span><span class="n">touch_voltages</span><span class="p">(</span><span class="n">adapted</span><span class="p">,</span> <span class="n">world</span><span class="p">,</span> <span class="n">fault</span><span class="o">=</span><span class="s2">"F"</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"mom"</span><span class="p">,</span> <span class="n">segment_length</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
+</code></pre></div>
+<ul>
+<li><strong>One electrode per bus, with the name of the bus.</strong> For other names pass
+  <code>electrodes={"S": "ring 1", ...}</code>. A bus without an electrode in the world
+  stays as it is, and so do buses far away: they need no place in the world.</li>
+<li><strong>No lines.</strong> The PEN conductors and cable screens are in the network. Two
+  electrodes that the world connects are one electrode to it, and <code>adapt</code> refuses
+  to give them two buses.</li>
+<li><strong><code>net</code> is not changed.</strong> <code>adapted</code> is a copy with the
+  <a href="../../api/electrode_coupling/"><code>ElectrodeCoupling</code></a> and without results. In it
+  lines may open, stations may go out of service and sources and faults may
+  change without a new field calculation. It is saved like any other network.</li>
+<li><strong>The buses keep their impedance.</strong> If a bus has a clearly different one than
+  its electrode in the world, <code>adapt</code> reports it (<code>ELECTRODE_MISMATCH</code>).
+  Characteristics from the same electrodes and the same soil agree.</li>
+<li><strong>Touch voltages come from the field.</strong> <code>touch_voltages</code> leads the electrode
+  currents of the solved fault into the soil and gives the largest touch voltage
+  at each electrode. The factor <code>k_touch</code> holds for an electrode that stands
+  alone, so <code>res_buses</code> has none here
+  (<a href="../../explanation/soil-coupling/#touch-voltages">why</a>).</li>
+</ul>
+<p>What the coupling changes, its model and its limits are on the page
+<a href="../../explanation/soil-coupling/">Electrodes in the same soil</a>.</p>
+<h2 id="electrodes-close-together-one-characteristic-at-the-feed">Electrodes close together: one characteristic at the feed<a class="headerlink" href="#electrodes-close-together-one-characteristic-at-the-feed" title="Permanent link">&para;</a></h2>
+<p>An LV network with a hundred houses would bring a hundred electrodes into the
+network. If only its effect on the feeding network matters, characterise it as a
+whole and attach the result to the bus where the fault current enters:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># fragment: needs groundfield and a build_world of the whole system</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">system</span> <span class="o">=</span> <span class="n">gfi</span><span class="o">.</span><span class="n">characterize</span><span class="p">(</span><span class="n">build_whole_lv_network</span><span class="p">,</span> <span class="n">soils</span><span class="p">,</span> <span class="n">electrode</span><span class="o">=</span><span class="s2">"ONS"</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">,</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>                          <span class="n">rho_preset</span><span class="o">=</span><span class="s2">"station"</span><span class="p">,</span> <span class="n">quantity</span><span class="o">=</span><span class="s2">"input"</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>                          <span class="n">name</span><span class="o">=</span><span class="s2">"station with five houses, at the station"</span><span class="p">)</span>
 </code></pre></div>
 <p><code>quantity="input"</code> takes the driving-point impedance seen at the source in
 <code>ONS</code> instead of the cluster impedance of one electrode: the PEN conductors
-have an impedance of their own and do not form one galvanic cluster. Separate
-characteristics remain right for electrodes far apart; how far is far
-depends on the soil (in the example the error is still 8 % at 200 m). A fault
-in the network reports electrodes that are not far enough apart
-(<code>ELECTRODES_CLOSE</code>,
-<a href="../../explanation/touch-and-transfer/#what-the-network-says-itself">how it knows</a>).</p>
+have an impedance of their own and do not form one galvanic cluster. The
+characteristic describes the system as it was computed, with every PEN closed
+and every house in place.</p>
+<p>Several LV networks side by side influence each other as well. Join the
+electrodes of each of them in the world, and <code>adapt</code> takes each as one electrode:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># fragment: a world with the stations S1 and S2 and their houses, a network with the buses S1 and S2 only</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"S1"</span><span class="p">,</span> <span class="s2">"S1H1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S1H1"</span><span class="p">,</span> <span class="s2">"S1H2"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S2"</span><span class="p">,</span> <span class="s2">"S2H1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S2H1"</span><span class="p">,</span> <span class="s2">"S2H2"</span><span class="p">)):</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">gf</span><span class="o">.</span><span class="n">create_conductor</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>     <span class="c1"># no cross-section: an ideal connection</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">adapted</span> <span class="o">=</span> <span class="n">gfi</span><span class="o">.</span><span class="n">adapt</span><span class="p">(</span><span class="n">net</span><span class="p">,</span> <span class="n">world</span><span class="p">)</span>
+</code></pre></div>
+<p>Separate characteristics without a coupling remain right for electrodes far
+apart; how far is far depends on the soil (in the example the error is still 8 %
+at 200 m).</p>
 <h2 id="check-what-you-attached">Check what you attached<a class="headerlink" href="#check-what-you-attached" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>characteristic.to_frame()</code> shows the table; <code>characteristic.provenance</code>

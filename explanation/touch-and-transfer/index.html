@@ -1195,6 +1195,8 @@
       
         
       
+        
+      
     
     
     
@@ -1351,6 +1353,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1792,6 +1822,8 @@
       
         
       
+        
+      
     
     
     
@@ -2161,6 +2193,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2464,6 +2524,8 @@
       
         
           
+        
+      
         
       
         
@@ -3045,6 +3107,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3568,7 +3658,8 @@ of EN 50522 Annex B, is the refined check. The report should say which
 factor and the impedance describe that electrode as long as its potential
 funnel is its own. In a network, electrodes connected by cable screens or a
 PEN carry currents of their own; when they lie close together, each raises
-the soil potential at the others. The network model does not see that: it
+the soil potential at the others. A network without a
+<a href="../soil-coupling/">coupling between them</a> does not see that: it
 connects the electrode impedances through the conductors, which amounts to
 connecting the electrodes in parallel, and leaves out the <em>mutual
 resistance</em> between them. Two things change:</p>
@@ -3576,11 +3667,15 @@ resistance</em> between them. Two things change:</p>
 <li><strong>The earthing impedance is too low.</strong> The neighbours lift the potential
   of each electrode, so the same current needs a higher <span class="arithmatex">\(U_E\)</span> than the
   parallel connection says.</li>
-<li><strong>The touch factor is too high.</strong> The neighbours lift the surface around
-  the station as well, so the surface is closer to the electrode potential
-  and the touch voltage is a smaller part of it.</li>
+<li><strong>The touch factor no longer holds.</strong> Where the neighbours lift the surface
+  around the station as well, the surface is closer to the electrode potential
+  and the touch voltage is a smaller part of it. An electrode that takes current
+  out of the soil, as a house behind a broken PEN does, has a larger touch
+  voltage than the factor gives
+  (<a href="../soil-coupling/#touch-voltages">an example</a>).</li>
 </ul>
-<p>The two errors partly cancel in <span class="arithmatex">\(U_\mathrm{vT}\)</span>, but not completely.</p>
+<p>In the first case the two errors partly cancel in <span class="arithmatex">\(U_\mathrm{vT}\)</span>, but not
+completely.</p>
 <h3 id="an-example">An example<a class="headerlink" href="#an-example" title="Permanent link">&para;</a></h3>
 <p>A 20/0.4 kV station (ring of radius 2.5 m at 0.6 m depth with four 2.5 m
 rods) feeds five houses (foundation electrodes 10 m × 10 m with a 2 × 2
@@ -3686,8 +3781,8 @@ of that length, at 50 Hz:</p>
 <p>At large spacing both rise again, because the PEN itself gets long; the
 difference goes to zero.</p>
 <h3 id="what-the-network-says-itself">What the network says itself<a class="headerlink" href="#what-the-network-says-itself" title="Permanent link">&para;</a></h3>
-<p>The network leaves the mutual resistance out, but it can tell where that
-matters. <code>run_fault</code> and <code>run_fault_sweep</code> estimate it with every solve.
+<p>Where the network has no mutual resistances, it can tell whether they matter.
+<code>run_fault</code> and <code>run_fault_sweep</code> estimate them with every solve.
 Electrodes far apart against their own size have the mutual resistance</p>
 <div class="arithmatex">\[
 M_{ij} = \frac{\rho}{2\pi L_{ij}},
@@ -3760,9 +3855,14 @@ of the lower layer, 500 Ω·m:</p>
 </ul>
 <h3 id="what-to-do">What to do<a class="headerlink" href="#what-to-do" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Characterise a closely coupled system as one.</strong> A station with the
-  houses on its PEN, a meshed settlement, a substation with its adjacent
-  buildings: compute the field of the whole system and attach the
+<li><strong>Enter the coupling.</strong> groundfield calculates once what the electrodes do to
+  each other, and the network takes it into every solve
+  (<a href="../soil-coupling/">Electrodes in the same soil</a>,
+  <a href="../../howto/groundfield-characteristics/#electrodes-close-together-their-coupling-in-the-network">how-to</a>).
+  Lines may open and stations may go out of service without a new field
+  calculation, and the touch voltages come from the field.</li>
+<li><strong>Characterise a system with very many electrodes as one.</strong> For an LV network
+  with a hundred houses, compute the field of the whole system and attach the
   impedance seen at the feed to the bus where the fault current enters
   (<code>characterize(..., quantity="input")</code>,
   <a href="../../howto/groundfield-characteristics/#electrodes-close-together-one-characteristic-at-the-feed">how-to</a>).
@@ -3774,10 +3874,9 @@ of the lower layer, 500 Ω·m:</p>
   still 8 % at 200 m. The network <a href="#what-the-network-says-itself">reports</a>
   electrodes that are not far enough apart.</li>
 <li><strong>A system characteristic is valid for that system.</strong> It describes the
-  houses as they were computed. A study that changes them — an outage of a
-  house electrode, a new building — needs a new characterisation;
-  modelling the mutual resistance between buses in the network itself is
-  not part of the package.</li>
+  houses as they were computed. A study that changes them — a broken PEN, an
+  outage of a house electrode, a new building — needs a new characterisation,
+  or the coupling, which only a new building changes.</li>
 </ul>
 <h2 id="relation-to-the-epr-bound">Relation to the EPR bound<a class="headerlink" href="#relation-to-the-epr-bound" title="Permanent link">&para;</a></h2>
 <p>Without characteristics, <span class="arithmatex">\(U_E\)</span> is an upper bound of the touch voltage for a

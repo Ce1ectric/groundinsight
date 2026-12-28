@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1629,6 +1659,8 @@
       
         
           
+        
+      
         
       
         
@@ -2026,6 +2058,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2336,6 +2396,8 @@
       
         
           
+        
+      
         
       
         
@@ -3061,6 +3123,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/" class="md-nav__link">
         
   
@@ -3562,7 +3652,7 @@ with a <code>DeprecationWarning</code> for at least two releases and six months)
 <tbody>
 <tr>
 <td>Build and solve</td>
-<td><code>create_network</code>, <code>create_bus</code>, <code>create_branch</code>, <code>create_source</code>, <code>create_voltage_source</code>, <code>create_isolated_neutral</code>, <code>create_resonant_neutral</code>, <code>create_low_impedance_neutral</code>, <code>create_fault</code>, <code>create_network_assistant</code>, <code>set_active_fault</code>, <code>run_fault</code>, <code>build_electrical_network</code>, <code>create_paths</code></td>
+<td><code>create_network</code>, <code>create_bus</code>, <code>create_branch</code>, <code>create_source</code>, <code>create_voltage_source</code>, <code>create_isolated_neutral</code>, <code>create_resonant_neutral</code>, <code>create_low_impedance_neutral</code>, <code>create_fault</code>, <code>create_electrode_coupling</code>, <code>create_network_assistant</code>, <code>set_active_fault</code>, <code>run_fault</code>, <code>build_electrical_network</code>, <code>create_paths</code></td>
 <td><a href="../network_operations/">Network operations</a></td>
 </tr>
 <tr>
@@ -3599,6 +3689,11 @@ with a <code>DeprecationWarning</code> for at least two releases and six months)
 <td>Cables in one trench</td>
 <td><code>trench_couplings</code>, <code>TRENCH_COUPLINGS_SCHEMA</code></td>
 <td><a href="../trench/">Cables in one trench</a></td>
+</tr>
+<tr>
+<td>Electrodes in the same soil</td>
+<td><code>ElectrodeCoupling</code>, <code>ELECTRODE_COUPLING_SCHEMA</code></td>
+<td><a href="../electrode_coupling/">Electrodes in the same soil</a></td>
 </tr>
 <tr>
 <td>Reference cases</td>
@@ -3682,7 +3777,7 @@ How to use it: <a href="../../howto/service-layer/">Service layer and command li
 </tr>
 <tr>
 <td>Commands</td>
-<td><code>Command</code>, <code>CommandError</code>, <code>COMMAND_OPS</code>, <code>parse_command</code>, <code>AddBus</code>, <code>UpdateBus</code>, <code>RemoveBus</code>, <code>AddBranch</code>, <code>UpdateBranch</code>, <code>RemoveBranch</code>, <code>AddSource</code>, <code>UpdateSource</code>, <code>RemoveSource</code>, <code>AddNeutral</code>, <code>UpdateNeutral</code>, <code>RemoveNeutral</code>, <code>AddFault</code>, <code>UpdateFault</code>, <code>RemoveFault</code>, <code>AddBusType</code>, <code>UpdateBusType</code>, <code>RemoveBusType</code>, <code>AddBranchType</code>, <code>UpdateBranchType</code>, <code>RemoveBranchType</code>, <code>SetFrequencies</code>, <code>RenameBus</code>, <code>RenameBranch</code>, <code>RenameSource</code>, <code>RenameNeutral</code>, <code>RenameFault</code>, <code>RenameBusType</code>, <code>RenameBranchType</code>, <code>PlaceBus</code>, <code>MoveNodes</code>, <code>RouteBranch</code>, <code>UpdateDiagramNode</code>, <code>AutoLayout</code>, <code>SetCharacteristic</code>, <code>ClearCharacteristic</code>, <code>ImportCharacteristic</code>, <code>Batch</code>, <code>AddView</code>, <code>UpdateView</code>, <code>RemoveView</code>, <code>SetColourScheme</code>, <code>SetCriteria</code></td>
+<td><code>Command</code>, <code>CommandError</code>, <code>COMMAND_OPS</code>, <code>parse_command</code>, <code>AddBus</code>, <code>UpdateBus</code>, <code>RemoveBus</code>, <code>AddBranch</code>, <code>UpdateBranch</code>, <code>RemoveBranch</code>, <code>AddSource</code>, <code>UpdateSource</code>, <code>RemoveSource</code>, <code>AddNeutral</code>, <code>UpdateNeutral</code>, <code>RemoveNeutral</code>, <code>AddFault</code>, <code>UpdateFault</code>, <code>RemoveFault</code>, <code>AddElectrodeCoupling</code>, <code>RemoveElectrodeCoupling</code>, <code>AddBusType</code>, <code>UpdateBusType</code>, <code>RemoveBusType</code>, <code>AddBranchType</code>, <code>UpdateBranchType</code>, <code>RemoveBranchType</code>, <code>SetFrequencies</code>, <code>RenameBus</code>, <code>RenameBranch</code>, <code>RenameSource</code>, <code>RenameNeutral</code>, <code>RenameFault</code>, <code>RenameBusType</code>, <code>RenameBranchType</code>, <code>PlaceBus</code>, <code>MoveNodes</code>, <code>RouteBranch</code>, <code>UpdateDiagramNode</code>, <code>AutoLayout</code>, <code>SetCharacteristic</code>, <code>ClearCharacteristic</code>, <code>ImportCharacteristic</code>, <code>Batch</code>, <code>AddView</code>, <code>UpdateView</code>, <code>RemoveView</code>, <code>SetColourScheme</code>, <code>SetCriteria</code></td>
 <td><a href="../service/#groundinsightapi">Service functions</a></td>
 </tr>
 <tr>

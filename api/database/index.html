@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1629,6 +1659,8 @@
       
         
           
+        
+      
         
       
         
@@ -2026,6 +2058,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2336,6 +2396,8 @@
       
         
           
+        
+      
         
       
         
@@ -4022,6 +4084,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -15226,12 +15316,7 @@ the Pydantic dictionaries come back in insertion order.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/models/database_models.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1249">1249</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1250">1250</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1251">1251</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1252">1252</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1253">1253</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1254">1254</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1254">1254</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1255">1255</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1256">1256</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1257">1257</a></span>
@@ -15248,29 +15333,40 @@ the Pydantic dictionaries come back in insertion order.</p>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1268">1268</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1269">1269</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1270">1270</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1271">1271</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1249" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1249"></a><span class="nd">@classmethod</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1250" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1250"></a><span class="k">def</span><span class="w"> </span><span class="nf">from_pydantic</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">):</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1251" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1251"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1252" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1252"></a><span class="sd">    Build a ``NetworkDB`` row from a Pydantic :class:`Network`.</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1253" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1253"></a>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1254" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1254"></a><span class="sd">    Parameters</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1255" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1255"></a><span class="sd">    ----------</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1256" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1256"></a><span class="sd">    network : Network</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1257" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1257"></a><span class="sd">        The model to convert.</span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1271">1271</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1272">1272</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1273">1273</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1274">1274</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1275">1275</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1276">1276</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1277">1277</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1278">1278</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1279">1279</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1254" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1254"></a><span class="nd">@classmethod</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1255" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1255"></a><span class="k">def</span><span class="w"> </span><span class="nf">from_pydantic</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="n">Network</span><span class="p">):</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1256" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1256"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1257" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1257"></a><span class="sd">    Build a ``NetworkDB`` row from a Pydantic :class:`Network`.</span>
 <a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1258" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1258"></a>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1259" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1259"></a><span class="sd">    Returns</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1260" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1260"></a><span class="sd">    -------</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1261" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1261"></a><span class="sd">    NetworkDB</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1262" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1262"></a><span class="sd">        The unattached database row.</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1263" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1263"></a><span class="sd">    """</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1264" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1264"></a>    <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1265" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1265"></a>        <span class="n">name</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1266" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1266"></a>        <span class="n">description</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1267" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1267"></a>        <span class="n">frequencies</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">frequencies</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1268" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1268"></a>        <span class="n">results</span><span class="o">=</span><span class="n">_results_to_json</span><span class="p">(</span><span class="n">network</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1269" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1269"></a>        <span class="n">neutrals</span><span class="o">=</span><span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">neutral</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"json"</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">neutral</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">neutrals</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1270" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1270"></a>        <span class="n">active_fault_name</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">active_fault</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1271" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1271"></a>    <span class="p">)</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1259" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1259"></a><span class="sd">    Parameters</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1260" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1260"></a><span class="sd">    ----------</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1261" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1261"></a><span class="sd">    network : Network</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1262" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1262"></a><span class="sd">        The model to convert.</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1263" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1263"></a>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1264" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1264"></a><span class="sd">    Returns</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1265" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1265"></a><span class="sd">    -------</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1266" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1266"></a><span class="sd">    NetworkDB</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1267" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1267"></a><span class="sd">        The unattached database row.</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1268" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1268"></a><span class="sd">    """</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1269" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1269"></a>    <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1270" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1270"></a>        <span class="n">name</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1271" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1271"></a>        <span class="n">description</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1272" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1272"></a>        <span class="n">frequencies</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">frequencies</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1273" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1273"></a>        <span class="n">results</span><span class="o">=</span><span class="n">_results_to_json</span><span class="p">(</span><span class="n">network</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1274" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1274"></a>        <span class="n">neutrals</span><span class="o">=</span><span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">neutral</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"json"</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">neutral</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">neutrals</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1275" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1275"></a>        <span class="n">electrode_couplings</span><span class="o">=</span><span class="p">{</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1276" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1276"></a>            <span class="n">name</span><span class="p">:</span> <span class="n">coupling</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"json"</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">coupling</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">electrode_couplings</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1277" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1277"></a>        <span class="p">}</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1278" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1278"></a>        <span class="n">active_fault_name</span><span class="o">=</span><span class="n">network</span><span class="o">.</span><span class="n">active_fault</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1279" name="groundinsight.models.database_models.NetworkDB.from_pydantic--source--__codelineno-0-1279"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -15320,11 +15416,7 @@ converted with it.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundinsight/models/database_models.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1223">1223</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1224">1224</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1225">1225</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1226">1226</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1227">1227</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1227">1227</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1228">1228</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1229">1229</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1230">1230</a></span>
@@ -15344,31 +15436,37 @@ converted with it.</p>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1244">1244</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1245">1245</a></span>
 <span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1246">1246</a></span>
-<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1247">1247</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1223" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1223"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_pydantic</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1224" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1224"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1225" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1225"></a><span class="sd">    Convert the row back into a Pydantic :class:`Network`.</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1226" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1226"></a>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1227" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1227"></a><span class="sd">    Buses, branches, faults, sources, paths and stored results are</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1228" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1228"></a><span class="sd">    converted with it.</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1229" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1229"></a>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1230" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1230"></a><span class="sd">    Returns</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1231" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1231"></a><span class="sd">    -------</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1232" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1232"></a><span class="sd">    Network</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1233" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1233"></a><span class="sd">        A fresh model object.</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1234" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1234"></a><span class="sd">    """</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1235" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1235"></a>    <span class="k">return</span> <span class="n">Network</span><span class="p">(</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1236" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1236"></a>        <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1237" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1237"></a>        <span class="n">description</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1238" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1238"></a>        <span class="n">frequencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">frequencies</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1239" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1239"></a>        <span class="n">buses</span><span class="o">=</span><span class="p">{</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">bus</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">bus</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">buses</span><span class="p">},</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1240" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1240"></a>        <span class="n">branches</span><span class="o">=</span><span class="p">{</span><span class="n">branch</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">branch</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">branch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">branches</span><span class="p">},</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1241" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1241"></a>        <span class="n">faults</span><span class="o">=</span><span class="p">{</span><span class="n">fault</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">fault</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">fault</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">faults</span><span class="p">},</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1242" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1242"></a>        <span class="n">sources</span><span class="o">=</span><span class="p">{</span><span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">source</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sources</span><span class="p">},</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1243" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1243"></a>        <span class="n">neutrals</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">neutrals</span> <span class="ow">or</span> <span class="p">{},</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1244" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1244"></a>        <span class="n">paths</span><span class="o">=</span><span class="p">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">path</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">paths</span><span class="p">},</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1245" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1245"></a>        <span class="n">active_fault</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_fault_name</span><span class="p">,</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1246" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1246"></a>        <span class="n">results</span><span class="o">=</span><span class="n">_results_from_json</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
-<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1247" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1247"></a>    <span class="p">)</span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1247">1247</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1248">1248</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1249">1249</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1250">1250</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1251">1251</a></span>
+<span class="normal"><a href="#groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1252">1252</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1227" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1227"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_pydantic</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1228" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1228"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1229" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1229"></a><span class="sd">    Convert the row back into a Pydantic :class:`Network`.</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1230" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1230"></a>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1231" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1231"></a><span class="sd">    Buses, branches, faults, sources, paths and stored results are</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1232" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1232"></a><span class="sd">    converted with it.</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1233" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1233"></a>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1234" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1234"></a><span class="sd">    Returns</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1235" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1235"></a><span class="sd">    -------</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1236" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1236"></a><span class="sd">    Network</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1237" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1237"></a><span class="sd">        A fresh model object.</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1238" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1238"></a><span class="sd">    """</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1239" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1239"></a>    <span class="k">return</span> <span class="n">Network</span><span class="p">(</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1240" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1240"></a>        <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1241" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1241"></a>        <span class="n">description</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1242" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1242"></a>        <span class="n">frequencies</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">frequencies</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1243" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1243"></a>        <span class="n">buses</span><span class="o">=</span><span class="p">{</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">bus</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">bus</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">buses</span><span class="p">},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1244" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1244"></a>        <span class="n">branches</span><span class="o">=</span><span class="p">{</span><span class="n">branch</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">branch</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">branch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">branches</span><span class="p">},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1245" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1245"></a>        <span class="n">faults</span><span class="o">=</span><span class="p">{</span><span class="n">fault</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">fault</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">fault</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">faults</span><span class="p">},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1246" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1246"></a>        <span class="n">sources</span><span class="o">=</span><span class="p">{</span><span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">source</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sources</span><span class="p">},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1247" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1247"></a>        <span class="n">neutrals</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">neutrals</span> <span class="ow">or</span> <span class="p">{},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1248" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1248"></a>        <span class="n">electrode_couplings</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">electrode_couplings</span> <span class="ow">or</span> <span class="p">{},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1249" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1249"></a>        <span class="n">paths</span><span class="o">=</span><span class="p">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">path</span><span class="o">.</span><span class="n">to_pydantic</span><span class="p">()</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">paths</span><span class="p">},</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1250" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1250"></a>        <span class="n">active_fault</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_fault_name</span><span class="p">,</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1251" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1251"></a>        <span class="n">results</span><span class="o">=</span><span class="n">_results_from_json</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
+<a id="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1252" name="groundinsight.models.database_models.NetworkDB.to_pydantic--source--__codelineno-0-1252"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

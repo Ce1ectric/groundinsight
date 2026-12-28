@@ -1195,6 +1195,8 @@
       
         
       
+        
+      
     
     
     
@@ -1351,6 +1353,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1759,6 +1789,8 @@
       
         
       
+        
+      
     
     
     
@@ -2128,6 +2160,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2431,6 +2491,8 @@
       
         
           
+        
+      
         
       
         
@@ -3012,6 +3074,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3488,6 +3578,10 @@ electrode of the fault bus where the phase currents are given: there
 <code>r = |u_b| / (|Z_E| |I_F|)</code> exactly. It is algebra, not a numerical accident:
 <code>r</code> is the current into an ideal electrode there — see
 <a href="../reduction-factors/#reduction-factor">Reduction factors and earthing impedance</a>.</p>
+<p>An electrode that influences others through the soil is more than one term <code>Y_B</code>:
+in its place another electrode would raise the others differently.
+<code>gi.bus_response</code> refuses a bus with such a <a href="../soil-coupling/">coupling</a>. The other
+buses of the network are not affected, and their response contains the coupling.</p>
 <h3 id="where-the-phase-currents-follow-the-electrode">Where the phase currents follow the electrode<a class="headerlink" href="#where-the-phase-currents-follow-the-electrode" title="Permanent link">&para;</a></h3>
 <p>With current sources on a radial network the phase currents are given, and the
 electrode changes the potentials only. In two cases it changes the phase
@@ -3559,6 +3653,11 @@ induces a voltage in the other. The shares are read from the solved network, so
 they contain that effect, and the identity above still closes. <code>Z_side</code> of one
 direction is then no property of that direction alone: it holds for the network
 as it is laid, together with the other side.</p>
+<p>The same holds for <a href="../soil-coupling/">electrodes in the same soil</a>. <code>Z_local</code> is
+then what the neighbours leave of the electrode, its potential over its current,
+and not its own impedance: the more the neighbours raise the ground, the less
+current it takes. <code>Z_side</code> contains what the electrode of the fault bus does to
+those on that side, so it changes with that electrode.</p>
 <p>Every cut branch has to be incident to the fault bus. A cut placed further out
 still separates the network, but its far side is no longer a parallel element of
 the fault location and the impedances would not sum. Incident branches that no

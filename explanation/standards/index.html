@@ -1195,6 +1195,8 @@
       
         
       
+        
+      
     
     
     
@@ -1351,6 +1353,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1797,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -2166,6 +2198,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2469,6 +2529,8 @@
       
         
           
+        
+      
         
       
         
@@ -3050,6 +3112,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3605,8 +3695,8 @@ not shown (<a href="../../howto/en50522-check/#harmonics-and-dc">how-to</a>).</p
 <h2 id="model-assumptions-behind-every-result">Model assumptions behind every result<a class="headerlink" href="#model-assumptions-behind-every-result" title="Permanent link">&para;</a></h2>
 <p>The results rest on the model described in <a href="../theory/">Model and assumptions</a> and
 <a href="../verification/">Verification</a>: a quasi-stationary phasor solve per frequency
-(transient solvers aside), lumped electrodes without resistive coupling
-between them, homogeneous soil per element through <code>rho</code>, the coupling of the
+(transient solvers aside), lumped electrodes that influence each other only where
+the input says so, homogeneous soil per element through <code>rho</code>, the coupling of the
 faulted phase to the earthing conductors as Norton sources, and the formulas
 the user supplies. An assessment has to check that these assumptions fit the
 installation.</p>

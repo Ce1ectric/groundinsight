@@ -1195,6 +1195,8 @@
       
         
       
+        
+      
     
     
     
@@ -1351,6 +1353,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1786,6 +1816,8 @@
       
         
       
+        
+      
     
     
     
@@ -2155,6 +2187,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2458,6 +2518,8 @@
       
         
           
+        
+      
         
       
         
@@ -3039,6 +3101,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3555,7 +3645,7 @@ tolerance means that either the model is wrong or a condition was not met.</p>
 <td>six-station chain, r re-derived as the current into an ideal fault electrode of an independently assembled nodal system</td>
 <td>0.06348873552</td>
 <td>0.06348873552</td>
-<td>2.2e-16</td>
+<td>4.4e-16</td>
 <td>1e-09</td>
 <td>yes</td>
 </tr>
@@ -3585,7 +3675,7 @@ tolerance means that either the model is wrong or a condition was not met.</p>
 <td>cuts covering every branch at the station</td>
 <td>1.724271703</td>
 <td>1.724271703</td>
-<td>1.2e-15</td>
+<td>5.2e-16</td>
 <td>1e-12</td>
 <td>yes</td>
 </tr>
@@ -3611,7 +3701,9 @@ meshes, parallel cables, mixed construction, open ends, two sources, a source
 on the fault bus, 0/50/150/250 Hz, inactive elements. On 40 random networks
 with <a href="../trench/">cables in one trench</a>, and on further ones at the limits of
 distance, length and electrodes, it agrees to 1e-10; the reference solver reads
-the positions of the cables and evaluates their mutual impedance itself.</p>
+the positions of the cables and evaluates their mutual impedance itself. On random
+networks with <a href="../soil-coupling/">electrodes in the same soil</a>, some of them with
+trenches as well, it agrees to 1e-7 at every fault location.</p>
 <p>On seeded random meshes the suite checks properties that any correct solution
 of the model must have, independent of a second implementation:</p>
 <ul>
@@ -3677,8 +3769,10 @@ comparison would test — and that bound what to expect from it — are:</p>
   (<a href="../trench/#what-is-covered-and-what-is-not">Cables in one trench</a>);</li>
 <li>only the faulted phase conductor is modelled, not the healthy phases; what
   they change in a ring is <a href="../program-comparison/#healthy-phases">quantified</a>;</li>
-<li>electrodes are lumped impedances to remote earth, without resistive coupling
-  between neighbouring electrodes; what that leaves out is
+<li>electrodes are lumped impedances to remote earth. They influence each other where
+  the input gives their resistance matrix, with its values at direct current
+  (<a href="../soil-coupling/#what-is-covered-and-what-is-not">Electrodes in the same soil</a>);
+  what is left out without it is
   <a href="../touch-and-transfer/#what-the-network-says-itself">estimated and reported</a>;</li>
 <li>the soil is homogeneous per element (one <code>rho</code> per bus and per branch);</li>
 <li>the stationary solve is quasi-stationary: no travelling waves, no soil

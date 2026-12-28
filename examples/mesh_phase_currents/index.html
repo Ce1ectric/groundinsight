@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1631,6 +1661,8 @@
       
         
           
+        
+      
         
       
         
@@ -2177,6 +2209,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../dc_studies/" class="md-nav__link">
         
   
@@ -2480,6 +2540,8 @@
       
         
           
+        
+      
         
       
         
@@ -3041,6 +3103,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -4423,10 +4513,10 @@ for label, net in ring.items():
 
 coupled reference: U_E = 55.6208 V
 phase currents of the reference / A: {'SA': 500.0, 'AF': 500.0, 'SB': 500.0, 'BF': 500.0}
-auto                     largest EPR in the network   55.6208 V, deviation from the reference 1.5e-14
-auto, coefficient 0.5    largest EPR in the network   55.6208 V, deviation from the reference 1.5e-14
+auto                     largest EPR in the network   55.6208 V, deviation from the reference 1.4e-14
+auto, coefficient 0.5    largest EPR in the network   55.6208 V, deviation from the reference 1.4e-14
 paths, coefficient 1.0   largest EPR in the network    0.0000 V, deviation from the reference 1.0e+00
-paths, coefficient 0.5   largest EPR in the network   55.6208 V, deviation from the reference 9.8e-15
+paths, coefficient 0.5   largest EPR in the network   55.6208 V, deviation from the reference 1.1e-14
 </pre>
 </div>
 </div>
@@ -4533,7 +4623,7 @@ for label, net, branches in (("two cables", two, PARALLEL), ("one cable", one, S
 │                   ┆           ┆          ┆          ┆ PARALLEL_COEFFICIENT_DEFAULT │
 │ one cable, auto   ┆ 55.620828 ┆ 0.011067 ┆ 5.025612 ┆ -                            │
 └───────────────────┴───────────┴──────────┴──────────┴──────────────────────────────┘
-two cables: coupled reference U_E = 27.8808 V, deviation 1.5e-14
+two cables: coupled reference U_E = 27.8808 V, deviation 6.0e-14
 one cable: coupled reference U_E = 55.6208 V, deviation 6.1e-14
 </pre>
 </div>
@@ -4656,7 +4746,7 @@ phase currents of the reference / A: {'SA': 500.0, 'AB': 0.0, 'BF': 500.0, 'SB':
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (4, 7)</small><table border="1" class="dataframe"><thead><tr><th>mode</th><th>order</th><th>U_E_V</th><th>EPR(A)</th><th>I_shield(S-A)</th><th>I_shield(S-B)</th><th>deviation</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>str</td><td>str</td><td>str</td><td>str</td></tr></thead><tbody><tr><td>"auto"</td><td>"forward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"7.8e-15"</td></tr><tr><td>"auto"</td><td>"backward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"7.8e-15"</td></tr><tr><td>"paths"</td><td>"forward"</td><td>0.0</td><td>" 27.88 V at -116.85"</td><td>" 624.7 A"</td><td>" 375.3 A"</td><td>"1.0e+00"</td></tr><tr><td>"paths"</td><td>"backward"</td><td>0.0</td><td>" 27.88 V at   63.15"</td><td>" 375.3 A"</td><td>" 624.7 A"</td><td>"1.0e+00"</td></tr></tbody></table></div>
+<small>shape: (4, 7)</small><table border="1" class="dataframe"><thead><tr><th>mode</th><th>order</th><th>U_E_V</th><th>EPR(A)</th><th>I_shield(S-A)</th><th>I_shield(S-B)</th><th>deviation</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>str</td><td>str</td><td>str</td><td>str</td></tr></thead><tbody><tr><td>"auto"</td><td>"forward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"7.0e-15"</td></tr><tr><td>"auto"</td><td>"backward"</td><td>55.620828</td><td>"0"</td><td>" 498.7 A"</td><td>" 498.7 A"</td><td>"7.0e-15"</td></tr><tr><td>"paths"</td><td>"forward"</td><td>0.0</td><td>" 27.88 V at -116.85"</td><td>" 624.7 A"</td><td>" 375.3 A"</td><td>"1.0e+00"</td></tr><tr><td>"paths"</td><td>"backward"</td><td>0.0</td><td>" 27.88 V at   63.15"</td><td>" 375.3 A"</td><td>" 624.7 A"</td><td>"1.0e+00"</td></tr></tbody></table></div>
 </div>
 </div>
 </div>
@@ -4765,7 +4855,7 @@ print(f"groundinsight U_E = {key['U_E_V']:.4f} V, reference {abs(reference[0]['F
 <pre>current divider:   route 1  909.091 A, route 2   90.909 A
 coupled reference: route 1  909.091 A, route 2   90.909 A
 
-groundinsight U_E = 55.6208 V, reference 55.6208 V, deviation 3.0e-14, diagnostics: -
+groundinsight U_E = 55.6208 V, reference 55.6208 V, deviation 6.8e-15, diagnostics: -
 </pre>
 </div>
 </div>
@@ -4956,13 +5046,7 @@ current of that source follows from the phase conductors on its way.</p>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>line: 0 warning(s)
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>ring: 1 warning(s)
+ring: 1 warning(s)
   ModelAssumptionWarning PHASE_PROXY: [('branch', 'AF'), ('branch', 'BF'), ('branch', 'SA'), ('branch', 'SB'), ('fault', 'F')]
   The phase network around fault 'F' carries at least one cycle, so the source current genuinely divides between routes -- and 4 of the branches in it d ...
 </pre>

@@ -1300,6 +1300,8 @@
       
         
       
+        
+      
     
     
     
@@ -1453,6 +1455,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1736,6 +1766,8 @@
       
         
           
+        
+      
         
       
         
@@ -2133,6 +2165,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2436,6 +2496,8 @@
       
         
           
+        
+      
         
       
         
@@ -3017,6 +3079,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3517,6 +3607,8 @@ rise at the fault bus stays at or below <code>u_limit</code>.</p>
   <code>c_bounds</code> checks that the earth potential rise grows with <code>c</code>, which a
   bisection assumes; a formula whose reactance does not scale with ρ can turn,
   and the search then says so instead of returning a wrong maximum.</li>
+<li>Electrodes <a href="../../explanation/soil-coupling/">in the same soil</a> keep influencing
+  each other: their mutual resistances follow <code>c</code> as well.</li>
 <li>The network is left as it was, also when the search fails or is cancelled
   (<code>should_cancel=</code>); <code>progress=</code> reports every solve.</li>
 <li>Every trial after the first one per fault location re-solves only the

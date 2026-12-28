@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1629,6 +1659,8 @@
       
         
           
+        
+      
         
       
         
@@ -2006,6 +2038,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -2458,6 +2518,8 @@
       
         
           
+        
+      
         
       
         
@@ -3022,6 +3084,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -3713,8 +3803,16 @@ only, not the electrodes.</p>
 <td><code>ModelAssumptionWarning</code></td>
 <td>info, from 5 % on warning</td>
 <td>the fault, the buses with the electrodes, the most important first</td>
-<td>The electrodes stand so close together that the current of each raises the potential at the others through the soil, which the network leaves out. It estimates the effect from the electrode currents, the distances along the lines and the specific earth resistance: from 2 % of <code>Z_E</code> on it is recorded in <code>Result.diagnostics</code>, from 5 % on raised as a warning. The message has the estimates for <code>Z_E</code> and <code>U_E</code>; the result is not changed.</td>
-<td>Have a field program such as groundfield calculate these electrodes together, see <a href="../../explanation/touch-and-transfer/#what-the-network-says-itself">Electrodes that see each other</a>. Two electrodes a few metres apart are often one that was entered twice.</td>
+<td>The electrodes stand so close together that the current of each raises the potential at the others through the soil, and the network has no <a href="../../explanation/soil-coupling/">coupling</a> for them. It estimates the effect from the electrode currents, the distances along the lines and the specific earth resistance: from 2 % of <code>Z_E</code> on it is recorded in <code>Result.diagnostics</code>, from 5 % on raised as a warning. The message has the estimates for <code>Z_E</code> and <code>U_E</code>; the result is not changed.</td>
+<td>Have groundfield calculate these electrodes together and enter their coupling (<code>groundfield.adapt</code>), see <a href="../../explanation/soil-coupling/">Electrodes in the same soil</a>. Two electrodes a few metres apart are often one that was entered twice.</td>
+</tr>
+<tr>
+<td><code>TOUCH_FACTORS_NOT_USED</code></td>
+<td><code>ModelAssumptionWarning</code></td>
+<td>info</td>
+<td>the buses</td>
+<td>Buses with a touch or transfer factor belong to an <a href="../../explanation/soil-coupling/#touch-voltages">electrode coupling</a>. The factors hold for an electrode that stands alone, so <code>U_vT</code> and <code>U_transfer</code> of these buses are left empty. Recorded in <code>Result.diagnostics</code>; <code>gi.check_touch_voltages</code> raises it as a warning.</td>
+<td>Take the touch voltages from the field: <code>groundfield.touch_voltages</code>.</td>
 </tr>
 <tr>
 <td><code>CHARACTERISTIC_EXTRAPOLATED</code></td>
@@ -3792,7 +3890,7 @@ they try on their way say nothing about the network. <code>gi.run_fault</code> d
 <td><code>InputWarning</code></td>
 <td>warning</td>
 <td>the fault</td>
-<td><code>check_touch_voltages</code>: no bus of the result has a tabulated touch factor, so every <code>U_vT_V</code> is null -- not a passed check.</td>
+<td><code>check_touch_voltages</code>: no bus of the result has a tabulated touch factor, so every <code>U_vT_V</code> is null -- not a passed check. Where factors are there but not used, <code>TOUCH_FACTORS_NOT_USED</code> (above) comes instead.</td>
 <td>Give the station buses an earthing characteristic with <code>k_touch</code> and run the fault again.</td>
 </tr>
 <tr>
@@ -4217,6 +4315,22 @@ the input has no effect.</p>
 <td>the branches of the trench</td>
 <td>The values of a <a href="../../explanation/trench/#how-to-enter-a-trench">trench</a> are missing or contradict each other: a branch without <code>trench_position_m</code>, two at the same position, a section longer than its branch, a <code>trench_start_bus</code> that is no end of the branch, no bus in common and no <code>trench_start_bus</code>; or the shields couple more strongly than their self impedances allow. <code>run_fault</code> raises the same message.</td>
 <td>Follow the message, which names the branch and the field; <code>gi.trench_couplings</code> shows the pairs of the trenches that can be read.</td>
+</tr>
+<tr>
+<td><code>ELECTRODE_COUPLING_INVALID</code></td>
+<td><code>InputWarning</code></td>
+<td>error</td>
+<td>the electrode coupling</td>
+<td>An <a href="../../explanation/soil-coupling/#how-to-enter-it">electrode coupling</a> names a bus that does not exist or that belongs to another coupling as well, or its mutual resistances are too large for the electrodes the network has. <code>run_fault</code> raises the same message as a <code>ValueError</code>.</td>
+<td>Correct the names, or calculate the coupling again for the electrodes of the network.</td>
+</tr>
+<tr>
+<td><code>ELECTRODE_MISMATCH</code></td>
+<td><code>InputWarning</code></td>
+<td>warning</td>
+<td>the electrode coupling, the buses</td>
+<td>The earthing impedance of a bus differs by more than 20 % from the resistance its electrode had in the field calculation. The network calculates with its own value. Also raised by <code>groundfield.adapt</code>.</td>
+<td>Use the same shape, size and soil in both programs.</td>
 </tr>
 <tr>
 <td><code>TRENCH_WITHOUT_NEIGHBOUR</code></td>

@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1629,6 +1659,8 @@
       
         
           
+        
+      
         
       
         
@@ -2026,6 +2058,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2336,6 +2396,8 @@
       
         
           
+        
+      
         
       
         
@@ -2920,6 +2982,34 @@
   
   
     <li class="md-nav__item">
+      <a href="electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="reference/" class="md-nav__link">
         
   
@@ -3399,6 +3489,8 @@ public name with its page.</p>
   (<code>earth_current_contributions</code>).</li>
 <li><a href="trench/">Cables in one trench</a> — the coupled pairs of branches
   (<code>trench_couplings</code>).</li>
+<li><a href="electrode_coupling/">Electrodes in the same soil</a> — the resistance matrix of
+  electrodes that influence each other (<code>ElectrodeCoupling</code>).</li>
 <li><a href="reference/">Reference cases</a> — the closed-form cases the solver is
   checked against (<code>run_reference_cases</code>).</li>
 <li><a href="library/">Standard library of types</a> — cables and earth electrodes
@@ -3436,7 +3528,11 @@ sessions), the solver of the fault sweep (<code>FaultPorts</code>) with what it 
 with a single run (<code>overlay_of</code>, <code>require_source</code>, <code>largest_per_column</code>) and
 the fault locations that the same sources feed (<code>feeding_groups</code>), the
 trenches as the solver reads them (<code>trench_groups</code>,
-<code>TrenchImpedances</code>), the estimate of what electrodes close together do to each
+<code>TrenchImpedances</code>), the electrodes in one soil as the solvers read them
+(<code>electrode_groups</code>, <code>CoupledElectrodes</code>, <code>coupling_of</code>, <code>refuse_reactive_electrodes</code>,
+<code>electrode_currents</code>) and the checks of their matrix (<code>overcoupled</code>,
+<code>refuse_shared_electrodes</code>, <code>refuse_unknown_buses</code>, <code>mismatch_finding</code>), the
+estimate of what electrodes close together do to each
 other (<code>SoilCoupling</code>, <code>report_proximity</code>, <code>proximity_cases</code>), the
 window statistics of a transient frame (<code>window_statistics</code>), the frequency rules that <code>gi.check_network</code>
 applies again (<code>validate_frequencies</code>), the bookkeeping of a network

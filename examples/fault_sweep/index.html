@@ -1193,6 +1193,8 @@
       
         
       
+        
+      
     
     
     
@@ -1346,6 +1348,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -1631,6 +1661,8 @@
       
         
           
+        
+      
         
       
         
@@ -2166,6 +2198,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../dc_studies/" class="md-nav__link">
         
   
@@ -2469,6 +2529,8 @@
       
         
           
+        
+      
         
       
         
@@ -3030,6 +3092,34 @@
     
   
     Cables in one trench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
   
 
     
@@ -4226,7 +4316,7 @@ assert largest &lt; 1e-10</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>largest deviation of U_E and Z_E over all locations and frequencies: 1.8e-14
+<pre>largest deviation of U_E and Z_E over all locations and frequencies: 2.0e-14
 </pre>
 </div>
 </div>
@@ -4614,7 +4704,7 @@ print(some.failures)</div>
   'UW': the bus of every source that feeds the fault. The fault current closes through that station back to the source, nothing is injected into the earthing network, and U_E, I_E and r are 0; Z_E is still the driving-point impedance of the bus.
 
 info: ELECTRODES_CLOSE [('bus', 'UW'), ('bus', 'S1'), ('bus', 'S2'), ('bus', 'S3'), ('bus', 'S4'), ('bus', 'S5'), ('bus', 'S6'), ('bus', 'S7'), ('bus', 'S8'), ('bus', 'S9')]
-  For a fault at 'UW', 'S1', 'S2', 'S3', 'S4' and 5 more (10 of 10 locations) the electrodes stand so close together that the current of each raises the potential at the others. The network leaves this out; by an estimate, Z_E is up to about 4 % higher (at 'S1') and U_E up to about 2 % higher (at 'S7'). A field program such as groundfield calculates such electrodes together.
+  For a fault at 'UW', 'S1', 'S2', 'S3', 'S4' and 5 more (10 of 10 locations) the electrodes stand so close together that the current of each raises the potential at the others. The network leaves this out; by an estimate, Z_E is up to about 4 % higher (at 'S1') and U_E up to about 2 % higher (at 'S7'). Let groundfield calculate these electrodes together and enter their coupling (groundinsight.integrations.groundfield.adapt).
 
 FaultSweepResult(buses=2, failures=1)
 {'S9': "Fault bus 'S9' is inactive or missing; cannot solve."}

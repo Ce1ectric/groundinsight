@@ -1195,6 +1195,8 @@
       
         
       
+        
+      
     
     
     
@@ -1567,6 +1569,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../soil-coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reduction-factors/" class="md-nav__link">
         
   
@@ -1830,6 +1860,8 @@
       
         
           
+        
+      
         
       
         
@@ -2227,6 +2259,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/electrodes_in_one_soil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/dc_studies/" class="md-nav__link">
         
   
@@ -2530,6 +2590,8 @@
       
         
           
+        
+      
         
       
         
@@ -3111,6 +3173,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/electrode_coupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Electrodes in the same soil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/reference/" class="md-nav__link">
         
   
@@ -3647,6 +3737,7 @@ measurements or analytical expressions. The pages next to it go deeper into
 single parts of the model: <a href="../formulas/">impedance formulas</a>,
 <a href="../phase-currents/">phase currents in rings and meshes</a>,
 <a href="../trench/">cables in one trench</a>,
+<a href="../soil-coupling/">electrodes in the same soil</a>,
 <a href="../reduction-factors/">reduction factors and the earthing impedance</a>,
 <a href="../decomposition/">splitting the network and the location response</a> and
 <a href="../dc/">direct current</a>.</p>
@@ -3899,12 +3990,13 @@ lists what has been checked against what.</p>
    other than what the formulas contain. The transient solvers drop the
    phasor assumption, not the lumped one.</li>
 <li><strong>Lumped electrodes in homogeneous soil.</strong> Every bus is one impedance to
-   remote earth; neighbouring electrodes do not couple resistively; the soil
-   is one <code>rho</code> per bus and per branch. The model gives earth potential rises,
-   not touch or step voltages and not the potential on the surface. Where
-   electrodes stand too close together for this, the diagnostics of the result
-   say so, with an estimate of the effect: see
-   <a href="../touch-and-transfer/#what-the-network-says-itself">Electrodes that see each other</a>.</li>
+   remote earth, and the soil is one <code>rho</code> per bus and per branch. The model gives
+   earth potential rises, not touch or step voltages and not the potential on the
+   surface. Electrodes influence each other only where the input says how strongly,
+   with a matrix from a field calculation: see
+   <a href="../soil-coupling/">Electrodes in the same soil</a>. Where they stand too close
+   together and the entry is missing, the diagnostics of the result say so, with
+   <a href="../touch-and-transfer/#what-the-network-says-itself">an estimate of the effect</a>.</li>
 <li><strong>Phase conductor and shield of a branch, coupled.</strong> Per branch the
    faulted phase conductor and the shield are one 2x2 impedance matrix, both
    loops with earth return, and phase conductors, shields and electrodes are
