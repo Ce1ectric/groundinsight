@@ -3301,6 +3301,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#docs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3733,7 +3744,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security" class="md-nav__link">
+  <a href="#security_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Security
@@ -4502,6 +4513,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#docs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4934,7 +4956,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security" class="md-nav__link">
+  <a href="#security_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Security
@@ -5630,6 +5652,15 @@ version section when a release is cut.</p>
   elements. The command always failed with "neutral 'N' still refers to it" and
   changed nothing.</li>
 </ul>
+<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The GUI needs NiceGUI 4.2.</strong> NiceGUI 4.0 and 4.1 use orjson for the messages
+  between browser and server. orjson has four known vulnerabilities and no repaired
+  release. NiceGUI 4.2 replaced it by meteorjson, a fork that repairs them. The
+  server of the GUI answers only the computer it runs on, unless <code>--host</code> says
+  otherwise. The install command in <code>gui/README.md</code> updates an existing installation;
+  <code>pip uninstall orjson</code> then removes the old package.</li>
+</ul>
 <h3 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>One electrode per station after an import.</strong> The buses at both ends of a closed
@@ -5668,6 +5699,10 @@ version section when a release is cut.</p>
   with <code>pip</code>, which repeats a failed request, from the server that all other
   packages come from. The version is pinned in <code>.github/poetry/requirements.txt</code>;
   Dependabot proposes a new one together with <code>pip-audit</code>.</li>
+<li><strong>The dependency audit covers the GUI.</strong> It looked up the packages of
+  <code>poetry.lock</code>. The GUI has ranges and no lock file, so the vulnerabilities of
+  orjson went unnoticed. A second step now asks <code>pip</code> what it would install for the
+  GUI today, and looks those packages up as well.</li>
 </ul>
 <hr />
 <h2 id="2026123-2026-12-27"><a href="https://github.com/Ce1ectric/groundinsight/releases/tag/v2026.12.3">2026.12.3</a> — 2026-12-27<a class="headerlink" href="#2026123-2026-12-27" title="Permanent link">&para;</a></h2>
@@ -7858,7 +7893,7 @@ migration checklist.</p>
 <li><strong>Warning texts name limitations, not internal audit identifiers</strong> (<code>THEVENIN_COUPLING</code>).</li>
 <li><strong><code>res_fault</code> names the bus of the largest EPR the same way on every platform.</strong> With a strict comparison, two buses with the same EPR magnitude -- both ends of a symmetric line -- were told apart by the last bit of the solution, which differs between the BLAS/LAPACK builds of Linux, macOS and Windows. Magnitudes within <code>1e-9</code> of the largest now count as a tie, and a tie names the fault bus if it is part of it, otherwise the first tied bus in result order.</li>
 </ul>
-<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h3>
+<h3 id="security_1">Security<a class="headerlink" href="#security_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The impedance formula guard is a whitelist and normalises Unicode
   (<code>utils/validations.py</code>).</strong> It compared raw token strings against an ASCII
