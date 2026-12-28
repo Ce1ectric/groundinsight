@@ -54,6 +54,9 @@ COMMANDS = [
      api.UpdateNeutral(name="N", fields={"kind": "low_impedance", "current": {"real": 900.0, "imag": -300.0}})],
     [api.AddNeutral(name="N", bus="UW", kind="isolated", voltage_level=20.0),
      api.RenameNeutral(name="N", new_name="Sternpunkt 20 kV")],
+    [api.AddNeutral(name="N", bus="UW", kind="isolated", voltage_level=20.0),
+     api.AddNeutral(name="M", bus="UW", kind="low_impedance", voltage_level=110.0, current=1000.0),
+     api.RenameBus(name="UW", new_name="Umspannwerk")],
     [api.AddNeutral(name="A", bus="UW", kind="isolated", voltage_level=20.0),
      api.AddNeutral(name="B", bus="S1", kind="resonant", voltage_level=20.0, coil_current=5.0),
      api.RemoveNeutral(name="A")],
@@ -98,6 +101,20 @@ def test_a_change_of_kind_drops_the_fields_of_the_former_kind():
     neutral = session.network.neutrals["N"]
     assert isinstance(neutral, gi.IsolatedNeutral)
     assert neutral.remaining_capacitive_current == 12.0 and not hasattr(neutral, "coil_current")
+
+
+@pytest.mark.parametrize("treatment", [
+    {"kind": "isolated"},
+    {"kind": "resonant", "coil_current": 1.05 * I_CE, "active_residual_current": 0.03 * I_CE},
+    {"kind": "low_impedance", "current": 1000.0},
+])
+def test_a_renamed_bus_keeps_its_neutral_point(treatment):
+    session = _session()
+    session.apply(api.AddNeutral(name="N", bus="UW", voltage_level=20.0, **treatment))
+    before = session.solve("F").key_figures.rows
+    session.apply(api.RenameBus(name="UW", new_name="Umspannwerk"))
+    assert session.network.neutrals["N"].bus == "Umspannwerk"
+    assert session.solve("F").key_figures.rows == before
 
 
 def _rejected():

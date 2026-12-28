@@ -95,6 +95,20 @@ async def test_a_coil_is_entered_in_the_bus_dialog_and_the_detuning_is_shown(use
     assert session.network.neutrals == {}
 
 
+async def test_a_bus_with_a_coil_is_renamed_in_its_dialog(user: User, project):
+    page = await _page(user, project)
+    session = page.session
+    gi.create_resonant_neutral(name="Spule UW", bus="UW", voltage_level=20.0, coil_current=28.567,
+                               network=session.network)
+    await _open_neutral_tab(user)
+    user.find(marker="dlg-name").clear().type("Umspannwerk")
+    user.find(marker="dialog-apply").click()
+    assert "UW" not in session.network.buses
+    assert session.network.neutrals["Spule UW"].bus == "Umspannwerk"
+    session.undo()
+    assert session.network.neutrals["Spule UW"].bus == "UW"
+
+
 async def test_a_coil_without_its_current_is_reported_at_the_field(user: User, project):
     page = await _page(user, project)
     await _open_neutral_tab(user)
