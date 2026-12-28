@@ -77,8 +77,9 @@ wrote for other purposes:
   to 1e-10;
 - OpenDSS solves the full three-phase network, with healthy phases,
   distributed capacitances and neutral-point elements. On feeders the model
-  meets it to about 1 %, in rings the healthy phases shift the reduction
-  factor.
+  meets it to about 1 %, for one earth fault and for a
+  [double one](../howto/double-earth-fault.md); in rings the healthy phases
+  shift the reduction factor.
 
 [Comparison with ngspice and OpenDSS](program-comparison.md) shows the
 translation, the numbers and an example to repeat.

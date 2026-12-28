@@ -16,9 +16,9 @@ Four comparisons, from the same equations to a larger model:
   current that is given and for one that a voltage source drives.
 * **The full three-phase network in OpenDSS**, with healthy phases,
   distributed capacitances and neutral-point elements instead of the
-  assumptions of the model. Here the two differ, and the documentation page
-  "Comparison with ngspice and OpenDSS" says by how much; its numbers are
-  recomputed here.
+  assumptions of the model, for one earth fault and for a double one. Here the
+  two differ, and the documentation page "Comparison with ngspice and OpenDSS"
+  says by how much; its numbers are recomputed here.
 
 ngspice and OpenDSS are no part of the dev group (see the Poetry group
 ``programs``). Without them their tests are skipped; ``GI_PROGRAMS_GATE=1``,
@@ -27,6 +27,8 @@ set by the CI job ``programs``, turns a missing program into a failure.
 
 from __future__ import annotations
 
+import functools
+import itertools
 import math
 import os
 import random
@@ -39,7 +41,7 @@ import numpy as np
 import pytest
 
 import groundinsight as gi
-from groundinsight.library import MV_CABLES, OVERHEAD_LINES, overhead_line_type
+from groundinsight.library import MV_CABLES, OVERHEAD_LINES, MvCableData, overhead_line_type
 from tests import _external_solvers as ext
 from tests import _reference_mna as ref
 from tests import test_audit_pass19_physics as physics
@@ -47,6 +49,7 @@ from tests._trench_cases import CABLES, OVERHEAD, TYPES, add_station, street
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 PAGE = DOCS / "explanation" / "program-comparison.md"
+GUIDE = DOCS / "howto" / "double-earth-fault.md"
 
 GATE = os.environ.get("GI_PROGRAMS_GATE", "").strip().lower() not in ("", "0", "false", "no")
 
@@ -296,6 +299,25 @@ def charging_current(sections: List[Section]) -> float:
     return math.sqrt(3) * 2 * math.pi * F * farads * VOLTAGE
 
 
+def neutral_elements(neutral: str, charging: float) -> Optional[Dict[str, float]]:
+    """
+    ``R`` and ``X`` in Ohm between the neutral of the infeed and its earthing.
+
+    Parameters
+    ----------
+    neutral : {"isolated", "resonant", "low impedance"}
+        The coil carries 105 % of the charging current with 3 % losses, the
+        resistor has 11 Ohm.
+    charging : float
+        Charging current of the network in A.
+    """
+    to_neutral = VOLTAGE / math.sqrt(3)
+    return {
+        "isolated": None, "low impedance": {"R": 11.0},
+        "resonant": {"X": to_neutral / (1.05 * charging), "R": to_neutral / (0.03 * charging)},
+    }[neutral]
+
+
 def three_phase(electrodes: Dict[str, complex], sections: List[Section], fault: str,
                 neutral: str = "low impedance", **options) -> ThreePhase:
     """
@@ -310,20 +332,14 @@ def three_phase(electrodes: Dict[str, complex], sections: List[Section], fault: 
     fault : str
         Faulted station.
     neutral : {"isolated", "resonant", "low impedance"}
-        Neutral of the infeed. The coil carries 105 % of the charging current
-        with 3 % losses. The resistor has 11 Ohm; its current is an input of
-        groundinsight and is taken from OpenDSS.
+        Neutral of the infeed, see :func:`neutral_elements`. The current of
+        the resistor is an input of groundinsight and is taken from OpenDSS.
     **options
         ``capacitance`` and ``healthy_loops`` of ``solve_three_phase``.
     """
     charging = charging_current(sections)
-    to_neutral = VOLTAGE / math.sqrt(3)
-    elements: Optional[Dict[str, float]] = {
-        "isolated": None, "low impedance": {"R": 11.0},
-        "resonant": {"X": to_neutral / (1.05 * charging), "R": to_neutral / (0.03 * charging)},
-    }[neutral]
     full = ext.solve_three_phase(electrodes, [(a, b, km, ROWS[name]) for a, b, km, name in sections], fault,
-                                 neutral=elements, voltage=VOLTAGE, frequency=F, **options)
+                                 neutral=neutral_elements(neutral, charging), voltage=VOLTAGE, frequency=F, **options)
 
     net = gi.create_network(name=neutral, frequencies=[F])
     for name, impedance in electrodes.items():
@@ -444,6 +460,153 @@ def test_the_table_of_the_random_rings(kind):
     assert _as_shown(potentials, 100 * max(found.largest for found in full))
     quiet = [100 * three_phase(*ring, capacitance=False, healthy_loops=False).off for ring in rings]
     assert _as_shown(without, min(quiet), max(quiet)), (min(quiet), max(quiet))
+
+
+# ---------------------------------------------------------------------------
+# a double earth fault in the full three-phase network
+# ---------------------------------------------------------------------------
+
+
+class DoubleFault(NamedTuple):
+    """A double earth fault in the full network and in the model, each ``(OpenDSS, groundinsight)``."""
+
+    i: Tuple[float, float]
+    first: Tuple[float, float]  # earth potential rise there
+    second: Tuple[float, float]
+    density: Dict[str, Tuple[float, float]]  # A/mm2 per cable: its most loaded screen, the bundle of the type
+
+
+@functools.cache
+def double_faults(neutral: str = "isolated", further_feeders: int = 0) -> Dict[Tuple[str, str], DoubleFault]:
+    """
+    Every pair of locations of the how-to "Double earth fault", by its script and by OpenDSS.
+
+    Parameters
+    ----------
+    neutral : {"isolated", "resonant"}
+        Neutral in the full network, see :func:`neutral_elements`.
+    further_feeders : int
+        Feeders of 15 km of cable and three stations that are added to the
+        network of the how-to for their charging current.
+
+    Returns
+    -------
+    dict
+        :class:`DoubleFault` by ``(first, second)``.
+    """
+    guide = runpy.run_path(str(DOCS / "snippets" / "double_earth_fault.py"))
+    net, stations = guide["net"], list(guide["net"].buses)
+    sections = [(a, b, km, name) for a, b, km, name, _ in guide["SECTIONS"]]
+    for feeder in range(further_feeders):
+        for k in range(3):
+            a, b = f"C{feeder}.{k}" if k else "UW", f"C{feeder}.{k + 1}"
+            gi.create_bus(name=b, type=net.buses["A1"].type, network=net)
+            gi.create_branch(name=f"{a}-{b}", type=TYPES[C25], from_bus=a, to_bus=b, length=5.0, network=net)
+            sections.append((a, b, 5.0, C25))
+    network = ({bus.name: complex(bus.impedance[F]) for bus in net.buses.values()},
+               [(a, b, km, ROWS[name]) for a, b, km, name in sections])
+    given = dict(voltage=guide["E"], infeed_impedance=guide["Z_Q"],
+                 neutral=neutral_elements(neutral, charging_current(sections)))
+    found = {}
+    for first, second in itertools.permutations(stations, 2):
+        full = ext.solve_three_phase(*network, first, second_fault=second, **given)
+        current = guide["solve"](first, second)["I_F_A"]
+        rise = {bus.name: abs(complex(bus.uepr_freq[F])) for bus in net.results["first"].buses}
+        screens = {branch.name: abs(complex(branch.i_s_freq[F])) for branch in net.results["first"].branches}
+        density = {}
+        for (a, b, _, row), currents in zip(network[1], full["I"], strict=True):
+            name = f"{a}-{b}"
+            if isinstance(row, MvCableData):
+                density[name] = (max(map(abs, currents[3:])) / row.screen_cross_section_mm2,
+                                 screens[name] / net.branches[name].type.cross_section_mm2)
+        found[first, second] = DoubleFault(
+            (abs(full["I_F"]), current), *((abs(full["u"][bus]), rise[bus]) for bus in (first, second)), density)
+    return found
+
+
+def _off(values: Tuple[float, float]) -> float:
+    """Deviation of ``groundinsight`` in percent."""
+    return 100 * (values[1] / values[0] - 1)
+
+
+def _flat(path: Path) -> str:
+    """The text of a page on one line."""
+    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
+
+
+def test_the_table_of_the_double_earth_fault():
+    """Current and earth potential rise at both locations, and the extremes over all pairs."""
+    _need("OpenDSS")
+    found = double_faults()
+    rows = [row for row in _rows(4) if re.fullmatch(r"\w+ and \w+", row[0])]
+    assert len(rows) == 4
+    for places, *cells in rows:
+        pair = found[tuple(places.split(" and "))]
+        for cell, values in zip(cells, (pair.i, pair.first, pair.second), strict=True):
+            assert _as_shown(cell, *values), (places, values)
+    assert len(found) == 42
+    current = max(abs(_off(pair.i)) for pair in found.values())
+    rise = max(abs(_off(values)) for pair in found.values() for values in (pair.first, pair.second))
+    assert f"Over all 42 pairs of stations the current differs by up to {current:.1f} %" in _flat(PAGE)
+    assert f"$U_\\text{{E}}$ at the two locations by up to {rise:.1f} %" in _flat(PAGE)
+    assert current < 0.3 and rise < 0.8
+    assert "current agrees within 0.3 %, and $U_E$ at both locations within 0.8 %" in _flat(GUIDE)
+
+
+def test_the_single_screen_of_a_double_earth_fault():
+    """Per mm2 the most loaded screen of a cable carries less than its type assumes, over all pairs."""
+    _need("OpenDSS")
+    pairs = double_faults().values()
+    share = []
+    for cable in next(iter(pairs)).density:
+        single, bundle = (max(pair.density[cable][k] for pair in pairs) for k in (0, 1))
+        share.append(100 * (1 - single / bundle))
+    assert f"per mm² it carries {min(share):.0f} to {max(share):.0f} % less than the type assumes" in _flat(GUIDE)
+
+
+@pytest.mark.parametrize("neutral, stated", [
+    ("resonant", "by up to 4 % if the neutral is resonant-earthed"), ("isolated", "by up to 14 % if it is isolated")])
+def test_the_charging_currents_of_a_larger_network(neutral, stated):
+    """The model has no charging currents. With 90 km more of cable that begins to count."""
+    _need("OpenDSS")
+    largest = max(abs(_off(values)) for pair in double_faults(neutral, further_feeders=6).values()
+                  for values in (pair.first, pair.second))
+    limit = int(re.findall(r"\d+", stated)[0])
+    assert limit - 1 < largest < limit
+    assert stated in _flat(GUIDE)
+
+
+def random_tree(seed: int) -> tuple:
+    """Three to nine stations (0.1 to 100 Ohm) on cables and lines without earth wire, and two of them."""
+    rnd = random.Random(seed)
+    stations = ["UW"] + [f"S{k}" for k in range(1, rnd.randint(3, 9))]
+    electrodes = {name: complex(round(10 ** rnd.uniform(-1, 2), 3)) for name in stations}
+    sections = [(rnd.choice(stations[:k]), stations[k], round(10 ** rnd.uniform(-1, 1), 3),
+                 rnd.choice([C16, C25, C35, OVERHEAD])) for k in range(1, len(stations))]
+    return electrodes, sections, *rnd.sample(stations, 2)
+
+
+@pytest.mark.parametrize("seed", range(RANDOM_NETWORKS))
+def test_one_source_and_one_fault_replace_the_two_faults(seed):
+    """
+    With the current of the full network the model gives its potentials.
+
+    On the way that leads to both locations the two faulted conductors cancel,
+    whatever the screens and electrodes are. The charging currents are left out.
+    """
+    _need("OpenDSS")
+    electrodes, sections, first, second = random_tree(seed)
+    full = ext.solve_three_phase(electrodes, [(a, b, km, ROWS[name]) for a, b, km, name in sections], first,
+                                 second_fault=second, infeed_impedance=0.1 + 1j, capacitance=False)
+    net = gi.create_network(name=f"tree {seed}", frequencies=[F])
+    for name, impedance in electrodes.items():
+        add_station(net, name, impedance)
+    for k, (a, b, km, name) in enumerate(sections):
+        gi.create_branch(name=f"L{k}", type=TYPES[name], from_bus=a, to_bus=b, length=km, network=net)
+    gi.create_source(name="second", bus=second, values={F: full["I_F"]}, network=net)
+    gi.create_fault(name="F1", bus=first, network=net)
+    mine = {bus.name: -complex(bus.uepr_freq[F]) for bus in physics.solve(net).buses}
+    assert ref.max_relative_deviation(mine, full["u"]) < 1e-6
 
 
 # ---------------------------------------------------------------------------
@@ -605,7 +768,7 @@ def test_the_example_files_give_the_values_of_the_page(program, example):
         voltages = ext.run_opendss(lines)
         found = [abs(voltages["a.2"]), abs(voltages["b.2"]), abs(ext.currents_into("Line.cable")[1])]
     column = {"ngspice": 2, "OpenDSS": 3}[program]
-    rows = _rows(4)
+    rows = _rows(4)[:3]  # the other table with four columns is that of the double earth fault
     assert [row[0] for row in rows] == [r"$U_\text{A}$", r"$U_\text{E}$ at B", "screen current"]
     for row, value, mine in zip(rows, found, (example["u"]["A"], example["u"]["B"], example["i_s"]), strict=True):
         assert _as_shown(row[column], value) and _as_shown(row[1], mine)

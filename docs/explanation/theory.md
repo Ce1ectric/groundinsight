@@ -319,6 +319,8 @@ lists what has been checked against what.
    of cables and by up to 12 % where a ring closes over an overhead line
    without earth wire; without a ring the effect vanishes
    ([Comparison with ngspice and OpenDSS](program-comparison.md#healthy-phases)).
+   Two conductors faulted at two stations are one source and one fault in this model
+   as long as the network is radial ([Double earth fault](../howto/double-earth-fault.md)).
 5. **The infeed is given.** A current source drives its current whatever the
    network does; as a rule it carries the prospective fault current of a
    short-circuit calculation. A Thévenin source (`create_voltage_source`) is an

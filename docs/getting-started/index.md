@@ -23,6 +23,7 @@ every change.
 | Derive bus and branch types from cable and electrode data | [Bus and branch types from data sheets](../howto/types-from-datasheets.md) |
 | Several frequencies, fault scalings, direct current | [Harmonics, fault scalings and DC](../howto/harmonics.md) |
 | Compare the results with the limits of EN 50522 | [Compare results with EN 50522 limits](../howto/en50522-check.md) |
+| Two earth faults at two stations at the same time | [Double earth fault](../howto/double-earth-fault.md) |
 | Earthing impedance and touch factors of a station from a field calculation | [Earthing characteristic from groundfield](../howto/groundfield-characteristics.md) |
 | Vary soil resistivity or electrodes over many cases | [Parameter sweeps and statistics](../howto/sweeps.md) |
 | Take branches or stations out of service | [Outage and what-if studies](../howto/outage.md) |

@@ -27,6 +27,9 @@ edition carries the amendment A1:2024.
 - Reduction factors of cable screens and earth wires from their impedances,
   for any topology — the standard's informative Annex I gives typical
   values at 50 Hz.
+- The double earth-fault current `I''_kEE` of a network with an isolated or
+  resonant-earthed neutral, which the standard uses for the thermal design of
+  earthing conductors and electrodes ([how-to](../howto/double-earth-fault.md)).
 - Earth potential rise of every bus, for the transfer of potentials between
   bonded stations.
 - The final temperatures of uninsulated earthing conductors and electrodes
@@ -63,6 +66,18 @@ superposes, not to the source currents one by one.
 fault current is an input — from the network operator, or from a pandapower
 `calc_sc` run imported with `read_shortcircuit_results` /
 `apply_shortcircuit_characteristics` ([I/O](../api/io.md)).
+
+## IEC 60909-3:2009 — double earth faults
+
+The standard gives the current between two simultaneous earth faults of different
+conductors. `groundinsight` has no function for its formula. It computes that current
+from the network with its electrodes, and
+[Double earth fault](../howto/double-earth-fault.md#iec-60909-3) sets the two side by
+side: with ideal electrodes they are equal in a radial network.
+
+**Not implemented**: the part of the standard on the partial short-circuit currents
+through earth, with its tower impedances and reduction factors of earth wires; the
+network solve takes their place.
 
 ## IEC 60949:1988 — thermally permissible short-circuit currents
 
@@ -104,12 +119,15 @@ installation.
    Part 1: AC*, edition 3.0.
 3. IEC 60909-0:2016, *Short-circuit currents in three-phase a.c. systems —
    Part 0: Calculation of currents*.
-4. IEC 60949:1988 + A1:2008, *Calculation of thermally permissible
+4. IEC 60909-3:2009, *Short-circuit currents in three-phase a.c. systems —
+   Part 3: Currents during two separate simultaneous line-to-earth short
+   circuits and partial short-circuit currents flowing through earth*.
+5. IEC 60949:1988 + A1:2008, *Calculation of thermally permissible
    short-circuit currents, taking into account non-adiabatic heating effects*.
-5. IEC 60479-1:2018, *Effects of current on human beings and livestock — Part 1:
+6. IEC 60479-1:2018, *Effects of current on human beings and livestock — Part 1:
    General aspects*.
-6. IEC 60479-2:2019, *Effects of current on human beings and livestock — Part 2:
+7. IEC 60479-2:2019, *Effects of current on human beings and livestock — Part 2:
    Special aspects*.
-7. DIN IEC/TS 60479-1 (VDE V 0140-479-1):2007-05, *Effects of current on
+8. DIN IEC/TS 60479-1 (VDE V 0140-479-1):2007-05, *Effects of current on
    human beings and livestock — Part 1: General aspects* (IEC/TS 60479-1:2005
    + Corrigendum October 2006).

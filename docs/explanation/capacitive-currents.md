@@ -657,6 +657,9 @@ depend on voltage and capacitance.
   capacitances as shunt admittances and a voltage-driven fault; that is on the
   roadmap.
 - **Transient studies** do not include neutral-point elements.
+- **One earth fault.** If a second conductor fails at another station, a
+  short-circuit current flows between the two
+  ([Double earth fault](../howto/double-earth-fault.md)).
 
 ## 10 How the statements are checked { #checks }
 

@@ -177,6 +177,7 @@ nav:
       - Bus and branch types from data sheets: howto/types-from-datasheets.md
       - Harmonics, fault scalings and DC: howto/harmonics.md
       - Compare results with EN 50522 limits: howto/en50522-check.md
+      - Double earth fault: howto/double-earth-fault.md
       - Earthing characteristic from groundfield: howto/groundfield-characteristics.md
       - Parameter sweeps and statistics: howto/sweeps.md
       - Outage and what-if studies: howto/outage.md
@@ -210,6 +211,7 @@ nav:
       - MV ring (transient): examples/mv_ring_transient.ipynb
       - Pandapower import: examples/pandapower_import.ipynb
       - Fault sweep: examples/fault_sweep.ipynb
+      - Double earth fault: examples/double_earth_fault.ipynb
       - Fault decomposition: examples/fault_decomposition.ipynb
       - Electrode at the fault location: examples/cuts_and_rho_f_sweep.ipynb
       - Location response bracket: examples/bus_response_extremes.ipynb
