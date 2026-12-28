@@ -1532,6 +1532,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#what-the-network-says-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the network says itself
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-to-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3437,6 +3448,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#what-the-network-says-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the network says itself
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-to-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3663,6 +3685,79 @@ of that length, at 50 Hz:</p>
 </table>
 <p>At large spacing both rise again, because the PEN itself gets long; the
 difference goes to zero.</p>
+<h3 id="what-the-network-says-itself">What the network says itself<a class="headerlink" href="#what-the-network-says-itself" title="Permanent link">&para;</a></h3>
+<p>The network leaves the mutual resistance out, but it can tell where that
+matters. <code>run_fault</code> and <code>run_fault_sweep</code> estimate it with every solve.
+Electrodes far apart against their own size have the mutual resistance</p>
+<div class="arithmatex">\[
+M_{ij} = \frac{\rho}{2\pi L_{ij}},
+\]</div>
+<p>the potential that one ampere into the one brings to the other. To first order
+it changes the earthing impedance and the potential of the fault bus by</p>
+<div class="arithmatex">\[
+\Delta Z_E = \sum_{i \neq j} p_i\,M_{ij}\,p_j, \qquad
+\Delta U_E = \sum_{i \neq j} p_i\,M_{ij}\,I_j ,
+\]</div>
+<p>with the currents <span class="arithmatex">\(p\)</span> of the electrodes for one ampere into the fault bus and
+their currents <span class="arithmatex">\(I\)</span> in the fault, both from the solution of the network. An
+electrode that carries little counts for little, however close it stands,
+which a rule about distances alone could not say.</p>
+<p>The network has no map. For <span class="arithmatex">\(L\)</span> it takes the shortest way along its lines, in
+service or not, and for <span class="arithmatex">\(\rho\)</span> at each electrode the highest value given for
+its bus and for the lines that end there. If <span class="arithmatex">\(Z_E\)</span> changes by an estimated 2 %
+or more, the diagnostics of the result have a record <code>ELECTRODES_CLOSE</code> with
+the electrodes concerned, the most important first; from 5 % on it is a
+warning as well
+(<a href="../../reference/warnings/#codes-raised-during-a-solve">Warnings and diagnostics</a>).
+The result itself stays as it is.</p>
+<p>In the example the estimate follows the field if the PEN has the resistivity
+of the lower layer, 500 Ω·m:</p>
+<table>
+<thead>
+<tr>
+<th>Spacing of the houses</th>
+<th>25 m</th>
+<th>50 m</th>
+<th>100 m</th>
+<th>200 m</th>
+<th>400 m</th>
+<th>800 m</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(Z_E\)</span> field, above the network</td>
+<td>77 %</td>
+<td>40 %</td>
+<td>20 %</td>
+<td>9 %</td>
+<td>4 %</td>
+<td>2 %</td>
+</tr>
+<tr>
+<td>estimate of the network</td>
+<td>83 %</td>
+<td>42 %</td>
+<td>21 %</td>
+<td>10 %</td>
+<td>4 %</td>
+<td>2 %</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Give the lines the resistivity of the deep soil</strong>
+  (<code>specific_earth_resistance</code> of the branch). Far from an electrode its
+  current runs deep, as the earth return of a line does; the value at a bus
+  often describes the upper layer. The example project has 100 Ω·m at the PEN,
+  and there the estimate for 25 m is 35 %.</li>
+<li><strong>The estimate is mostly too low</strong>, because a line is longer than the
+  straight way between two stations. The record therefore begins at 2 %: in
+  random networks no change of 5 % or more is left without one.</li>
+<li><strong>Where the influence is strong the first order overstates it</strong>, as at 25 m.</li>
+<li><strong>What no line leads to is not seen</strong>, such as the foundation of a building
+  that is not part of the network.</li>
+</ul>
 <h3 id="what-to-do">What to do<a class="headerlink" href="#what-to-do" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Characterise a closely coupled system as one.</strong> A station with the
@@ -3676,7 +3771,8 @@ difference goes to zero.</p>
 <li><strong>Keep separate characteristics for electrodes far apart</strong>, where the
   funnels do not overlap. How far that is depends on the soil — deep,
   high-resistive layers carry the coupling far; in the example the error is
-  still 8 % at 200 m.</li>
+  still 8 % at 200 m. The network <a href="#what-the-network-says-itself">reports</a>
+  electrodes that are not far enough apart.</li>
 <li><strong>A system characteristic is valid for that system.</strong> It describes the
   houses as they were computed. A study that changes them — an outage of a
   house electrode, a new building — needs a new characterisation;

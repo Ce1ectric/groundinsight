@@ -3901,7 +3901,10 @@ lists what has been checked against what.</p>
 <li><strong>Lumped electrodes in homogeneous soil.</strong> Every bus is one impedance to
    remote earth; neighbouring electrodes do not couple resistively; the soil
    is one <code>rho</code> per bus and per branch. The model gives earth potential rises,
-   not touch or step voltages and not the potential on the surface.</li>
+   not touch or step voltages and not the potential on the surface. Where
+   electrodes stand too close together for this, the diagnostics of the result
+   say so, with an estimate of the effect: see
+   <a href="../touch-and-transfer/#what-the-network-says-itself">Electrodes that see each other</a>.</li>
 <li><strong>Phase conductor and shield of a branch, coupled.</strong> Per branch the
    faulted phase conductor and the shield are one 2x2 impedance matrix, both
    loops with earth return, and phase conductors, shields and electrodes are

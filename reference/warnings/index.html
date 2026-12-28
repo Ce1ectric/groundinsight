@@ -3630,7 +3630,8 @@ which has no code.</p>
 diagnostics. <code>gi.run_fault_sweep</code> raises each of them once for all its fault
 locations. It defines no fault: where the table says "the fault", its record
 names the fault buses concerned, or none if it holds for all of them
-(<code>SCALINGS_INCOMPLETE</code>).</p>
+(<code>SCALINGS_INCOMPLETE</code>). The record of <code>ELECTRODES_CLOSE</code> names the fault buses
+only, not the electrodes.</p>
 <table>
 <thead>
 <tr>
@@ -3708,6 +3709,14 @@ names the fault buses concerned, or none if it holds for all of them
 <td>Give the earthing group an electrode; a Thévenin loop is not an earthing impedance.</td>
 </tr>
 <tr>
+<td><code>ELECTRODES_CLOSE</code></td>
+<td><code>ModelAssumptionWarning</code></td>
+<td>info, from 5 % on warning</td>
+<td>the fault, the buses with the electrodes, the most important first</td>
+<td>The electrodes stand so close together that the current of each raises the potential at the others through the soil, which the network leaves out. It estimates the effect from the electrode currents, the distances along the lines and the specific earth resistance: from 2 % of <code>Z_E</code> on it is recorded in <code>Result.diagnostics</code>, from 5 % on raised as a warning. The message has the estimates for <code>Z_E</code> and <code>U_E</code>; the result is not changed.</td>
+<td>Have a field program such as groundfield calculate these electrodes together, see <a href="../../explanation/touch-and-transfer/#what-the-network-says-itself">Electrodes that see each other</a>. Two electrodes a few metres apart are often one that was entered twice.</td>
+</tr>
+<tr>
 <td><code>CHARACTERISTIC_EXTRAPOLATED</code></td>
 <td><code>ModelAssumptionWarning</code></td>
 <td>warning</td>
@@ -3727,6 +3736,10 @@ names the fault buses concerned, or none if it holds for all of them
 </table>
 <p><code>DC_LIMIT</code> and <code>FREQUENCY_ORDER</code> can appear in <code>Result.diagnostics</code> as well, when an
 impedance is evaluated during the run; see <a href="#warning-classes">Warning classes</a>.</p>
+<p><code>gi.run_sweep</code> and <code>gi.run_outage_study</code> solve many faults and raise the warning
+<code>ELECTRODES_CLOSE</code> once, for the case with the largest change.
+<code>gi.find_max_rho_scaling</code> and <code>gi.find_max_rho_f_scaling</code> do not raise it: the values
+they try on their way say nothing about the network. <code>gi.run_fault</code> does.</p>
 <h2 id="codes-raised-outside-a-solve">Codes raised outside a solve<a class="headerlink" href="#codes-raised-outside-a-solve" title="Permanent link">&para;</a></h2>
 <p>These are raised by the function named in the row; collect them with
 <code>collecting()</code> around the call.</p>

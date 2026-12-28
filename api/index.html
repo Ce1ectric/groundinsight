@@ -3436,7 +3436,8 @@ sessions), the solver of the fault sweep (<code>FaultPorts</code>) with what it 
 with a single run (<code>overlay_of</code>, <code>require_source</code>, <code>largest_per_column</code>) and
 the fault locations that the same sources feed (<code>feeding_groups</code>), the
 trenches as the solver reads them (<code>trench_groups</code>,
-<code>TrenchImpedances</code>), the
+<code>TrenchImpedances</code>), the estimate of what electrodes close together do to each
+other (<code>SoilCoupling</code>, <code>report_proximity</code>, <code>proximity_cases</code>), the
 window statistics of a transient frame (<code>window_statistics</code>), the frequency rules that <code>gi.check_network</code>
 applies again (<code>validate_frequencies</code>), the bookkeeping of a network
 (<code>Fault.mark_active</code>, <code>Network.needs_path_rebuild</code>, <code>Network.input_digest</code>,

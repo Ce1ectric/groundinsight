@@ -3628,7 +3628,10 @@ the fault current enters:</p>
 <code>ONS</code> instead of the cluster impedance of one electrode: the PEN conductors
 have an impedance of their own and do not form one galvanic cluster. Separate
 characteristics remain right for electrodes far apart; how far is far
-depends on the soil (in the example the error is still 8 % at 200 m).</p>
+depends on the soil (in the example the error is still 8 % at 200 m). A fault
+in the network reports electrodes that are not far enough apart
+(<code>ELECTRODES_CLOSE</code>,
+<a href="../../explanation/touch-and-transfer/#what-the-network-says-itself">how it knows</a>).</p>
 <h2 id="check-what-you-attached">Check what you attached<a class="headerlink" href="#check-what-you-attached" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>characteristic.to_frame()</code> shows the table; <code>characteristic.provenance</code>

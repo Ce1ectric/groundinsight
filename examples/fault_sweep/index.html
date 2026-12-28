@@ -4315,13 +4315,7 @@ plt.show()</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>highest U_E: 242.5 V (RMS) for a fault at S9
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>run_fault:   242.5 V
+run_fault:   242.5 V
 </pre>
 </div>
 </div>
@@ -4450,6 +4444,10 @@ current comes out of the soil and into the shields again. The columns <code>EPR_
 <code>EPR_max_bus</code> show it, <span class="arithmatex">\(U_E\)</span> alone would not.</p>
 <h2 id="5-from-ideal-electrodes-to-none">5  From ideal electrodes to none<a class="anchor-link" href="#5-from-ideal-electrodes-to-none">¶</a></h2><p>A sweep of this line takes milliseconds, so it fits into a loop over a parameter.
 Here the electrodes of the stations run from 0.01 Ω to 10 kΩ.</p>
+<p>Towards the ideal electrode the sweep warns that the electrodes influence each other
+through the soil (<code>ELECTRODES_CLOSE</code>), and rightly: in soil of 100 Ω·m an electrode of
+0.01 Ω would be kilometres wide, and the stations stand 500 m apart. The limit is a check
+of the calculation, so the loop leaves the warning out.</p>
 </div>
 </div>
 </div>
@@ -4474,7 +4472,9 @@ Here the electrodes of the stations run from 0.01 Ω to 10 kΩ.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">resistances</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">37</span><span class="p">)</span>
-<span class="n">curves</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">at</span><span class="p">(</span><span class="n">gi</span><span class="o">.</span><span class="n">run_fault_sweep</span><span class="p">(</span><span class="n">build</span><span class="p">(</span><span class="n">electrode</span><span class="o">=</span><span class="n">R</span><span class="p">))</span><span class="o">.</span><span class="n">to_polars</span><span class="p">(),</span> <span class="mf">50.0</span><span class="p">)[</span><span class="s2">"U_E_V"</span><span class="p">]</span> <span class="k">for</span> <span class="n">R</span> <span class="ow">in</span> <span class="n">resistances</span><span class="p">])</span>
+<span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">gi</span><span class="o">.</span><span class="n">ModelAssumptionWarning</span><span class="p">)</span>
+    <span class="n">curves</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">at</span><span class="p">(</span><span class="n">gi</span><span class="o">.</span><span class="n">run_fault_sweep</span><span class="p">(</span><span class="n">build</span><span class="p">(</span><span class="n">electrode</span><span class="o">=</span><span class="n">R</span><span class="p">))</span><span class="o">.</span><span class="n">to_polars</span><span class="p">(),</span> <span class="mf">50.0</span><span class="p">)[</span><span class="s2">"U_E_V"</span><span class="p">]</span> <span class="k">for</span> <span class="n">R</span> <span class="ow">in</span> <span class="n">resistances</span><span class="p">])</span>
 
 <span class="n">cable</span> <span class="o">=</span> <span class="n">net</span><span class="o">.</span><span class="n">branches</span><span class="p">[</span><span class="s2">"K1"</span><span class="p">]</span>
 <span class="n">loop</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">complex</span><span class="p">(</span><span class="n">cable</span><span class="o">.</span><span class="n">self_impedance</span><span class="p">[</span><span class="mf">50.0</span><span class="p">])</span> <span class="o">-</span> <span class="nb">complex</span><span class="p">(</span><span class="n">cable</span><span class="o">.</span><span class="n">mutual_impedance</span><span class="p">[</span><span class="mf">50.0</span><span class="p">]))</span>      <span class="c1"># Ohm per section</span>
@@ -4494,7 +4494,9 @@ Here the electrodes of the stations run from 0.01 Ω to 10 kΩ.</p>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">curves</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">stations</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> V at 10 kΩ, without electrodes </span><span class="si">{</span><span class="n">without</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2"> V"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-8">resistances = np.logspace(-2, 4, 37)
-curves = np.array([at(gi.run_fault_sweep(build(electrode=R)).to_polars(), 50.0)["U_E_V"] for R in resistances])
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", gi.ModelAssumptionWarning)
+    curves = np.array([at(gi.run_fault_sweep(build(electrode=R)).to_polars(), 50.0)["U_E_V"] for R in resistances])
 
 cable = net.branches["K1"]
 loop = abs(complex(cable.self_impedance[50.0]) - complex(cable.mutual_impedance[50.0]))      # Ohm per section
@@ -4551,8 +4553,10 @@ shields, and each section adds <span class="arithmatex">\(|Z_s - Z_m|\,I_F\)</sp
 of the shields times the current. Between 1 Ω and 100 Ω, the range of real station
 electrodes, the electrode and the distance from the substation both count.</p>
 <h2 id="6-locations-that-need-a-second-look">6  Locations that need a second look<a class="anchor-link" href="#6-locations-that-need-a-second-look">¶</a></h2><p><code>sweep.diagnostics</code> says what qualifies the numbers, once for all locations and with the
-stations concerned. A station where <code>gi.run_fault</code> would refuse the fault is missing from
-the table, and <code>failures</code> has the reason.</p>
+stations concerned. One of the records is an estimate of what the network leaves out: with
+500 m between the stations, the electrodes raise <span class="arithmatex">\(Z_E\)</span> by a few per cent through the soil.
+A station where <code>gi.run_fault</code> would refuse the fault is missing from the table, and
+<code>failures</code> has the reason.</p>
 </div>
 </div>
 </div>
@@ -4608,6 +4612,9 @@ print(some.failures)</div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>info: FAULT_AT_FEEDING_BUS [('bus', 'UW')]
   'UW': the bus of every source that feeds the fault. The fault current closes through that station back to the source, nothing is injected into the earthing network, and U_E, I_E and r are 0; Z_E is still the driving-point impedance of the bus.
+
+info: ELECTRODES_CLOSE [('bus', 'UW'), ('bus', 'S1'), ('bus', 'S2'), ('bus', 'S3'), ('bus', 'S4'), ('bus', 'S5'), ('bus', 'S6'), ('bus', 'S7'), ('bus', 'S8'), ('bus', 'S9')]
+  For a fault at 'UW', 'S1', 'S2', 'S3', 'S4' and 5 more (10 of 10 locations) the electrodes stand so close together that the current of each raises the potential at the others. The network leaves this out; by an estimate, Z_E is up to about 4 % higher (at 'S1') and U_E up to about 2 % higher (at 'S7'). A field program such as groundfield calculates such electrodes together.
 
 FaultSweepResult(buses=2, failures=1)
 {'S9': "Fault bus 'S9' is inactive or missing; cannot solve."}
