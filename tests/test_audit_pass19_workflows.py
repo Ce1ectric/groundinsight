@@ -40,6 +40,12 @@ All three are in ``dev`` now, and the test jobs set ``GROUNDINSIGHT_CI=1``,
 under which ``tests/conftest.py`` turns a skip for a missing import into a
 failure.
 
+Poetry -- an action fetched Poetry's installer script from
+raw.githubusercontent.com in a single attempt. HTTP 503 from there failed five
+jobs between 26 and 28 December 2026 before a test had run. Every job now
+installs the pinned Poetry with pip, from the server that all other packages
+come from, and pip repeats a failed request.
+
 The workflow files are read as text, so every property has a
 dependency-free primary check. The same property is checked a second time on
 the PyYAML document, which guards the hand-written text checks against a
@@ -632,16 +638,91 @@ def test_the_dependency_audit_runs_on_changes_and_on_a_schedule():
     assert "--requirement .github/audit/requirements.txt" in text
 
 
-def test_pip_audit_itself_is_pinned_and_kept_current():
-    requirements = (ROOT / ".github" / "audit" / "requirements.txt").read_text(
-        encoding="utf-8"
-    )
+@pytest.mark.parametrize("tool, folder", [("pip-audit", "audit"), ("poetry", "poetry")])
+def test_a_tool_of_the_workflows_is_pinned_and_kept_current(tool, folder):
+    requirements = (ROOT / ".github" / folder / "requirements.txt").read_text(encoding="utf-8")
     pins = [line for line in requirements.splitlines() if _is_content(line)]
-    assert len(pins) == 1 and re.fullmatch(r"pip-audit==\d+\.\d+\.\d+", pins[0]), pins
+    assert len(pins) == 1 and re.fullmatch(rf"{tool}==\d+\.\d+\.\d+", pins[0]), pins
     dependabot = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
-    assert re.search(
-        r'package-ecosystem:\s*"pip"\s*\n\s*directory:\s*"/\.github/audit"', dependabot
-    ), dependabot
+    watched = re.search(
+        r'package-ecosystem:\s*"pip"\s*\n\s*directories:\s*\n((?:\s*-\s*"[^"]*"\s*\n)+)', dependabot
+    )
+    assert watched, dependabot
+    assert f"/.github/{folder}" in re.findall(r'"([^"]*)"', watched.group(1))
+
+
+def test_dependabot_proposes_both_tools_in_one_pull_request():
+    """Second method for the entry above, on the parsed file."""
+    yaml = pytest.importorskip("yaml")
+    text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    entries = [entry for entry in yaml.safe_load(text)["updates"] if "directories" in entry]
+    assert len(entries) == 1
+    assert entries[0]["package-ecosystem"] == "pip"
+    assert entries[0]["directories"] == ["/.github/audit", "/.github/poetry"]
+    assert entries[0]["open-pull-requests-limit"] == 1
+    assert [group["patterns"] for group in entries[0]["groups"].values()] == [["*"]]
+
+
+# ---------------------------------------------------------------------------
+# Poetry comes from PyPI
+# ---------------------------------------------------------------------------
+
+#: How a job gets Poetry, and the only way.
+_INSTALL_POETRY = "python -m pip install --requirement .github/poetry/requirements.txt"
+
+#: The jobs that run Poetry.
+_POETRY_JOBS = {
+    ("ci.yml", "test"),
+    ("ci.yml", "lowest"),
+    ("ci.yml", "programs"),
+    ("ci.yml", "docs"),
+    ("docs.yml", "build-and-deploy"),
+    ("macos.yml", "test"),
+    ("release.yml", "test"),
+    ("release.yml", "build"),
+}
+
+
+def test_every_job_that_runs_poetry_installs_it_from_pypi_first():
+    """One missing step would leave a job to the Poetry of the runner image, if any."""
+    found = set()
+    for name in WORKFLOW_NAMES:
+        text = _text(name)
+        assert not [ref for _, ref, _ in _uses(text) if "poetry" in ref.lower()], name
+        for job, lines in _jobs(text).items():
+            code = [re.sub(r"^(?:- )?run:\s*", "", line.strip()) for line in lines if _is_content(line)]
+            runs = [index for index, line in enumerate(code) if line.startswith("poetry ")]
+            if runs:
+                found.add((name, job))
+                assert code.count(_INSTALL_POETRY) == 1, (name, job)
+                assert code.index(_INSTALL_POETRY) < runs[0], (name, job)
+    assert found == _POETRY_JOBS
+
+
+def test_the_poetry_jobs_agree_with_yaml():
+    """Second method for the test above."""
+    found = set()
+    for name in WORKFLOW_NAMES:
+        for job, spec in _yaml(name)["jobs"].items():
+            commands = [step["run"] for step in spec.get("steps", []) if "run" in step]
+            runs = [i for i, command in enumerate(commands) if re.search(r"^poetry ", command, re.MULTILINE)]
+            if runs:
+                found.add((name, job))
+                assert [i for i, command in enumerate(commands) if command == _INSTALL_POETRY] == [0], (name, job)
+    assert found == _POETRY_JOBS
+
+
+def test_poetry_puts_the_environment_where_the_caches_look():
+    """By default Poetry uses a folder in the user's cache directory. The caches
+    would then store nothing, without a word."""
+    expected = {"POETRY_VIRTUALENVS_IN_PROJECT": "true"}
+    for name in sorted({name for name, _ in _POETRY_JOBS}):
+        lines = _text(name).splitlines()
+        assert _mapping_below(lines, lines.index("env:")) == expected, name
+        assert _yaml(name)["env"] == expected, name
+        for step in (step for job in _jobs(_text(name)).values() for step in _steps(job)):
+            if "actions/cache@" in step:
+                assert re.search(r"^\s*path:\s*\.venv\s*$", step, re.MULTILINE), name
 
 
 # ---------------------------------------------------------------------------
@@ -681,6 +762,7 @@ def test_the_macos_workflow_runs_the_suite_as_ci_does():
         "runs-on: macos-latest",
         "MPLBACKEND: Agg",
         'GROUNDINSIGHT_CI: "1"',
+        f"run: {_INSTALL_POETRY}",
         "run: poetry install --no-interaction --with dev",
         "run: poetry run pytest",
     ):
@@ -697,7 +779,11 @@ def test_the_macos_workflow_agrees_with_yaml():
     assert job["strategy"]["matrix"] == {"python-version": [pythons[0], pythons[-1]]}
     assert job["env"] == ci["env"]
     commands = [step["run"] for step in job["steps"] if "run" in step]
-    assert commands == ["poetry install --no-interaction --with dev", "poetry run pytest"]
+    assert commands == [
+        _INSTALL_POETRY,
+        "poetry install --no-interaction --with dev",
+        "poetry run pytest",
+    ]
     actions = {step["uses"] for step in job["steps"] if "uses" in step}
     assert actions <= {step["uses"] for step in ci["steps"] if "uses" in step}
 
@@ -716,7 +802,7 @@ def _test_job() -> str:
 
 def test_the_test_job_runs_the_same_way_on_every_runner():
     job = _test_job()
-    # snok/install-poetry requires bash on Windows; PowerShell is the default.
+    # Windows would use PowerShell by default.
     assert re.search(r"^\s*shell:\s*bash\s*$", job, re.MULTILINE)
     # The Windows runners default to a GUI backend; tests that plot must not
     # depend on a display.
@@ -731,7 +817,8 @@ def test_the_test_job_settings_agree_with_yaml():
 
 
 def test_the_virtualenv_cache_is_not_restored_on_windows():
-    """snok/install-poetry documents that a cached .venv stalls Windows jobs."""
+    """The README of snok/install-poetry reports that a restored .venv stalls
+    Windows jobs."""
     caches = [step for step in _steps(_jobs(_text("ci.yml"))["test"]) if "actions/cache@" in step]
     assert len(caches) == 1
     assert re.search(r"^\s*if:\s*runner\.os\s*!=\s*'Windows'\s*$", caches[0], re.MULTILINE)
@@ -754,8 +841,9 @@ def test_coverage_is_uploaded_by_exactly_one_matrix_job():
 # ---------------------------------------------------------------------------
 
 #: What the job ``lowest`` runs, in this order. A ``poetry install`` after the
-#: second line would bring the versions of the lock file back.
+#: third line would bring the versions of the lock file back.
 _LOWEST_COMMANDS = [
+    _INSTALL_POETRY,
     "poetry install --no-interaction --with dev",
     'python scripts/lowest_versions.py > "$RUNNER_TEMP/lowest.txt"',
     'cat "$RUNNER_TEMP/lowest.txt"',

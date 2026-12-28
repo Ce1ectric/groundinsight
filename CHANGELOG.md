@@ -69,6 +69,13 @@ version section when a release is cut.
   had gone unnoticed. The lower bound of the `pandapower` extra is now 3.1.1:
   pandapower 3.0 needs scipy below 1.14 and could not be installed next to
   groundinsight.
+- **CI installs Poetry from PyPI.** The workflows used an action that fetches
+  Poetry's installer script from `raw.githubusercontent.com` in a single attempt.
+  Between 26 and 28 December 2026 that server answered five of about 450 jobs with
+  HTTP 503, and they failed before a test had run. Every job now installs Poetry
+  with `pip`, which repeats a failed request, from the server that all other
+  packages come from. The version is pinned in `.github/poetry/requirements.txt`;
+  Dependabot proposes a new one together with `pip-audit`.
 
 ---
 

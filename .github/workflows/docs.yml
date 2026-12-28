@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+# Poetry creates .venv in the checkout, which is where the cache looks for it.
+env:
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
 # One deploy at a time. A merge and the release commit right after it start
 # two runs within seconds; the second one built on the gh-pages tip it had
 # checked out, the first one moved that tip, and the second push was rejected
@@ -44,10 +48,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+        run: python -m pip install --requirement .github/poetry/requirements.txt
 
       - name: Cache Poetry virtualenv
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
