@@ -90,6 +90,9 @@ runs; the time of the single runs is that of one times the number of buses):
 | 40 × 40 mesh, four sources | 803 → 4.9 s | seven frequencies |
 | 2000 stations in open rings at one substation | 335 → 1.8 s | three frequencies |
 
+The estimate of what the electrodes do to each other through the soil
+([`ELECTRODES_CLOSE`](../explanation/touch-and-transfer.md#what-the-network-says-itself))
+came later and adds 7 to 18 % to these times, and about 4 % to those of `run_fault`.
 The time grows with the number of buses times the number of locations; `buses=`
 limits the study to some of them. The potentials of all buses are not kept for
 every location, only the highest: `run_fault` gives the rest for one location.
@@ -135,7 +138,7 @@ running for hours; set the limit per network with `PathfinderSettings`:
 
 ```text title="Output of performance.py"
 ring: 500 buses, EPR at S250 = 159.44 V, paths enumerated: 0
-ring diagnostics: []
+ring diagnostics: ['ELECTRODES_CLOSE']
 2x2 grid: 2 simple paths from corner to corner
 3x3 grid: 12 simple paths from corner to corner
 4x4 grid: 184 simple paths from corner to corner
@@ -145,5 +148,7 @@ capped at 1000 paths: Enumerating the simple paths from bus 'B0_0' to bus 'B4_4'
 
 The path counts are the known numbers of self-avoiding corner-to-corner
 paths in a square grid (OEIS A007764); the test suite compares them. The
-500-bus ring solves without any diagnostic
+500-bus ring solves without a warning. `ELECTRODES_CLOSE` is a record on the
+result: with stations 500 m apart the network estimates that the electrodes
+influence each other through the soil and that this raises $Z_E$ by about 3 %
 ([Warnings and diagnostics](../reference/warnings.md#codes-raised-during-a-solve)).

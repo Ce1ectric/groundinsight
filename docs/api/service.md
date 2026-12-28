@@ -202,6 +202,7 @@ category and the function whose docstring describes the condition:
 | `CHARACTERISTIC_EXTRAPOLATED` | `ModelAssumptionWarning` | `run_fault`, `check_network`: a bus evaluated outside the grid of its earthing characteristic |
 | `DC_LIMIT` | `DCLimitWarning` | impedance evaluation at 0 Hz |
 | `EARTHING_IMPEDANCE_UNDEFINED` | `ModelAssumptionWarning` | `run_fault`: `Z_E` undefined at a frequency |
+| `ELECTRODES_CLOSE` | `ModelAssumptionWarning` | `run_fault`, `run_fault_sweep`: electrodes that influence each other through the soil |
 | `FAULT_LOCATIONS_FAILED` | `InputWarning` | `run_fault_sweep`: fault locations without a solution, missing from the table |
 | `FREQUENCY_ORDER` | `NetworkFrequencyOrderWarning` | `Network.frequencies` not strictly increasing |
 | `IMPORT_BUS_SKIPPED` | `InputWarning` | `from_pandapower` / preview: a bus with an unparsable `vn_kv` |

@@ -32,8 +32,9 @@ it, neither. The package does **not** compute:
 - step voltages and surface potentials themselves — only the factors of the
   characteristic reach the network;
 - the coupling of neighbouring electrodes through the soil, which raises
-  their potentials and lowers their touch factors; characterise closely
-  spaced electrodes as one system
+  their potentials and lowers their touch factors; the diagnostics of the
+  result name electrodes that stand too close together (`ELECTRODES_CLOSE`).
+  Characterise them as one system
   ([explanation](../explanation/touch-and-transfer.md#electrodes-that-see-each-other));
 - additional resistances such as footwear or a surface layer, which the
   prospective touch voltage of the standard takes into account (Annex A);

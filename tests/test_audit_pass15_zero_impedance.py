@@ -427,6 +427,7 @@ def test_probing_the_overflow_emits_no_runtime_warning():
         (20.0, "negative"),    # Z = -1.00 ohm
     ],
 )
+@acknowledge("ELECTRODES_CLOSE")  # two stations 300 m apart whose electrodes have next to no impedance
 def test_a_fit_evaluated_below_its_range_is_rejected_not_solved(rho, outcome):
     """``0.05*rho - 2`` is a plausible fit for a rod electrode and it crosses
     zero at 40 ohm-m -- wet clay, not an exotic soil. Every value below that

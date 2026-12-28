@@ -62,6 +62,7 @@ import logging
 import math
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from .._proximity import proximity_cases
 from .._state import NetworkState
 from ..models.core_models import Network
 from ..network_operations import run_fault
@@ -466,7 +467,8 @@ def find_max_rho_scaling(
                 bus = network.buses[b]
                 bus.specific_earth_resistance = c * rho_0[b]
                 bus.calculate_impedance(network.frequencies)
-            run_fault(network, fault=fault, **rfk)
+            with proximity_cases():
+                run_fault(network, fault=fault, **rfk)
             result_bus = next(
                 rb
                 for rb in network.results[fault].buses

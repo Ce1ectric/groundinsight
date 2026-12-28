@@ -1761,6 +1761,10 @@ class ElectricalNetwork:
         # has an electrode at all; the earth-return split reads these (P6).
         self._electrode_currents: Optional[np.ndarray] = None
         self._electrode_usable: Optional[np.ndarray] = None
+        # The potentials one ampere into the fault bus gives the earthing
+        # network, per frequency: Z_E is the entry of the fault bus, and
+        # groundinsight._proximity needs the currents of the electrodes.
+        self.earthing_responses: Dict[float, Optional[np.ndarray]] = {}
 
         self._initialize()
         # The tables were gathered from this very state a moment ago; digest
@@ -5193,12 +5197,12 @@ class ElectricalNetwork:
         i_vector = self.i_vectors.get(freq)
         return i_vector is not None and bool(np.any(i_vector != 0))
 
-    def _solved_driving_point(self, freq: float, bus_idx: int) -> Optional[complex]:
+    def _solved_response(self, freq: float, bus_idx: int) -> Optional[np.ndarray]:
         """
-        ``(Y^-1)_bb`` of the system that was solved at ``freq``.
+        Column ``bus_idx`` of ``Y^-1`` for the system that was solved at ``freq``.
 
-        The voltage one ampere injected at the bus raises the bus itself to,
-        with every element of the solved matrix in place. Costs one
+        The potentials one ampere injected at the bus gives every bus, with
+        every element of the solved matrix in place. Costs one
         triangular solve against the factorisation ``solve_network`` kept;
         a frequency without a stored factor factorises ``Y_sparse`` on its own.
 
@@ -5211,8 +5215,8 @@ class ElectricalNetwork:
 
         Returns
         -------
-        complex or None
-            ``None`` if the solve did not give a finite value.
+        numpy.ndarray or None
+            ``None`` if the solve did not give the bus a finite potential.
         """
         unit = np.zeros(self.num_buses, dtype=complex)
         unit[bus_idx] = 1.0
@@ -5223,10 +5227,7 @@ class ElectricalNetwork:
             column = lu.solve(unit)
         except (np.linalg.LinAlgError, RuntimeError):
             return None
-        value = complex(column[bus_idx])
-        if not (math.isfinite(value.real) and math.isfinite(value.imag)):
-            return None
-        return value
+        return column if np.isfinite(column[bus_idx]) else None
 
     def _earthing_driving_points(
         self, bus_idx: int
@@ -5272,7 +5273,9 @@ class ElectricalNetwork:
                 continue
             if not self.thevenin_loop_admittances(freq):
                 # Y_E is the solved matrix, and solve_network has accepted it.
-                values[freq] = self._solved_driving_point(freq, bus_idx)
+                column = self._solved_response(freq, bus_idx)
+                values[freq] = None if column is None else complex(column[bus_idx])
+                self.earthing_responses[freq] = column
                 continue
             earthing = self._earthing_admittance_sparse(freq)
             labels = self.bus_groups(freq, earthing, loops=False)
@@ -5288,6 +5291,7 @@ class ElectricalNetwork:
                 undefined[freq] = []
                 continue
             values[freq] = complex(columns[bus_idx, 0])
+            self.earthing_responses[freq] = columns[:, 0]
         return values, undefined
 
     def _report_undefined_reduction_quantities(

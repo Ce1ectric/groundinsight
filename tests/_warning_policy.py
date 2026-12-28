@@ -39,6 +39,8 @@ ACKNOWLEDGEABLE: Dict[str, Tuple[str, str]] = {
     # ModelAssumptionWarning
     "EARTHING_IMPEDANCE_UNDEFINED": (
         "ModelAssumptionWarning", r".*so the earthing impedance Z_E .* reported as None"),
+    "ELECTRODES_CLOSE": (
+        "ModelAssumptionWarning", r".*the electrodes .*stand so close together that the current of each"),
     "PARALLEL_COEFFICIENT_DEFAULT": (
         "ModelAssumptionWarning", r"Source\(s\) .* over more than one path while parallel_coefficient"),
     "PHASE_PROXY": (

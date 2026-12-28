@@ -30,10 +30,10 @@ from groundinsight.electrical_network import _is_open_circuit
 from tests import test_audit_pass19_performance as perf
 from tests._warning_policy import acknowledge
 
-#: Random networks: rings, Thevenin sources, 0 Hz bins and electrode currents
-#: occur by construction; the tests compare the kernel with its reference.
+#: Random networks: rings, Thevenin sources, 0 Hz bins, electrode currents and
+#: short lines occur by construction; the tests compare the kernel with its reference.
 pytestmark = acknowledge(
-    "DC_LIMIT", "PHASE_PROXY", "THEVENIN_COUPLING"
+    "DC_LIMIT", "ELECTRODES_CLOSE", "PHASE_PROXY", "THEVENIN_COUPLING"
 )
 
 

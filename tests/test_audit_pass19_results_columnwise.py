@@ -45,9 +45,9 @@ from tests._warning_policy import acknowledge
 
 #: The column-wise frames are compared with the row-wise construction on
 #: networks that produce every kind of row: rings, 0 Hz bins, Thevenin
-#: sources, spread electrode currents.
+#: sources, electrode currents spread over short lines.
 pytestmark = acknowledge(
-    "DC_LIMIT", "PHASE_PROXY", "THEVENIN_COUPLING"
+    "DC_LIMIT", "ELECTRODES_CLOSE", "PHASE_PROXY", "THEVENIN_COUPLING"
 )
 
 

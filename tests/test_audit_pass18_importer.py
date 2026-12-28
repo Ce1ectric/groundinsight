@@ -148,7 +148,9 @@ def test_a_closed_switch_becomes_a_branch_when_a_type_is_given():
         name="s", bus="A", values={50.0: 1000.0 + 0.0j}, network=network
     )
     gi.create_fault(name="F", bus="C", scalings={50.0: 1.0}, network=network)
-    gi.run_fault(network, "F")
+    # Every imported bus gets an electrode, and here two of them stand 2 m apart.
+    with pytest.warns(gi.ModelAssumptionWarning, match="the electrodes at 'C', 'D'.* stand so close together"):
+        gi.run_fault(network, "F")
     epr = {b.name: b.uepr for b in network.results["F"].buses}
     assert epr["D"] > 0.0
 

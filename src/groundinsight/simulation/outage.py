@@ -44,6 +44,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 import polars as pl
 from pydantic import BaseModel, Field
 
+from groundinsight._proximity import proximity_cases, report_worst_case
 from groundinsight._state import restore_on_cancel
 from groundinsight.models.core_models import Network
 from groundinsight.progress import StudyHooks
@@ -644,6 +645,13 @@ def run_outage_study(
     StudyCancelled
         If ``should_cancel()`` returned true.
 
+    Warns
+    -----
+    ModelAssumptionWarning
+        What :func:`groundinsight.run_fault` warns about in a scenario;
+        ``ELECTRODES_CLOSE`` once for the whole study, for the scenario with
+        the largest change.
+
     Examples
     --------
     >>> import groundinsight as gi
@@ -691,7 +699,7 @@ def run_outage_study(
 
     # A cancelled study hands the network back as it was found; a finished
     # one keeps leaving the last scenario's solution in place, as documented.
-    with restore_on_cancel(network):
+    with restore_on_cancel(network), proximity_cases() as cases:
         if redefine_paths:
             network.paths = {}
 
@@ -748,6 +756,7 @@ def run_outage_study(
                 branch_results.pop(scenario.name, None)
             hooks.advance(scenario.name)
 
+    report_worst_case(cases)
     if failures:
         logger.warning(
             "%d of %d outage scenarios failed: %s",

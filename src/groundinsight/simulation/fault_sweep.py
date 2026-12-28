@@ -23,13 +23,14 @@ what ``run_fault`` is for, at the locations the sweep singles out.
 """
 
 import logging
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 import numpy as np
 import polars as pl
 from pydantic import BaseModel, Field
 
-from ..diagnostics import Diagnostic, InputWarning, ModelAssumptionWarning, collecting, emit, note, unique
+from .._proximity import SoilCoupling, report_proximity_at
+from ..diagnostics import Diagnostic, InputWarning, ModelAssumptionWarning, collecting, emit, listed, note, unique
 from ..electrical_network import FACTOR_ABOVE_ONE
 from ..models.characteristic import report_extrapolation
 from ..models.core_models import RES_FAULT_SCHEMA, Fault, Network, largest_per_column
@@ -283,12 +284,6 @@ class _KeyFigures:
                             nan_to_null=True)
 
 
-def _listed(names: Sequence[str], limit: int = 5) -> str:
-    """The names for a message, a long list cut short."""
-    shown = ", ".join(f"'{name}'" for name in names[:limit])
-    return f"{shown} and {len(names) - limit} more" if len(names) > limit else shown
-
-
 class _Sweep:
     """
     A sweep under way: its table, its failures and what qualifies its results.
@@ -322,6 +317,9 @@ class _Sweep:
         self.apart: Dict[str, np.ndarray] = {}
         self.proxied_branches: Set[str] = set()
         self.proxied_sources: Set[str] = set()
+        #: What the electrodes do to each other, relative change of Z_E and U_E.
+        self.influences = np.full((len(locations), 2), np.nan)
+        self.soil: Optional[SoilCoupling] = None  # the same electrodes for all groups
 
     def _nowhere(self) -> np.ndarray:
         """A mask over the places that names none."""
@@ -382,6 +380,9 @@ class _Sweep:
             refused = {**ports.refusals(rows), **ports.check_sources(rows)}
             self.refuse({group[place]: refused[row] for place, row in enumerate(rows.tolist()) if row in refused})
             self._qualify(ports, self._left(group))
+            self.soil = self.soil or SoilCoupling(ports)
+            if len(group) > _BLOCK:
+                group = [group[place] for place in self.soil.neighbours_together(rows)]
         for start in range(0, len(group), _BLOCK):
             self.hooks.checkpoint()
             block = group[start : start + _BLOCK]
@@ -445,7 +446,7 @@ class _Sweep:
             return
         rows = np.array([ports.bus_indices[name] for name in names])
         places = np.array([self.places[name] for name in names])
-        self.figures.enter(places, rows, (ports.solve_faults(freq, rows) for freq in self.figures.frequencies))
+        self.figures.enter(places, rows, (self._solved(ports, freq, rows, places) for freq in self.figures.frequencies))
         columns = self.figures.columns
         finite = np.isfinite(columns["EPR_max_V"][places, :-1] + columns["I_F_A"][places, :-1])
         self.refuse({
@@ -453,6 +454,32 @@ class _Sweep:
                           "the equations have no finite solution."
             for index in np.flatnonzero(~finite.all(axis=1)).tolist()
         })
+
+    def _solved(self, ports: FaultPorts, freq: float, rows: np.ndarray, places: np.ndarray) -> PortSolution:
+        """
+        Solve one frequency and estimate at one of them what the electrodes do to each other.
+
+        Parameters
+        ----------
+        ports : FaultPorts
+            The solver.
+        freq : float
+            The frequency.
+        rows, places : numpy.ndarray
+            Bus rows of the locations and their places in the table.
+
+        Returns
+        -------
+        PortSolution
+            The solution of the locations.
+        """
+        solution = ports.solve_faults(freq, rows)
+        if self.soil is not None and freq == self.soil.frequency:
+            earthed = np.flatnonzero(~np.isnan(solution.earthing_impedances))
+            self.influences[places[earthed]] = self.soil.changes(
+                rows[earthed], solution.earthing_responses[:, earthed], solution.potentials[:, earthed]
+            )
+        return solution
 
     def result(self, diagnostics: List[Diagnostic]) -> FaultSweepResult:
         """The result of the sweep, with the diagnostics collected meanwhile."""
@@ -480,6 +507,8 @@ class _Sweep:
         self._report_input()
         self._report_phase_side()
         self._report_earth_side()
+        solved = self._at(np.ones(len(self.places), dtype=bool))
+        report_proximity_at(solved, self.influences[[self.places[name] for name in solved]])
 
     def _at(self, mask: np.ndarray) -> List[str]:
         """The solved locations of a mask over the places."""
@@ -492,7 +521,7 @@ class _Sweep:
             emit(
                 InputWarning,
                 f"{len(failed)} of {len(self.places)} fault locations have no solution and are missing from the "
-                f"table: {_listed(failed)}. FaultSweepResult.failures has the reason for each, for "
+                f"table: {listed(failed)}. FaultSweepResult.failures has the reason for each, for "
                 f"'{failed[0]}': {self.failures[failed[0]]}",
                 code="FAULT_LOCATIONS_FAILED",
                 elements=[("bus", name) for name in failed],
@@ -514,13 +543,13 @@ class _Sweep:
         names = self._at(self.estimated)
         if names:
             branches, sources = sorted(self.proxied_branches), sorted(self.proxied_sources)
-            driven = f" and the current of the voltage source(s) {_listed(sources)}" if sources else ""
+            driven = f" and the current of the voltage source(s) {listed(sources)}" if sources else ""
             emit(
                 ModelAssumptionWarning,
-                f"{len(branches)} branches declare no 'phase_impedance_formula': {_listed(branches)}. Their phase "
+                f"{len(branches)} branches declare no 'phase_impedance_formula': {listed(branches)}. Their phase "
                 "impedance falls back to Z_self for a branch with an intact grounding conductor and to 1 Ohm per km "
                 f"(purely real) for one without. The split of the current between parallel routes{driven} rests on "
-                f"it, so the results for a fault at {_listed(names)} are an estimate. Set "
+                f"it, so the results for a fault at {listed(names)} are an estimate. Set "
                 "BranchType.phase_impedance_formula to make them physical.",
                 code="PHASE_PROXY",
                 elements=[("branch", name) for name in branches] + [("source", name) for name in sources]
@@ -533,7 +562,7 @@ class _Sweep:
                 continue
             emit(
                 ModelAssumptionWarning,
-                f"Source '{source}' at bus '{self.network.sources[source].bus}' reaches a fault at {_listed(names)} "
+                f"Source '{source}' at bus '{self.network.sources[source].bus}' reaches a fault at {listed(names)} "
                 "through the earthing network only: no phase conductor joins the two. Its current is still injected "
                 "into the earthing system, as if it returned entirely through soil and shields; the shields then "
                 "carry only their galvanic share of it, which is conservative, although physically the source cannot "
@@ -552,7 +581,7 @@ class _Sweep:
         if undefined:
             emit(
                 ModelAssumptionWarning,
-                f"A fault at {_listed(undefined)} reaches remote earth only through the loop of a voltage source: "
+                f"A fault at {listed(undefined)} reaches remote earth only through the loop of a voltage source: "
                 "neither the fault bus nor a bus connected to it through shields has an electrode. The earthing "
                 "network alone presents an infinite impedance there, so Z_E, the earth current I_E and the reduction "
                 "factor r are null.",
@@ -564,7 +593,7 @@ class _Sweep:
         if feeding:
             note(
                 ModelAssumptionWarning,
-                f"{_listed(feeding)}: the bus of every source that feeds the fault. The fault current closes through "
+                f"{listed(feeding)}: the bus of every source that feeds the fault. The fault current closes through "
                 "that station back to the source, nothing is injected into the earthing network, and U_E, I_E and r "
                 "are 0; Z_E is still the driving-point impedance of the bus.",
                 code="FAULT_AT_FEEDING_BUS",
@@ -574,7 +603,7 @@ class _Sweep:
         if above:
             note(
                 ModelAssumptionWarning,
-                f"The earth current of a fault at {_listed(above)} exceeds its fault current (r > 1): the currents "
+                f"The earth current of a fault at {listed(above)} exceeds its fault current (r > 1): the currents "
                 "that feed the fault cancel in the fault current but return to different buses of the earthing "
                 "network. gi.earth_current_contributions lists them for a single fault.",
                 code="EARTH_CURRENT_EXCEEDS_FAULT_CURRENT",
@@ -609,7 +638,7 @@ def _locations(network: Network, buses: Optional[Iterable[str]]) -> List[str]:
         names = list(dict.fromkeys([buses] if isinstance(buses, str) else buses))
     unknown = [str(name) for name in names if name not in network.buses]
     if unknown:
-        raise ValueError(f"Network '{network.name}' has no bus {_listed(unknown)}.")
+        raise ValueError(f"Network '{network.name}' has no bus {listed(unknown)}.")
     if not names:
         raise ValueError("A fault sweep needs at least one fault location.")
     return names
@@ -683,9 +712,9 @@ def run_fault_sweep(
         network frequencies.
     ModelAssumptionWarning
         ``PHASE_PROXY``, ``SOURCE_WITHOUT_PHASE_PATH``,
-        ``EARTHING_IMPEDANCE_UNDEFINED`` and ``CHARACTERISTIC_EXTRAPOLATED``
-        as for ``run_fault``. Each is raised once and names the locations it
-        concerns.
+        ``EARTHING_IMPEDANCE_UNDEFINED``, ``ELECTRODES_CLOSE`` and
+        ``CHARACTERISTIC_EXTRAPOLATED`` as for ``run_fault``. Each is raised
+        once and names the locations it concerns.
 
     See Also
     --------

@@ -56,6 +56,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 import numpy as np
 import polars as pl
 
+from .._proximity import proximity_cases
 from .._state import NetworkState
 from ..models.core_models import ComplexNumber, Fault, Network
 from ..network_operations import run_fault
@@ -313,7 +314,8 @@ def _evaluate_max_epr_under_k(
         for b, fname in zip(solved_buses, sweep_fault_names, strict=True):
             if hooks is not None:
                 hooks.checkpoint()
-            run_fault(network, fault=fname, **rfk)
+            with proximity_cases():
+                run_fault(network, fault=fname, **rfk)
             if sessions is not None:
                 sessions[b] = BusImpedanceSession.attach(network, fname)
             try:

@@ -64,7 +64,11 @@ What decides the result:
   only through it is isolated and reads 0 V, the answer a grounding study must
   never get by accident. The import says so (`IMPORT_SWITCH_NOT_IMPORTED`);
   the preview calls it `no_switch_branch_type`. An open bus-to-bus switch is
-  no connection (`switch_open`).
+  no connection (`switch_open`). Both buses get the `default_bus_type` and with
+  it an electrode each. Where they are sections of one busbar, the earthing
+  system of the station would count twice, so take the electrode from one of
+  them, [as below](#one-electrode-per-station). `run_fault` reports two
+  electrodes a metre apart (`ELECTRODES_CLOSE`).
 - **An open line switch opens the phase conductor, not the screen.** A
   switch at a line end (`et="l"`) is the switching state of that line. Open,
   it interrupts the phase conductor at that end; the screen is bonded to the
@@ -93,6 +97,14 @@ The whole skip vocabulary is on the [I/O page](../api/io.md#skip-reason-vocabula
 
 ```python
 --8<-- "docs/snippets/pandapower_topology.py:without_switch_type"
+```
+
+### One electrode per station
+
+`MV Transformer Bus` and `MV Main Bus` are one substation:
+
+```python
+--8<-- "docs/snippets/pandapower_topology.py:one_electrode"
 ```
 
 ## The phase-conductor impedance

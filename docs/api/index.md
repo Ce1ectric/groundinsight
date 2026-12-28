@@ -99,7 +99,8 @@ sessions), the solver of the fault sweep (`FaultPorts`) with what it shares
 with a single run (`overlay_of`, `require_source`, `largest_per_column`) and
 the fault locations that the same sources feed (`feeding_groups`), the
 trenches as the solver reads them (`trench_groups`,
-`TrenchImpedances`), the
+`TrenchImpedances`), the estimate of what electrodes close together do to each
+other (`SoilCoupling`, `report_proximity`, `proximity_cases`), the
 window statistics of a transient frame (`window_statistics`), the frequency rules that `gi.check_network`
 applies again (`validate_frequencies`), the bookkeeping of a network
 (`Fault.mark_active`, `Network.needs_path_rebuild`, `Network.input_digest`,

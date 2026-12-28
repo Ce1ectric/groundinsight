@@ -20,6 +20,7 @@ import math
 import os
 import pathlib
 import re
+import warnings
 
 import pytest
 
@@ -83,7 +84,8 @@ def test_tutorial_tiles_are_the_library_numbers(tmp_path):
 @pytest.fixture(scope="module")
 def example():
     project = gi.load_project(EXAMPLE)
-    gi.run_fault(project.network, "F")
+    with pytest.warns(gi.ModelAssumptionWarning, match="stand so close together"):
+        gi.run_fault(project.network, "F")
     return project.network
 
 
@@ -119,6 +121,37 @@ def test_explanation_spacing_differences_follow_from_the_stated_impedances():
     stated = [_number(c.replace("−", "-")) for c in rows[3][1:]]
     for f, n, d in zip(field, network, stated, strict=True):
         assert d == pytest.approx(100 * (n - f) / f, abs=0.15)
+
+
+@pytest.mark.parametrize("column", range(6), ids=["25 m", "50 m", "100 m", "200 m", "400 m", "800 m"])
+def test_explanation_estimate_of_the_network_against_the_field(column):
+    """The example project with other distances, and with the lower layer of the soil at the PEN."""
+    text = _page("explanation/touch-and-transfer.md")
+    head, stated_field, stated_estimate = (row[column + 1] for row in _table(text, "Spacing of the houses")[:3])
+    field, network = (_number(row[column + 1]) for row in _table(text, "House spacing")[1:3])
+    assert _number(stated_field) == pytest.approx(100 * (field / network - 1), abs=0.5)
+
+    net = gi.load_project(EXAMPLE).network
+    for name in list(net.branches):
+        if name.startswith("PEN"):  # the houses stand 15 m off the line through the station
+            metres = math.hypot(15.0, _number(head)) if name == "PEN_ONS_H1" else _number(head)
+            net.update_branch(name, length=metres / 1000, specific_earth_resistance=500.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", gi.ModelAssumptionWarning)
+        said = [record for record in gi.run_fault(net, "F").diagnostics if record.code == "ELECTRODES_CLOSE"]
+    if _number(stated_estimate) > 2:
+        assert f"Z_E is about {stated_estimate} higher" in said[0].message
+        assert said[0].severity == ("warning" if _number(stated_estimate) >= 5 else "info")
+    else:
+        assert said == []
+
+
+def test_explanation_estimate_of_the_example_as_it_stands(example):
+    text = _page("explanation/touch-and-transfer.md")
+    [record] = [record for record in example.results["F"].diagnostics if record.code == "ELECTRODES_CLOSE"]
+    share = re.search(r"Z_E is about (\d+ %) higher", record.message).group(1)
+    assert f"and there the estimate for 25 m is {share}." in " ".join(text.split())
+    assert {name for kind, name in record.elements if kind == "bus"} == {"ONS", "H1", "H2", "H3", "H4", "H5"}
 
 
 def test_explanation_parallel_connection_and_touch_factor(example):

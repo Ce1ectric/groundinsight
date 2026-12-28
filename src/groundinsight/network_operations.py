@@ -12,6 +12,7 @@ calculations and updates.
 import logging
 import warnings
 
+from ._proximity import report_proximity
 from .diagnostics import ModelAssumptionWarning, collecting, emit, unique
 from .models.characteristic import report_extrapolation
 from .models.core_models import (
@@ -1165,7 +1166,11 @@ def run_fault(
     -----
     ModelAssumptionWarning
         Among others (every package warning of the run is collected into
-        ``Result.diagnostics``): ``PARALLEL_COEFFICIENT_DEFAULT`` when
+        ``Result.diagnostics``): ``ELECTRODES_CLOSE`` when the electrodes
+        stand so close together that they influence each other through the
+        soil, which the network leaves out -- if that changes ``Z_E`` by an
+        estimated 5 % or more, from 2 % on it is recorded without a warning;
+        ``PARALLEL_COEFFICIENT_DEFAULT`` when
         ``phase_current_mode="paths"`` meets a source that reaches the fault
         over several paths with default parallel coefficients.
 
@@ -1259,6 +1264,9 @@ def run_fault(
 
         # Compute grounding impedance
         network.electrical_network.compute_grounding_impedance()
+
+        # Electrodes so close that they influence each other through the soil.
+        report_proximity(network.electrical_network)
 
     # Results are stored in net.results within the ElectricalNetwork methods;
     # the diagnostics of the run are attached to that same object.
