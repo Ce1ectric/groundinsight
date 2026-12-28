@@ -4184,7 +4184,7 @@ Charging current: <span class="arithmatex">\(+jI_C/2\)</span> at A with <span cl
 (20). The two derivations agree.</p>
 <h3 id="detuning">5.3 Any detuning and damping<a class="headerlink" href="#detuning" title="Permanent link">&para;</a></h3>
 <p>With the detuning <span class="arithmatex">\(v = (I_C - I_L)/I_C\)</span> (negative when over-compensated) and
-the damping <span class="arithmatex">\(d = I_W/I_C\)</span> (<span class="arithmatex">\(I_W\)</span>: watt residual current), the fault current is</p>
+the damping <span class="arithmatex">\(d = I_W/I_C\)</span> (<span class="arithmatex">\(I_W\)</span>: active residual current), the fault current is</p>
 <div class="arithmatex">\[
 I_F = jI_C - jI_L + I_W = I_C\,(d + jv) .
 \]</div>
@@ -4268,7 +4268,7 @@ cable hands over on average, and the fault station is nearly at rest.</p>
 <h3 id="feeder">5.4 A feeder in numbers<a class="headerlink" href="#feeder" title="Permanent link">&para;</a></h3>
 <p>A substation (0.5 Ω) and three stations (2 Ω each) on 3 + 3 + 4 km of the
 150 mm² cable; <span class="arithmatex">\(I_{CE} = 27.2\)</span> A; fault at the last station S3. The coil is 5 %
-over-compensated with 3 % watt residual; the resistor carries 1000 A.</p>
+over-compensated, with 3 % active residual current; the resistor carries 1000 A.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">sections</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"UW"</span><span class="p">,</span> <span class="s2">"S1"</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S1"</span><span class="p">,</span> <span class="s2">"S2"</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span> <span class="p">(</span><span class="s2">"S2"</span><span class="p">,</span> <span class="s2">"S3"</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">))</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
@@ -4413,7 +4413,7 @@ station has the same 3.0 V with an isolated neutral, a coil or a resistor.</p>
 <li><strong>A single source with <span class="arithmatex">\(I_{CE}\)</span> overestimates for an isolated neutral:</strong>
   13.5 V instead of 9.1 V.</li>
 <li><strong>Not shown:</strong> that these numbers hold for a real system. The model assumes a
-  rigid voltage, a uniform charging current and screens bonded at both ends
+  constant voltage, a uniform charging current and screens bonded at both ends
   (<a href="#limits">section 9</a>); a measurement would have to confirm it.</li>
 </ul>
 <h2 id="overhead-lines">6 Overhead lines<a class="headerlink" href="#overhead-lines" title="Permanent link">&para;</a></h2>
@@ -4479,7 +4479,7 @@ low-impedance neutral, <strong>not</strong> to charging currents and coil curren
 depend on voltage and capacitance.</p>
 <h2 id="limits">9 Assumptions and limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Rigid voltage.</strong> The capacitances are charged with
+<li><strong>Constant voltage.</strong> The capacitances are charged with
   <span class="arithmatex">\(U_n/\sqrt3\)</span> everywhere. The effect of the earth potential rise on that
   voltage (volts against kilovolts) and the voltage profile along the line
   are neglected. For a low-impedance neutral the full displacement voltage is
@@ -4490,7 +4490,7 @@ depend on voltage and capacitance.</p>
   every phase couples equally to it (single-core cables in trefoil, the mean
   used for four-core cables) and an average otherwise.</li>
 <li><strong>Screens bonded at both ends</strong>, insulated from the soil in between.</li>
-<li><strong>Losses.</strong> The watt residual current is taken at the bus of the coil; the
+<li><strong>Losses.</strong> The active residual current is taken at the bus of the coil; the
   losses of the cable insulation are in fact distributed.</li>
 <li><strong>No resonance of harmonics.</strong> The spectrum is an input. What the inductance
   of the system and its capacitance do to a harmonic voltage needs the

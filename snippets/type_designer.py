@@ -4,7 +4,7 @@ Branch types without a data sheet: the type designer.
 
 The example of the how-to "Bus and branch types from data sheets", section
 "Without a data sheet: the type designer": a 20 kV cable system from
-materials and cross-sections alone, the same cables in other layings, with
+materials and cross-sections alone, the same cables in flat formation, with
 other screens and at operating temperature, and an overhead line with two
 earth wires. Every row prints the reduction factor of the bundle formula the
 type uses next to the exact reduction of the three screens.
@@ -27,7 +27,7 @@ cable = result.branch_type                      # a BranchType like any other
 VARIANTS = {
     "trefoil, touching": design,
     "flat, touching": replace(design, formation="flat"),
-    "flat, axis distance 200 mm": replace(design, formation="flat", axial_spacing_mm=200.0),
+    "flat, axial spacing 200 mm": replace(design, formation="flat", axial_spacing_mm=200.0),
     "trefoil, screen 16 mm² Cu": replace(design, screen_cross_section_mm2=16.0),
     "trefoil, screen 25 mm² Al": replace(design, screen_material="Al"),
     "trefoil, 70 °C": replace(design, temperature_C=70.0),
@@ -49,7 +49,7 @@ if __name__ == "__main__":
     for note in result.assumptions:
         print(f"  {note}")
     print()
-    print(f"{'laying':28s} {'R_S [Ohm/km]':>12s} {'GMR [mm]':>9s} {'r':>7s} {'r exact, mean':>14s} {'worst core':>11s}")
+    print(f"{'formation':28s} {'R_S [Ohm/km]':>12s} {'GMR [mm]':>9s} {'r':>7s} {'r exact, mean':>14s} {'worst core':>11s}")
     for label, figures in ROWS.items():
         if "r_exact_mean" not in figures:
             print(f"{label:28s} {figures['R_earthing_Ohm_per_km']:12.4f} {'-':>9s} {figures['r']:7.4f}")

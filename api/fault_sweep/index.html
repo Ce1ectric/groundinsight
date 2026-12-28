@@ -3608,7 +3608,7 @@ of the whole network for one of the faults are what <code>run_fault</code> is fo
     <div class="doc doc-contents first">
 
         <p>A fault at every bus of a network, one after another, in one call.</p>
-<p>"Which station has the highest earthing voltage, and what is the earthing
+<p>"Which station has the highest earth potential rise, and what is the earthing
 impedance at each of them?" takes a fault at every station.
 :func:<code>~groundinsight.run_fault</code> answers it one location at a time and builds
 and factorises the system of equations every time. :func:<code>run_fault_sweep</code>
@@ -4140,7 +4140,7 @@ groundinsight.run_sweep : One fault over a grid of parameters.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
-    <p>The station with the highest earthing voltage of a small network:</p>
+    <p>The station with the highest earth potential rise in a small network:</p>
     <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">groundinsight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gi</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">groundinsight.api.examples</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_minimal</span>
@@ -4333,7 +4333,7 @@ groundinsight.run_sweep : One fault over a grid of parameters.</p>
 <a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-723" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-723"></a>
 <a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-724" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-724"></a><span class="sd">    Examples</span>
 <a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-725" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-725"></a><span class="sd">    --------</span>
-<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-726" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-726"></a><span class="sd">    The station with the highest earthing voltage of a small network:</span>
+<a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-726" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-726"></a><span class="sd">    The station with the highest earth potential rise in a small network:</span>
 <a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-727" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-727"></a>
 <a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-728" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-728"></a><span class="sd">    &gt;&gt;&gt; import polars as pl</span>
 <a id="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-729" name="groundinsight.simulation.fault_sweep.run_fault_sweep--source--__codelineno-0-729"></a><span class="sd">    &gt;&gt;&gt; import groundinsight as gi</span>

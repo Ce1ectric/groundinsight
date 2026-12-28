@@ -3779,7 +3779,7 @@ at 10 and 20 kV) from their data sheets: <code>gi.standard_branch_types()</code>
 or <code>gi.cable_system_type(...)</code> / <code>gi.lv_cable_type(...)</code> /
 <code>gi.overhead_line_type(...)</code> for another cable or line. Without a data
 sheet, <a href="#without-a-data-sheet-the-type-designer"><code>gi.design_branch_type(...)</code></a>
-makes a type from materials, cross-sections and the laying.</p>
+makes a type from materials, cross-sections and the formation.</p>
 </div>
 <h2 id="what-a-branch-type-needs">What a branch type needs<a class="headerlink" href="#what-a-branch-type-needs" title="Permanent link">&para;</a></h2>
 <table>
@@ -3849,7 +3849,7 @@ the screen, which the thermal check of the earthing conductors reads.</p>
 <tr>
 <td>outer diameter</td>
 <td>D</td>
-<td>data sheet; the axis distance of touching cables</td>
+<td>data sheet; the axial spacing of touching cables</td>
 </tr>
 <tr>
 <td>soil resistivity</td>
@@ -4241,7 +4241,7 @@ Z_{m,\text{eq}} = Z_{s,\text{eq}}\;\mathbf 1^T Z_{ss}^{-1} z_c ,
 <span class="arithmatex">\(z_c\)</span> the couplings of the faulted core to each screen. In <strong>trefoil</strong> every
 row of <span class="arithmatex">\(Z_{ss}\)</span> has the same sum, and the result is exactly the bundle formula:
 resistance <span class="arithmatex">\(R_s'/3\)</span>, and <span class="arithmatex">\(\mathrm{GMR} = (r_s s^2)^{1/3}\)</span> in both logarithms
-(<span class="arithmatex">\(s\)</span> = axis distance = outer diameter for touching cables), so again
+(<span class="arithmatex">\(s\)</span> = axial spacing = outer diameter for touching cables), so again
 <span class="arithmatex">\(Z_{s,\text{eq}} - Z_{m,\text{eq}} = R_s'/3\)</span>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">bundle_equivalent</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">faulted</span><span class="p">,</span> <span class="n">r_screen</span><span class="p">,</span> <span class="n">r_dc</span><span class="p">,</span> <span class="n">rho</span><span class="p">,</span> <span class="n">f</span><span class="p">):</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="sd">"""</span>
@@ -4675,11 +4675,11 @@ standard library the estimates move the reduction factor by at most 0.22 %,
 because the lengths enter through a logarithm only. A cable of another
 voltage level needs its diameter over the insulation or its insulation
 thickness.</p>
-<p>The laying, the screen and the temperature are choices of the design:</p>
+<p>The formation, the screen and the temperature are choices of the design:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">VARIANTS</span> <span class="o">=</span> <span class="p">{</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="s2">"trefoil, touching"</span><span class="p">:</span> <span class="n">design</span><span class="p">,</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="s2">"flat, touching"</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">formation</span><span class="o">=</span><span class="s2">"flat"</span><span class="p">),</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="s2">"flat, axis distance 200 mm"</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">formation</span><span class="o">=</span><span class="s2">"flat"</span><span class="p">,</span> <span class="n">axial_spacing_mm</span><span class="o">=</span><span class="mf">200.0</span><span class="p">),</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="s2">"flat, axial spacing 200 mm"</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">formation</span><span class="o">=</span><span class="s2">"flat"</span><span class="p">,</span> <span class="n">axial_spacing_mm</span><span class="o">=</span><span class="mf">200.0</span><span class="p">),</span>
 <a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="s2">"trefoil, screen 16 mm² Cu"</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">screen_cross_section_mm2</span><span class="o">=</span><span class="mf">16.0</span><span class="p">),</span>
 <a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    <span class="s2">"trefoil, screen 25 mm² Al"</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">screen_material</span><span class="o">=</span><span class="s2">"Al"</span><span class="p">),</span>
 <a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="s2">"trefoil, 70 °C"</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">temperature_C</span><span class="o">=</span><span class="mf">70.0</span><span class="p">),</span>
@@ -4687,10 +4687,10 @@ thickness.</p>
 <a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="p">}</span>
 <a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="n">ROWS</span> <span class="o">=</span> <span class="p">{</span><span class="n">label</span><span class="p">:</span> <span class="n">gi</span><span class="o">.</span><span class="n">design_branch_type</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span><span class="o">.</span><span class="n">figures</span> <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">variant</span> <span class="ow">in</span> <span class="n">VARIANTS</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>laying                       R_S [Ohm/km]  GMR [mm]       r  r exact, mean  worst core
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>formation                    R_S [Ohm/km]  GMR [mm]       r  r exact, mean  worst core
 <a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>trefoil, touching                  0.7270     26.65  0.3370         0.3370      0.3370
 <a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>flat, touching                     0.7270     31.09  0.3412         0.3413      0.3416
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>flat, axis distance 200 mm         0.7270     97.89  0.3756         0.3757      0.3771
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>flat, axial spacing 200 mm         0.7270     97.89  0.3756         0.3757      0.3771
 <a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>trefoil, screen 16 mm² Cu          1.1500     26.65  0.4871         0.4871      0.4871
 <a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>trefoil, screen 25 mm² Al          1.2000     26.65  0.5024         0.5024      0.5024
 <a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>trefoil, 70 °C                     0.8699     26.65  0.3920         0.3920      0.3920
@@ -4698,7 +4698,7 @@ thickness.</p>
 </code></pre></div>
 <ul>
 <li><strong>Flat formation.</strong> The three screens are one conductor of the radius
-  <span class="arithmatex">\((r_S\,d_m^2)^{1/3}\)</span> with the geometric mean axis distance
+  <span class="arithmatex">\((r_S\,d_m^2)^{1/3}\)</span> with the geometric mean axial spacing
   <span class="arithmatex">\(d_m = \sqrt[3]{2}\,d\)</span>. Unlike in trefoil this is the mean over the three
   cores: the exact reduction of the three screens (<code>r_exact_mean</code>,
   <code>r_exact_max</code> of the figures) differs with the faulted core, by 0.4 % for

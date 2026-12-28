@@ -6105,7 +6105,7 @@ is pinned in <code>gi.RES_FAULT_SCHEMA</code>:</p>
 <tr>
 <td><code>U_E_V</code></td>
 <td>Float64</td>
-<td>earthing voltage of EN 50522, the EPR at the fault bus (<code>u_earthing</code>)</td>
+<td><code>U_E</code> of EN 50522, the earth potential rise at the fault bus (<code>u_earthing</code>)</td>
 </tr>
 <tr>
 <td><code>Z_E_Ohm</code></td>
@@ -6328,7 +6328,7 @@ database; results written by an older version carry none and are never
 reported stale.</p>
 <h2 id="formula-symbols-and-resource-limits">Formula symbols and resource limits<a class="headerlink" href="#formula-symbols-and-resource-limits" title="Permanent link">&para;</a></h2>
 <p>A formula of a <code>BusType</code> is evaluated with <code>f</code> (frequency in Hz) and <code>rho</code>
-(specific earth resistance in Ohm·m), a formula of a <code>BranchType</code> with
+(soil resistivity in Ohm·m), a formula of a <code>BranchType</code> with
 <code>f</code>, <code>rho</code> and <code>l</code> (length in km). <code>j</code> and <code>I</code> (imaginary unit), <code>pi</code> and
 <code>E</code> are available in both, together with the functions <code>sqrt</code>, <code>exp</code>,
 <code>log</code>/<code>ln</code>, <code>Abs</code>, <code>sign</code>, <code>conjugate</code>, <code>re</code>, <code>im</code>, <code>arg</code>, the
@@ -6709,7 +6709,7 @@ mkdocstrings dump below for the authoritative list.</p>
 <h2 id="earthing-characteristics">Earthing characteristics<a class="headerlink" href="#earthing-characteristics" title="Permanent link">&para;</a></h2>
 <p>A bus type describes its electrode with a formula <code>Z(rho, f)</code>. An
 <code>EarthingCharacteristic</code> carries a table instead -- the impedance over a grid
-of specific earth resistances and frequencies, as a field solver such as
+of soil resistivities and frequencies, as a field solver such as
 groundfield computes it -- together with the touch factor <code>k_touch = U_vT / U_E</code>
 and the transfer factor <code>k_transfer = U_transfer / U_E</code>. It hangs at
 <code>BusType.characteristic</code> (shared by every station of one design) or at
@@ -6752,7 +6752,7 @@ extrapolation outside the grid and the diagnostic
 <p>A bus type describes its electrode by an impedance formula <code>Z(rho, f)</code>.
 For a station whose earthing has been computed with a field solver
 (groundfield), a formula is a fit; the solver's own numbers are a table over
-the specific earth resistance and the frequency. An
+the soil resistivity and the frequency. An
 :class:<code>EarthingCharacteristic</code> carries that table, and with it two
 dimensionless factors a formula has no place for:</p>
 <p><code>k_touch</code>
@@ -6795,7 +6795,7 @@ The factors themselves always come from the table.</p>
   which change slowly with <span class="arithmatex">\(\ln\rho\)</span> and <span class="arithmatex">\(\ln f\)</span>.</li>
 </ul>
 <p>At a grid point the stored value is returned unchanged (not
-<code>exp(log(|Z|))</code>), so a network whose specific earth resistances and
+<code>exp(log(|Z|))</code>), so a network whose soil resistivities and
 frequencies are grid points reproduces the solver's numbers exactly.</p>
 <p>Outside the grid the same bilinear form is continued from the edge cell
 (maintainer decision): a power law in <span class="arithmatex">\(\rho\)</span> above the largest grid value is
@@ -6875,7 +6875,7 @@ attached and what happens outside the grid.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific earth resistances of the grid, strictly increasing, &gt; 0.</p>
+                <p>Soil resistivities of the grid, strictly increasing, &gt; 0.</p>
               </div>
             </td>
           </tr>
@@ -7027,7 +7027,7 @@ resistivities and evaluated between them:</p>
 
     <div class="doc doc-contents ">
 
-        <p>Interpolate the tables at one specific earth resistance.</p>
+        <p>Interpolate the tables at one soil resistivity.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -7050,7 +7050,7 @@ resistivities and evaluated between them:</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific earth resistance in ohm metres, &gt; 0.</p>
+                <p>Soil resistivity in ohm metres, &gt; 0.</p>
               </div>
             </td>
             <td>
@@ -7224,12 +7224,12 @@ none) and whether any value was extrapolated.</p>
 <span class="normal"><a href="#groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-530">530</a></span>
 <span class="normal"><a href="#groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-531">531</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-445" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-445"></a><span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">frequencies</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">CharacteristicValues</span><span class="p">:</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-446" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-446"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-447" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-447"></a><span class="sd">    Interpolate the tables at one specific earth resistance.</span>
+<a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-447" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-447"></a><span class="sd">    Interpolate the tables at one soil resistivity.</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-448" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-448"></a>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-449" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-449"></a><span class="sd">    Parameters</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-450" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-450"></a><span class="sd">    ----------</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-451" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-451"></a><span class="sd">    rho : float</span>
-<a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-452" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-452"></a><span class="sd">        Specific earth resistance in ohm metres, &gt; 0.</span>
+<a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-452" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-452"></a><span class="sd">        Soil resistivity in ohm metres, &gt; 0.</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-453" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-453"></a><span class="sd">    frequencies : sequence of float</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-454" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-454"></a><span class="sd">        Frequencies in hertz; values ``&lt;= 0`` take the lowest grid</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-455" name="groundinsight.models.characteristic.EarthingCharacteristic.evaluate--source--__codelineno-0-455"></a><span class="sd">        frequency.</span>
@@ -7353,7 +7353,7 @@ none) and whether any value was extrapolated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific earth resistance in ohm metres.</p>
+                <p>Soil resistivity in ohm metres.</p>
               </div>
             </td>
             <td>
@@ -7447,7 +7447,7 @@ none) and whether any value was extrapolated.</p>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-421" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-421"></a><span class="sd">    Parameters</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-422" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-422"></a><span class="sd">    ----------</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-423" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-423"></a><span class="sd">    rho : float</span>
-<a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-424" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-424"></a><span class="sd">        Specific earth resistance in ohm metres.</span>
+<a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-424" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-424"></a><span class="sd">        Soil resistivity in ohm metres.</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-425" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-425"></a><span class="sd">    frequencies : sequence of float</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-426" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-426"></a><span class="sd">        Frequencies in hertz.</span>
 <a id="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-427" name="groundinsight.models.characteristic.EarthingCharacteristic.is_extrapolated--source--__codelineno-0-427"></a>
@@ -7805,7 +7805,7 @@ generated with.</p>
 
 
 
-        <p>A characteristic evaluated at one specific earth resistance.</p>
+        <p>A characteristic evaluated at one soil resistivity.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -12289,9 +12289,9 @@ for the same reason as the other result tables, and because a GUI or a report
 template binds to the names: <code>I_F</code> the fault current, <code>EPR_fault</code> the
 earth potential rise at the fault bus, <code>EPR_max</code> the largest one in the
 network and its bus, <code>r</code> the reduction factor, <code>I_E</code> the earth
-current, <code>U_E</code> and
-<code>Z_E</code> the earthing voltage and impedance of EN 50522, <code>n_diagnostics</code> the
-number of records in <code>Result.diagnostics</code>, <code>U_vT_max</code> and
+current, <code>U_E</code> and <code>Z_E</code> the earth potential rise and the earthing
+impedance of EN 50522, <code>n_diagnostics</code> the number of records in
+<code>Result.diagnostics</code>, <code>U_vT_max</code> and
 <code>U_transfer_max</code> the largest prospective touch voltage and transferred
 potential over the buses with an earthing characteristic, and their buses
 (null when no bus has one).</p>
@@ -12414,7 +12414,7 @@ removed or changes its meaning. 1: the columns up to <code>n_diagnostics</code>;
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The specific earth resistance associated with the bus (Ohm * m).</p>
+                <p>The soil resistivity associated with the bus (Ohm * m).</p>
               </div>
             </td>
           </tr>
@@ -13140,7 +13140,7 @@ the cross-section of the respective element are set; the two elements
 are independent, so a bus may declare only its electrode or only its
 earthing conductor.</p>
 <p><strong>Formula symbols.</strong> Every formula of a bus type is evaluated with <code>f</code>
-(frequency in Hz) and <code>rho</code> (specific earth resistance in Ohm*m); the
+(frequency in Hz) and <code>rho</code> (soil resistivity in Ohm*m); the
 constants <code>j</code>/<code>I</code> (imaginary unit), <code>pi</code> and <code>E</code> are available
 as well. Any other name -- <code>F</code>, <code>Rho</code>, or the branch length <code>l</code> --
 is rejected when the type is created, with the case-insensitive match as
@@ -13407,7 +13407,7 @@ positive; it is checked on construction and on assignment.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The specific earth resistance associated with the branch
+                <p>The soil resistivity associated with the branch
 (Ohm * m).</p>
               </div>
             </td>
@@ -14164,7 +14164,7 @@ every level. See :func:<code>groundinsight.supply_areas</code>.</p>
 <details class="note" open>
   <summary>Notes</summary>
   <p><strong>Formula symbols.</strong> Every formula of a branch type is evaluated with
-<code>f</code> (frequency in Hz), <code>rho</code> (specific earth resistance in Ohm*m) and
+<code>f</code> (frequency in Hz), <code>rho</code> (soil resistivity in Ohm*m) and
 <code>l</code> (branch length in km); the constants <code>j</code>/<code>I</code> (imaginary unit),
 <code>pi</code> and <code>E</code> are available as well. Any other name -- <code>L</code>, <code>F</code>,
 <code>Rho</code> -- is rejected when the type is created, with the
@@ -14775,7 +14775,7 @@ like the charging current at the nominal frequency.</p>
 
         <p>An arc-suppression coil (resonant earthing).</p>
 <p>The coil carries <code>coil_current</code> lagging the driving voltage by 90° and
-the watt residual in phase with it; both are taken from the earthing
+the active residual current in phase with it; both are taken from the earthing
 network <strong>at the bus of the coil</strong>. The capacitive currents of the
 branches are those of an isolated neutral. Coil and capacitances cancel
 in the fault current, not in the earthing network -- see the explanation
@@ -14868,7 +14868,7 @@ it and the capacitive current of the supply area
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Watt residual current in A (losses of coil and network), default 0.</p>
+                <p>Active residual current in A (losses of coil and network), default 0.</p>
               </div>
             </td>
           </tr>
@@ -19791,8 +19791,8 @@ others influence (:class:<code>ElectrodeCoupling</code>). See
 <p>Reads the stored result of <code>fault</code> -- nothing is solved -- and puts
 the numbers an assessment starts from side by side: the fault current,
 the earth potential rise at the fault bus and the largest one in the
-network, the reduction factor, the earth current and the earthing
-voltage and impedance of EN 50522. Without it they are spread
+network, the reduction factor, the earth current, and <code>U_E</code> and
+<code>Z_E</code> of EN 50522. Without it they are spread
 over <code>ResultBus</code>, <code>ResultReductionFactor</code>,
 <code>ResultGroundingImpedance</code> and <code>Network.faults</code>.</p>
 
@@ -19860,7 +19860,7 @@ over <code>ResultBus</code>, <code>ResultReductionFactor</code>,
 <code>I_E_A</code>
     The earth current <code>|I_E| = |U_E / Z_E|</code> (<code>i_earth</code>).
 <code>U_E_V</code>
-    The earthing voltage <code>|U_E|</code> of EN 50522, the EPR at the
+    <code>|U_E|</code> of EN 50522, the earth potential rise at the
     fault bus (<code>u_earthing</code>).
 <code>Z_E_Ohm</code>, <code>Z_E_degree</code>
     The earthing impedance <code>Z_E</code>, the driving-point impedance
@@ -20081,8 +20081,8 @@ being filled from its group values.</p>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5882" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5882"></a><span class="sd">    Reads the stored result of ``fault`` -- nothing is solved -- and puts</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5883" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5883"></a><span class="sd">    the numbers an assessment starts from side by side: the fault current,</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5884" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5884"></a><span class="sd">    the earth potential rise at the fault bus and the largest one in the</span>
-<a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5885" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5885"></a><span class="sd">    network, the reduction factor, the earth current and the earthing</span>
-<a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5886" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5886"></a><span class="sd">    voltage and impedance of EN 50522. Without it they are spread</span>
+<a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5885" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5885"></a><span class="sd">    network, the reduction factor, the earth current, and ``U_E`` and</span>
+<a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5886" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5886"></a><span class="sd">    ``Z_E`` of EN 50522. Without it they are spread</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5887" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5887"></a><span class="sd">    over ``ResultBus``, ``ResultReductionFactor``,</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5888" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5888"></a><span class="sd">    ``ResultGroundingImpedance`` and ``Network.faults``.</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5889" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5889"></a>
@@ -20112,7 +20112,7 @@ being filled from its group values.</p>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5913" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5913"></a><span class="sd">        ``I_E_A``</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5914" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5914"></a><span class="sd">            The earth current ``|I_E| = |U_E / Z_E|`` (``i_earth``).</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5915" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5915"></a><span class="sd">        ``U_E_V``</span>
-<a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5916" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5916"></a><span class="sd">            The earthing voltage ``|U_E|`` of EN 50522, the EPR at the</span>
+<a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5916" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5916"></a><span class="sd">            ``|U_E|`` of EN 50522, the earth potential rise at the</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5917" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5917"></a><span class="sd">            fault bus (``u_earthing``).</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5918" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5918"></a><span class="sd">        ``Z_E_Ohm``, ``Z_E_degree``</span>
 <a id="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5919" name="groundinsight.models.core_models.Network.res_fault--source--__codelineno-0-5919"></a><span class="sd">            The earthing impedance ``Z_E``, the driving-point impedance</span>
@@ -21936,7 +21936,7 @@ amperes.</p>
 
 
         <p>Reduction factor, earth current and earthing quantities at the fault bus.</p>
-<p>One definition, the one of the norm's chain <code>U_E = r * Z_E * I_F</code>:</p>
+<p>One definition, the one of the standard's chain <code>U_E = r * Z_E * I_F</code>:</p>
 <div class="arithmatex">\[
 I_E = \frac{U_E}{Z_E}, \qquad r = \frac{|I_E|}{|I_F|}
 \]</div>
@@ -22030,7 +22030,7 @@ it is a number (0 A where nothing excites the network), although
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The earthing voltage <code>U_E</code> of EN 50522: the <strong>EPR at the fault bus</strong>,
+                <p><code>U_E</code> of EN 50522: the <strong>earth potential rise at the fault bus</strong>,
 the same complex number as <code>ResultBus.uepr_freq</code> of the fault bus.</p>
               </div>
             </td>

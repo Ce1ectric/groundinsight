@@ -3678,7 +3678,7 @@ and the frequency, because the solver would reject it anyway.</p>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">bus</span><span class="o">=</span><span class="n">FAULT_BUS</span><span class="p">,</span> <span class="n">k_vectors</span><span class="o">=</span><span class="n">K_VECTORS</span><span class="p">,</span> <span class="n">frequencies</span><span class="o">=</span><span class="n">net</span><span class="o">.</span><span class="n">frequencies</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">100.0</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="a-fault-at-every-station">A fault at every station<a class="headerlink" href="#a-fault-at-every-station" title="Permanent link">&para;</a></h2>
-<p>Which station has the highest earthing voltage, and how large is the earthing
+<p>Which station has the highest earth potential rise, and how large is the earthing
 impedance at each of them? <code>gi.run_fault_sweep(network)</code> puts a fault at every
 active bus, one after another, and returns the key figures of <code>res_fault</code> for
 each location in one frame

@@ -4093,7 +4093,7 @@ together.electrode_couplings["station and houses"].to_frame().filter(pl.col("bus
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="1-every-electrode-on-its-own-and-all-in-one-soil">1  Every electrode on its own, and all in one soil<a class="anchor-link" href="#1-every-electrode-on-its-own-and-all-in-one-soil">¶</a></h2><p>Without the coupling the network tells by itself that something is missing. It
 estimates from the electrode currents, the distances along the lines and the
-specific earth resistance how much the electrodes influence each other.</p>
+soil resistivity how much the electrodes influence each other.</p>
 </div>
 </div>
 </div>
@@ -4697,8 +4697,8 @@ for label, net in (("PEN closed", together), ("PEN broken", broken_together)):
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>PEN closed: S by hand 3339.299 V, groundinsight 3339.299 V, H3 3325.685 V and 3325.685 V; largest deviation 4.1e-14
-PEN broken: S by hand 7536.935 V, groundinsight 7536.935 V, H3 1411.126 V and 1411.126 V; largest deviation 2.7e-14
+<pre>PEN closed: S by hand 3339.299 V, groundinsight 3339.299 V, H3 3325.685 V and 3325.685 V; largest deviation 2.4e-14
+PEN broken: S by hand 7536.935 V, groundinsight 7536.935 V, H3 1411.126 V and 1411.126 V; largest deviation 6.3e-14
 </pre>
 </div>
 </div>

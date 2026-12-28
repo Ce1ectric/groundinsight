@@ -3803,7 +3803,7 @@ only, not the electrodes.</p>
 <td><code>ModelAssumptionWarning</code></td>
 <td>info, from 5 % on warning</td>
 <td>the fault, the buses with the electrodes, the most important first</td>
-<td>The electrodes stand so close together that the current of each raises the potential at the others through the soil, and the network has no <a href="../../explanation/soil-coupling/">coupling</a> for them. It estimates the effect from the electrode currents, the distances along the lines and the specific earth resistance: from 2 % of <code>Z_E</code> on it is recorded in <code>Result.diagnostics</code>, from 5 % on raised as a warning. The message has the estimates for <code>Z_E</code> and <code>U_E</code>; the result is not changed.</td>
+<td>The electrodes stand so close together that the current of each raises the potential at the others through the soil, and the network has no <a href="../../explanation/soil-coupling/">coupling</a> for them. It estimates the effect from the electrode currents, the distances along the lines and the soil resistivity: from 2 % of <code>Z_E</code> on it is recorded in <code>Result.diagnostics</code>, from 5 % on raised as a warning. The message has the estimates for <code>Z_E</code> and <code>U_E</code>; the result is not changed.</td>
 <td>Have groundfield calculate these electrodes together and enter their coupling (<code>groundfield.adapt</code>), see <a href="../../explanation/soil-coupling/">Electrodes in the same soil</a>. Two electrodes a few metres apart are often one that was entered twice.</td>
 </tr>
 <tr>
@@ -3819,7 +3819,7 @@ only, not the electrodes.</p>
 <td><code>ModelAssumptionWarning</code></td>
 <td>warning</td>
 <td>the bus</td>
-<td>A bus's earthing characteristic (its own, or its type's) is evaluated at a specific earth resistance or a frequency outside its grid. Impedance and touch factors are continued from the edge cell (a power law in rho and f; touch factors clipped at 0; at or below 0 Hz the lowest grid frequency). Once per bus and run. Also reported by <code>gi.check_network</code>.</td>
+<td>A bus's earthing characteristic (its own, or its type's) is evaluated at a soil resistivity or a frequency outside its grid. Impedance and touch factors are continued from the edge cell (a power law in rho and f; touch factors clipped at 0; at or below 0 Hz the lowest grid frequency). Once per bus and run. Also reported by <code>gi.check_network</code>.</td>
 <td>Extend the table over the network's resistivities and frequencies, e.g. a groundfield sweep over a wider rho range.</td>
 </tr>
 <tr>

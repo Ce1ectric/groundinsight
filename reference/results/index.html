@@ -4509,7 +4509,7 @@ report.</p>
 <td><code>U_E_V</code></td>
 <td>Float64</td>
 <td>V</td>
-<td>earthing voltage U_E of EN 50522: the EPR at the fault bus (<code>u_earthing</code>); RMS row √Σ|U_E(f)|², the value compared with U_Tp</td>
+<td>U_E of EN 50522, the earth potential rise at the fault bus (<code>u_earthing</code>); RMS row √Σ|U_E(f)|², the value compared with U_Tp</td>
 </tr>
 <tr>
 <td><code>Z_E_Ohm</code></td>
@@ -4688,7 +4688,7 @@ as a long table: one row per electrode and one per pair. The schema is
 <td><code>rho_Ohm_m</code></td>
 <td>Float64</td>
 <td>Ω·m</td>
-<td>specific earth resistance of the bus for which the matrix holds; only where <code>bus_a</code> = <code>bus_b</code></td>
+<td>soil resistivity of the bus for which the matrix holds; only where <code>bus_a</code> = <code>bus_b</code></td>
 </tr>
 <tr>
 <td><code>description</code></td>
@@ -4798,7 +4798,7 @@ solution has no row; <code>FaultSweepResult.failures</code> has the reason. The 
 <td><code>U_E_V</code></td>
 <td>Float64</td>
 <td>V</td>
-<td>earthing voltage U_E of EN 50522: the EPR at the fault bus (<code>u_earthing</code>); RMS row √Σ|U_E(f)|², the value compared with U_Tp</td>
+<td>U_E of EN 50522, the earth potential rise at the fault bus (<code>u_earthing</code>); RMS row √Σ|U_E(f)|², the value compared with U_Tp</td>
 </tr>
 <tr>
 <td><code>Z_E_Ohm</code></td>
@@ -5405,8 +5405,8 @@ the RMS value. Schema constant
 </tbody>
 </table>
 <h3 id="earthingcharacteristicto_frame"><code>EarthingCharacteristic.to_frame()</code><a class="headerlink" href="#earthingcharacteristicto_frame" title="Permanent link">&para;</a></h3>
-<p>The grid of a characteristic as a long table, one row per specific earth
-resistance and frequency. The per-bus results of a characteristic are the
+<p>The grid of a characteristic as a long table, one row per soil
+resistivity and frequency. The per-bus results of a characteristic are the
 columns <code>U_vT_V</code> and <code>U_transfer_V</code> of <code>res_buses</code> and their maxima in
 <code>res_fault</code>, above.</p>
 <table>
@@ -5423,7 +5423,7 @@ columns <code>U_vT_V</code> and <code>U_transfer_V</code> of <code>res_buses</co
 <td><code>rho_Ohm_m</code></td>
 <td>Float64</td>
 <td>Ω·m</td>
-<td>specific earth resistance of the grid point (an effective resistivity for layered soil)</td>
+<td>soil resistivity of the grid point (an effective one for layered soil)</td>
 </tr>
 <tr>
 <td><code>frequency_Hz</code></td>

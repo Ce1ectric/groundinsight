@@ -20350,7 +20350,7 @@ environment variables are expanded.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific earth resistance of every element, in Ohm*m.</p>
+                <p>Soil resistivity of every element, in Ohm*m.</p>
               </div>
             </td>
             <td>
@@ -20546,7 +20546,7 @@ is not in the catalogue, or the import fails.</p>
 <a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-835" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-835"></a><span class="sd">    voltage_level_kV : float</span>
 <a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-836" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-836"></a><span class="sd">        The voltage level imported.</span>
 <a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-837" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-837"></a><span class="sd">    rho : float</span>
-<a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-838" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-838"></a><span class="sd">        Specific earth resistance of every element, in Ohm*m.</span>
+<a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-838" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-838"></a><span class="sd">        Soil resistivity of every element, in Ohm*m.</span>
 <a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-839" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-839"></a><span class="sd">    bus_type, branch_type : str</span>
 <a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-840" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-840"></a><span class="sd">        Catalogue types of the imported buses and lines.</span>
 <a id="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-841" name="groundinsight.api.session.ProjectSession.import_pandapower--source--__codelineno-0-841"></a><span class="sd">    **options</span>
@@ -24249,7 +24249,7 @@ one back unchanged (for example shrunk, see
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The specific earth resistance of every bus, for which the matrix
+                <p>The soil resistivity of every bus, for which the matrix
 holds.</p>
               </div>
             </td>
@@ -24647,7 +24647,7 @@ holds.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Coil current and watt residual of a resonant neutral in A.</p>
+                <p>Coil current and active residual current of a resonant neutral in A.</p>
               </div>
             </td>
           </tr>
@@ -35514,8 +35514,8 @@ number the result marks as undefined is <code>None</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The earthing voltage <code>|U_E|</code> of EN 50522 (the EPR at the fault
-bus), in V.</p>
+                <p><code>|U_E|</code> of EN 50522, the earth potential rise at the fault bus,
+in V.</p>
               </div>
             </td>
           </tr>
@@ -35944,7 +35944,7 @@ an earthing characteristic, in V.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Buses whose specific earth resistance is scaled.</p>
+                <p>Buses whose soil resistivity is scaled.</p>
               </div>
             </td>
           </tr>

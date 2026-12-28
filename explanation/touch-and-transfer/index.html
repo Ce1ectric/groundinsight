@@ -3629,7 +3629,7 @@ at <span class="arithmatex">\(P\)</span> bridges that difference (EN 50522, Clau
 shape when the layers are wetter or drier, and at higher frequencies the
 current distribution along the conductors changes. The factors are
 therefore tabulated over the same grid as the impedance — the effective
-specific earth resistance and the frequency — and interpolated linearly in
+soil resistivity and the frequency — and interpolated linearly in
 <span class="arithmatex">\(\ln\rho\)</span> and <span class="arithmatex">\(\ln f\)</span>.</p>
 <h2 id="how-the-result-is-formed">How the result is formed<a class="headerlink" href="#how-the-result-is-formed" title="Permanent link">&para;</a></h2>
 <p>For every bus with a factor and every frequency of the solve</p>
@@ -3638,7 +3638,7 @@ U_\mathrm{vT}(f) = k_\mathrm{touch}(\rho, f)\,|U_E(f)|, \qquad
 U_\mathrm{transfer}(f) = k_\mathrm{transfer}(\rho, f)\,|U_E(f)|,
 \]</div>
 <p>with <span class="arithmatex">\(U_E(f)\)</span> the EPR of the bus in the solved network and <span class="arithmatex">\(\rho\)</span> its
-specific earth resistance. The RMS over the frequencies is formed like that
+soil resistivity. The RMS over the frequencies is formed like that
 of the EPR, <span class="arithmatex">\(\sqrt{\sum_f U_\mathrm{vT}(f)^2}\)</span>. <code>res_buses</code> reports both per
 bus (<code>U_vT_V</code>, <code>U_transfer_V</code>), <code>res_fault</code> the largest of each with its bus,
 and <code>check_touch_voltages</code> compares the RMS touch voltage with the

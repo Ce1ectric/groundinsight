@@ -3658,7 +3658,7 @@ their shape and on the soil. It does not depend on the lines between the
 buses, on the fault, on the sources or on what is switched off, so none of
 these needs a new field calculation: an electrode that is out of service
 carries no current and raises nothing.</p>
-<p><strong>Another specific earth resistance.</strong> With all layers of the soil scaled by a
+<p><strong>Another soil resistivity.</strong> With all layers of the soil scaled by a
 factor every entry scales with it. <code>rho_Ohm_m</code> holds the value of every bus
 for which the matrix was calculated, and a pair follows the geometric mean of
 the changes at its two ends, so a study that varies <code>rho</code> needs no new field
@@ -3867,7 +3867,7 @@ negative; the diagonal holds the resistance of each electrode itself.</p>
 
     <div class="doc doc-contents ">
 
-        <p>What the electrodes raise each other to, for given specific earth resistances.</p>
+        <p>What the electrodes raise each other to, for given soil resistivities.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3890,7 +3890,7 @@ negative; the diagonal holds the resistance of each electrode itself.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific earth resistance of every bus in Ohm*m.</p>
+                <p>Soil resistivity of every bus in Ohm*m.</p>
               </div>
             </td>
             <td>
@@ -3954,12 +3954,12 @@ negative; the diagonal holds the resistance of each electrode itself.</p>
 <span class="normal"><a href="#groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-177">177</a></span>
 <span class="normal"><a href="#groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-178">178</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-156" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-156"></a><span class="k">def</span><span class="w"> </span><span class="nf">mutual_resistances</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-157" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-157"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-158" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-158"></a><span class="sd">    What the electrodes raise each other to, for given specific earth resistances.</span>
+<a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-158" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-158"></a><span class="sd">    What the electrodes raise each other to, for given soil resistivities.</span>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-159" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-159"></a>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-160" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-160"></a><span class="sd">    Parameters</span>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-161" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-161"></a><span class="sd">    ----------</span>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-162" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-162"></a><span class="sd">    rho : sequence of float</span>
-<a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-163" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-163"></a><span class="sd">        Specific earth resistance of every bus in Ohm*m.</span>
+<a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-163" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-163"></a><span class="sd">        Soil resistivity of every bus in Ohm*m.</span>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-164" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-164"></a>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-165" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-165"></a><span class="sd">    Returns</span>
 <a id="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-166" name="groundinsight.models.electrode_coupling.ElectrodeCoupling.mutual_resistances--source--__codelineno-0-166"></a><span class="sd">    -------</span>

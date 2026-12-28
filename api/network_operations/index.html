@@ -4488,7 +4488,7 @@ calculations against the network's frequency list.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The specific earth resistance for the branch (Ohm * m). Defaults
+                <p>The soil resistivity for the branch (Ohm * m). Defaults
 to <code>100</code>.</p>
               </div>
             </td>
@@ -4869,7 +4869,7 @@ network is unchanged in every case.</p>
 <a id="groundinsight.network_operations.create_branch--source--__codelineno-0-162" name="groundinsight.network_operations.create_branch--source--__codelineno-0-162"></a><span class="sd">    length : float</span>
 <a id="groundinsight.network_operations.create_branch--source--__codelineno-0-163" name="groundinsight.network_operations.create_branch--source--__codelineno-0-163"></a><span class="sd">        The length of the branch in km; finite and strictly positive.</span>
 <a id="groundinsight.network_operations.create_branch--source--__codelineno-0-164" name="groundinsight.network_operations.create_branch--source--__codelineno-0-164"></a><span class="sd">    specific_earth_resistance : float, optional</span>
-<a id="groundinsight.network_operations.create_branch--source--__codelineno-0-165" name="groundinsight.network_operations.create_branch--source--__codelineno-0-165"></a><span class="sd">        The specific earth resistance for the branch (Ohm * m). Defaults</span>
+<a id="groundinsight.network_operations.create_branch--source--__codelineno-0-165" name="groundinsight.network_operations.create_branch--source--__codelineno-0-165"></a><span class="sd">        The soil resistivity for the branch (Ohm * m). Defaults</span>
 <a id="groundinsight.network_operations.create_branch--source--__codelineno-0-166" name="groundinsight.network_operations.create_branch--source--__codelineno-0-166"></a><span class="sd">        to ``100``.</span>
 <a id="groundinsight.network_operations.create_branch--source--__codelineno-0-167" name="groundinsight.network_operations.create_branch--source--__codelineno-0-167"></a><span class="sd">    description : str, optional</span>
 <a id="groundinsight.network_operations.create_branch--source--__codelineno-0-168" name="groundinsight.network_operations.create_branch--source--__codelineno-0-168"></a><span class="sd">        A brief description of the branch. Defaults to ``None``.</span>
@@ -5043,7 +5043,7 @@ network's frequency list.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The specific earth resistance for the bus (Ohm * m). Defaults to
+                <p>The soil resistivity for the bus (Ohm * m). Defaults to
 <code>100</code>.</p>
               </div>
             </td>
@@ -5235,7 +5235,7 @@ network's frequency list.</p>
 <a id="groundinsight.network_operations.create_bus--source--__codelineno-0-81" name="groundinsight.network_operations.create_bus--source--__codelineno-0-81"></a><span class="sd">    type : BusType</span>
 <a id="groundinsight.network_operations.create_bus--source--__codelineno-0-82" name="groundinsight.network_operations.create_bus--source--__codelineno-0-82"></a><span class="sd">        The type of the bus.</span>
 <a id="groundinsight.network_operations.create_bus--source--__codelineno-0-83" name="groundinsight.network_operations.create_bus--source--__codelineno-0-83"></a><span class="sd">    specific_earth_resistance : float, optional</span>
-<a id="groundinsight.network_operations.create_bus--source--__codelineno-0-84" name="groundinsight.network_operations.create_bus--source--__codelineno-0-84"></a><span class="sd">        The specific earth resistance for the bus (Ohm * m). Defaults to</span>
+<a id="groundinsight.network_operations.create_bus--source--__codelineno-0-84" name="groundinsight.network_operations.create_bus--source--__codelineno-0-84"></a><span class="sd">        The soil resistivity for the bus (Ohm * m). Defaults to</span>
 <a id="groundinsight.network_operations.create_bus--source--__codelineno-0-85" name="groundinsight.network_operations.create_bus--source--__codelineno-0-85"></a><span class="sd">        ``100``.</span>
 <a id="groundinsight.network_operations.create_bus--source--__codelineno-0-86" name="groundinsight.network_operations.create_bus--source--__codelineno-0-86"></a><span class="sd">    description : str, optional</span>
 <a id="groundinsight.network_operations.create_bus--source--__codelineno-0-87" name="groundinsight.network_operations.create_bus--source--__codelineno-0-87"></a><span class="sd">        A brief description of the bus. Defaults to ``None``.</span>
@@ -5612,7 +5612,7 @@ coupling, if the name is taken, or if neither <code>rho_Ohm_m</code> nor
 <a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-690" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-690"></a><span class="sd">    """</span>
 <a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-691" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-691"></a>    <span class="k">if</span> <span class="n">rho_Ohm_m</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 <a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-692" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-692"></a>        <span class="k">if</span> <span class="n">network</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-693" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-693"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Without a network, rho_Ohm_m must say for which specific earth resistances the matrix holds."</span><span class="p">)</span>
+<a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-693" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-693"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Without a network, rho_Ohm_m must say for which soil resistivities the matrix holds."</span><span class="p">)</span>
 <a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-694" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-694"></a>        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">bus</span> <span class="k">for</span> <span class="n">bus</span> <span class="ow">in</span> <span class="n">buses</span> <span class="k">if</span> <span class="n">bus</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">buses</span><span class="p">]</span>
 <a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-695" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-695"></a>        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
 <a id="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-696" name="groundinsight.network_operations.create_electrode_coupling--source--__codelineno-0-696"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Electrode coupling '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">': no bus </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">repr</span><span class="p">,</span><span class="w"> </span><span class="n">missing</span><span class="p">))</span><span class="si">}</span><span class="s2"> in network '</span><span class="si">{</span><span class="n">network</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">'."</span><span class="p">)</span>
@@ -7182,7 +7182,7 @@ triggered upon adding buses and branches to the network.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The specific earth resistance for all buses and branches
+                <p>The soil resistivity for all buses and branches
 (Ohm * m).</p>
               </div>
             </td>
@@ -7437,7 +7437,7 @@ with a bare <code>IndexError</code> from inside the loop.</p>
 <a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1384" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1384"></a><span class="sd">        Lengths of each branch connecting the buses. Must have</span>
 <a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1385" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1385"></a><span class="sd">        ``number_buses - 1`` elements.</span>
 <a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1386" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1386"></a><span class="sd">    specific_earth_resistance : float</span>
-<a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1387" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1387"></a><span class="sd">        The specific earth resistance for all buses and branches</span>
+<a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1387" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1387"></a><span class="sd">        The soil resistivity for all buses and branches</span>
 <a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1388" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1388"></a><span class="sd">        (Ohm * m).</span>
 <a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1389" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1389"></a><span class="sd">    description : str, optional</span>
 <a id="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1390" name="groundinsight.network_operations.create_network_assistant--source--__codelineno-0-1390"></a><span class="sd">        A brief description of the network. Defaults to ``None``.</span>
@@ -7839,7 +7839,7 @@ all-zero result is then the correct answer.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Watt residual current in A. Defaults to 0.</p>
+                <p>Active residual current in A. Defaults to 0.</p>
               </div>
             </td>
             <td>
@@ -8081,7 +8081,7 @@ value is outside its range.</p>
 <a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-589" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-589"></a><span class="sd">    coil_current : float</span>
 <a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-590" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-590"></a><span class="sd">        Current of the coil in A at the nominal voltage and frequency.</span>
 <a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-591" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-591"></a><span class="sd">    active_residual_current : float, optional</span>
-<a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-592" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-592"></a><span class="sd">        Watt residual current in A. Defaults to 0.</span>
+<a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-592" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-592"></a><span class="sd">        Active residual current in A. Defaults to 0.</span>
 <a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-593" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-593"></a><span class="sd">    remaining_capacitive_current : float, optional</span>
 <a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-594" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-594"></a><span class="sd">        Capacitive earth-fault current in A of the part of the system that</span>
 <a id="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-595" name="groundinsight.network_operations.create_resonant_neutral--source--__codelineno-0-595"></a><span class="sd">        is not modelled. Defaults to 0.</span>

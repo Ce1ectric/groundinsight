@@ -4292,8 +4292,8 @@ Y(f)\,\underline{u}(f) \;=\; \underline{i}(f),
 <li><strong>Earthing impedance</strong> <span class="arithmatex">\(Z_G = Z_E = Z_\text{dp}(F)\)</span> per frequency
   (EN 50522): the driving-point impedance of the earthing network
   at the fault bus -- electrodes and shields, without the coupling
-  and without Thevenin loop closures. The earthing voltage <span class="arithmatex">\(U_E\)</span> is
-  the EPR at the fault bus.</li>
+  and without Thevenin loop closures. <span class="arithmatex">\(U_E\)</span> is the earth potential
+  rise at the fault bus.</li>
 </ul>
 <p>The <code>ElectricalNetwork</code> is held as a <code>PrivateAttr</code> of <code>Network</code>,
 not exposed in the JSON / DB serialisation; it carries the raw
@@ -5380,7 +5380,7 @@ is a property of the earthing system -- what an earthing-impedance
 measurement at the station sees, the stations bonded to it through
 cable shields included -- and it is computed alongside the reduction
 factors as <code>ResultReductionFactor.z_earthing</code>, which this method
-copies. With <code>U_E</code> the EPR at the fault bus the norm's chain
+copies. With <code>U_E</code> the EPR at the fault bus the standard's chain
 <code>U_E = r * I_F * Z_E</code> holds exactly, because <code>r</code> is defined through
 it (:meth:<code>compute_reduction_factors</code>); the check of <code>r</code> is the
 short circuit of the fault bus, not this identity.
@@ -5476,7 +5476,7 @@ short circuit of the fault bus, not this identity.
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5488" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5488"></a><span class="sd">    measurement at the station sees, the stations bonded to it through</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5489" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5489"></a><span class="sd">    cable shields included -- and it is computed alongside the reduction</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5490" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5490"></a><span class="sd">    factors as ``ResultReductionFactor.z_earthing``, which this method</span>
-<a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5491" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5491"></a><span class="sd">    copies. With ``U_E`` the EPR at the fault bus the norm's chain</span>
+<a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5491" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5491"></a><span class="sd">    copies. With ``U_E`` the EPR at the fault bus the standard's chain</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5492" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5492"></a><span class="sd">    ``U_E = r * I_F * Z_E`` holds exactly, because ``r`` is defined through</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5493" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5493"></a><span class="sd">    it (:meth:`compute_reduction_factors`); the check of ``r`` is the</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5494" name="groundinsight.electrical_network.ElectricalNetwork.compute_grounding_impedance--source--__codelineno-0-5494"></a><span class="sd">    short circuit of the fault bus, not this identity.</span>
@@ -5560,9 +5560,9 @@ fault current of the sources that reach the fault.</p>
 so by Norton's theorem its potential is <code>U_E = Z_E * I_N</code> with
 <code>I_N</code> the current that flows into the fault bus's earthing when
 that earthing is ideal (<code>Z -&gt; 0</code>). <code>I_E = I_N</code> is the earth
-current of the norm: the part of the fault current that does not
+current of the standard: the part of the fault current that does not
 return through shields and conductors -- induced or galvanic -- to
-the sources. The chain of the norm <code>U_E = r * Z_E * I_F</code> then holds
+the sources. The chain of the standard <code>U_E = r * Z_E * I_F</code> then holds
 exactly, with the <code>Z_E</code> a measurement at the station sees, and
 <code>r</code> needs no balanced state far from the fault. It does not depend
 on the fault-bus electrode, which the short circuit takes out; for a
@@ -5725,9 +5725,9 @@ the earthing group alone).</p>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5154" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5154"></a><span class="sd">    so by Norton's theorem its potential is ``U_E = Z_E * I_N`` with</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5155" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5155"></a><span class="sd">    ``I_N`` the current that flows into the fault bus's earthing when</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5156" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5156"></a><span class="sd">    that earthing is ideal (``Z -&gt; 0``). ``I_E = I_N`` is the earth</span>
-<a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5157" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5157"></a><span class="sd">    current of the norm: the part of the fault current that does not</span>
+<a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5157" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5157"></a><span class="sd">    current of the standard: the part of the fault current that does not</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5158" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5158"></a><span class="sd">    return through shields and conductors -- induced or galvanic -- to</span>
-<a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5159" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5159"></a><span class="sd">    the sources. The chain of the norm ``U_E = r * Z_E * I_F`` then holds</span>
+<a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5159" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5159"></a><span class="sd">    the sources. The chain of the standard ``U_E = r * Z_E * I_F`` then holds</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5160" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5160"></a><span class="sd">    exactly, with the ``Z_E`` a measurement at the station sees, and</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5161" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5161"></a><span class="sd">    ``r`` needs no balanced state far from the fault. It does not depend</span>
 <a id="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5162" name="groundinsight.electrical_network.ElectricalNetwork.compute_reduction_factors--source--__codelineno-0-5162"></a><span class="sd">    on the fault-bus electrode, which the short circuit takes out; for a</span>

@@ -3936,7 +3936,7 @@ E(r) = \pi^2 10^{-4} f + j\,4\pi 10^{-4} f \ln\frac{D_E}{r}
   three screens return the current in parallel; for trefoil the matrix
   reduction of the three screens is exactly the bundle with resistance
   <span class="arithmatex">\(R_s'/3\)</span> and geometric mean radius <span class="arithmatex">\((r_s D^2)^{1/3}\)</span> (<span class="arithmatex">\(r_s\)</span> mean screen
-  radius, <span class="arithmatex">\(D\)</span> outer diameter = axis distance of touching cables):
+  radius, <span class="arithmatex">\(D\)</span> outer diameter = axial spacing of touching cables):
   <span class="arithmatex">\(Z_s' = R_s'/3 + E(\mathrm{GMR}_b)\)</span>, <span class="arithmatex">\(Z_m' = E(\mathrm{GMR}_b)\)</span>. A single
   cable's own screen alone would give about twice the reduction factor; that
   variant is deliberately not offered, because a lone screen is the exception
@@ -3944,10 +3944,10 @@ E(r) = \pi^2 10^{-4} f + j\,4\pi 10^{-4} f \ln\frac{D_E}{r}
 <li>:func:<code>lv_cable_type</code> -- a <strong>four-core LV cable</strong> whose fourth core is the
   PEN, bonded to the buses: <span class="arithmatex">\(Z_s' = R' + E(\mathrm{GMR})\)</span> of the PEN, and the
   coupling of the faulted phase core to the PEN, <span class="arithmatex">\(Z_m' = E(d_m)\)</span>, over the
-  geometric mean of the three phase-PEN axis distances (two neighbours at
+  geometric mean of the three phase-PEN axial spacings (two neighbours at
   <span class="arithmatex">\(d\)</span>, the opposite core at <span class="arithmatex">\(\sqrt2\,d\)</span>), <span class="arithmatex">\(d_m = 2^{1/6} d\)</span>, so the type
   does not depend on which phase is faulted. A <strong>reduced PEN</strong> (3x150+70)
-  has its own resistance and radius, and the axis distance of unequal
+  has its own resistance and radius, and the axial spacing of unequal
   neighbours, <span class="arithmatex">\(d = r + t + r_\mathrm{PEN} + t_\mathrm{PEN}\)</span>. In a
   <strong>five-core cable</strong> the protective conductor is the earthing conductor;
   with the cores in the order PE, N, L1, L2, L3 around the cable two phases
@@ -3964,8 +3964,8 @@ cables get no capacitance: a TN system is solidly earthed.</p>
 material and cross-section of the earthing conductor for the thermal check.</p>
 <p>Geometry a data sheet does not give is estimated and marked so: the build-up
 between insulation and screen wires of an MV cable, and the core geometry of
-a sector-shaped LV cable (round-equivalent radius <span class="arithmatex">\(\sqrt{A/\pi}\)</span>, axis
-distance <span class="arithmatex">\(2(r + t)\)</span> with the PVC insulation thickness <span class="arithmatex">\(t\)</span>). These radii enter
+a sector-shaped LV cable (round-equivalent radius <span class="arithmatex">\(\sqrt{A/\pi}\)</span>, axial
+spacing <span class="arithmatex">\(2(r + t)\)</span> with the PVC insulation thickness <span class="arithmatex">\(t\)</span>). These radii enter
 only through a logarithm: 20 % on a distance moves <span class="arithmatex">\(|Z_m|\)</span> by about 2 % at
 50 Hz. Resistances are the 20 °C values; at operating temperature the screen
 resistance and with it the reduction factor are higher, so the 20 °C type
@@ -4324,7 +4324,7 @@ screen cross-section).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Nominal outer diameter, mm (the axis distance of touching cables).</p>
+                <p>Nominal outer diameter, mm (the axial spacing of touching cables).</p>
               </div>
             </td>
           </tr>
@@ -4639,7 +4639,7 @@ capacitance <code>c_shield_nf_per_km</code>.</p>
         <p>The branch type of an LV cable with a PEN or a protective conductor.</p>
 <p>See the module docstring for the formulas: the earth loop of the PEN
 (four cores, also reduced) or of the protective conductor (five cores),
-the coupling of the phases to it over the geometric mean axis distance,
+the coupling of the phases to it over the geometric mean axial spacing,
 the reduced phase impedance; 20 °C.</p>
 
 
@@ -4788,7 +4788,7 @@ earthing conductor, <code>voltage_level</code> 0.4 kV.</p>
 <a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-409" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-409"></a>
 <a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-410" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-410"></a><span class="sd">    See the module docstring for the formulas: the earth loop of the PEN</span>
 <a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-411" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-411"></a><span class="sd">    (four cores, also reduced) or of the protective conductor (five cores),</span>
-<a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-412" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-412"></a><span class="sd">    the coupling of the phases to it over the geometric mean axis distance,</span>
+<a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-412" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-412"></a><span class="sd">    the coupling of the phases to it over the geometric mean axial spacing,</span>
 <a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-413" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-413"></a><span class="sd">    the reduced phase impedance; 20 °C.</span>
 <a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-414" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-414"></a>
 <a id="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-415" name="groundinsight.library.cables.lv_cable_type--source--__codelineno-0-415"></a><span class="sd">    Parameters</span>
@@ -5870,7 +5870,7 @@ to it.</p>
 <p>The builders :func:<code>~groundinsight.cable_system_type</code> and
 :func:<code>~groundinsight.overhead_line_type</code> need the rows of a data sheet or of
 a conductor table. The designer asks for what a planner knows without one --
-<em>cable or overhead line</em>, materials, cross-sections, the laying and its
+<em>cable or overhead line</em>, materials, cross-sections, the formation and its
 distances -- looks up or estimates the rest, says what it estimated, and
 writes the same formulas:</p>
 <ul>
@@ -5886,7 +5886,7 @@ writes the same formulas:</p>
 <li>Three <strong>single-core cables</strong>, screens bonded at both ends: the three
   screens are one conductor of the radius
   <span class="arithmatex">\(\mathrm{GMR}_b = (r_S\,d_m^2)^{1/3}\)</span> with the mean screen radius <span class="arithmatex">\(r_S\)</span> and
-  the geometric mean axis distance <span class="arithmatex">\(d_m\)</span> -- the axis distance <span class="arithmatex">\(d\)</span> in
+  the geometric mean axial spacing <span class="arithmatex">\(d_m\)</span> -- the axial spacing <span class="arithmatex">\(d\)</span> in
   <strong>trefoil</strong>, <span class="arithmatex">\(\sqrt[3]{2}\,d\)</span> in a <strong>flat</strong> formation (distances <span class="arithmatex">\(d\)</span>, <span class="arithmatex">\(d\)</span>,
   <span class="arithmatex">\(2d\)</span>). Then <span class="arithmatex">\(Z_s' = R_S'/3 + E(\mathrm{GMR}_b)\)</span> and
   <span class="arithmatex">\(Z_m' = E(\mathrm{GMR}_b)\)</span>. In trefoil this is the exact reduction of the
@@ -6184,7 +6184,7 @@ cable with a common screen.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Laying of the three single-core cables.</p>
+                <p>Formation of the three single-core cables.</p>
               </div>
             </td>
           </tr>
@@ -6195,7 +6195,7 @@ cable with a common screen.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Axis distance of neighbouring cables, mm; default the outer diameter
+                <p>Axial spacing of neighbouring cables, mm; default the outer diameter
 (touching cables).</p>
               </div>
             </td>
@@ -6784,7 +6784,7 @@ overhead lines.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific earth resistance in Ohm*m the figures are computed for.</p>
+                <p>Soil resistivity in Ohm*m the figures are computed for.</p>
               </div>
             </td>
             <td>
@@ -6965,7 +6965,7 @@ names the field.</p>
 <a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-622" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-622"></a><span class="sd">    name : str, optional</span>
 <a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-623" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-623"></a><span class="sd">        Name of the type; default a name that states the design.</span>
 <a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-624" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-624"></a><span class="sd">    rho : float, optional</span>
-<a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-625" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-625"></a><span class="sd">        Specific earth resistance in Ohm*m the figures are computed for.</span>
+<a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-625" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-625"></a><span class="sd">        Soil resistivity in Ohm*m the figures are computed for.</span>
 <a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-626" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-626"></a><span class="sd">    frequency : float, optional</span>
 <a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-627" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-627"></a><span class="sd">        Frequency in Hz the figures are computed for.</span>
 <a id="groundinsight.library.designer.design_branch_type--source--__codelineno-0-628" name="groundinsight.library.designer.design_branch_type--source--__codelineno-0-628"></a>

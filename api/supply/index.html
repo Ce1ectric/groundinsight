@@ -3712,8 +3712,8 @@ the branch (<code>c_shield_nf_per_km</code>: the screen is bonded there) or from
 remote earth (<code>c_earth_nf_per_km</code>: an overhead line charges the soil along
 its route), carried by the phase conductors to the fault and put into the
 earthing network there. What flows through the neutral -- the coil current,
-the watt residual, the current of a resistor -- is one more source at the bus
-of the element.</p>
+the active residual current, the current of a resistor -- is one more source
+at the bus of the element.</p>
 <p><strong>Why sources and not shunt admittances.</strong> A source needs nothing the solver
 does not have: the capacitive part is the same superposition for every
 neutral treatment, only the current at the bus of the element differs, and a
@@ -3884,10 +3884,10 @@ inactive branches divide areas. Nothing is solved.</p>
 <li><code>I_C_remaining_A</code> -- the part of the system that is not modelled;</li>
 <li><code>I_CE_A</code> -- their sum;</li>
 <li><code>I_coil_A</code> -- sum of the coil currents;</li>
-<li><code>I_active_A</code> -- sum of the watt residual currents;</li>
-<li><code>I_residual_A</code> -- <span class="arithmatex">\(|I_{CE} - I_{coil}|\)</span> combined with the watt
-  residual, the fault current at the nominal frequency of an
-  isolated or resonant area;</li>
+<li><code>I_active_A</code> -- sum of the active residual currents;</li>
+<li><code>I_residual_A</code> -- <span class="arithmatex">\(|I_{CE} - I_{coil}|\)</span> combined with
+  <code>I_active_A</code>, the fault current at the nominal frequency of
+  an isolated or resonant area;</li>
 <li><code>detuning</code> -- <span class="arithmatex">\(v = (I_{CE} - I_{coil})/I_{CE}\)</span>, negative when
   over-compensated; <code>None</code> without a coil or without capacitive
   current.</li>
@@ -4056,10 +4056,10 @@ frequencies.</p>
 <a id="groundinsight.supply.supply_areas--source--__codelineno-0-369" name="groundinsight.supply.supply_areas--source--__codelineno-0-369"></a><span class="sd">        - ``I_C_remaining_A`` -- the part of the system that is not modelled;</span>
 <a id="groundinsight.supply.supply_areas--source--__codelineno-0-370" name="groundinsight.supply.supply_areas--source--__codelineno-0-370"></a><span class="sd">        - ``I_CE_A`` -- their sum;</span>
 <a id="groundinsight.supply.supply_areas--source--__codelineno-0-371" name="groundinsight.supply.supply_areas--source--__codelineno-0-371"></a><span class="sd">        - ``I_coil_A`` -- sum of the coil currents;</span>
-<a id="groundinsight.supply.supply_areas--source--__codelineno-0-372" name="groundinsight.supply.supply_areas--source--__codelineno-0-372"></a><span class="sd">        - ``I_active_A`` -- sum of the watt residual currents;</span>
-<a id="groundinsight.supply.supply_areas--source--__codelineno-0-373" name="groundinsight.supply.supply_areas--source--__codelineno-0-373"></a><span class="sd">        - ``I_residual_A`` -- $|I_{CE} - I_{coil}|$ combined with the watt</span>
-<a id="groundinsight.supply.supply_areas--source--__codelineno-0-374" name="groundinsight.supply.supply_areas--source--__codelineno-0-374"></a><span class="sd">          residual, the fault current at the nominal frequency of an</span>
-<a id="groundinsight.supply.supply_areas--source--__codelineno-0-375" name="groundinsight.supply.supply_areas--source--__codelineno-0-375"></a><span class="sd">          isolated or resonant area;</span>
+<a id="groundinsight.supply.supply_areas--source--__codelineno-0-372" name="groundinsight.supply.supply_areas--source--__codelineno-0-372"></a><span class="sd">        - ``I_active_A`` -- sum of the active residual currents;</span>
+<a id="groundinsight.supply.supply_areas--source--__codelineno-0-373" name="groundinsight.supply.supply_areas--source--__codelineno-0-373"></a><span class="sd">        - ``I_residual_A`` -- $|I_{CE} - I_{coil}|$ combined with</span>
+<a id="groundinsight.supply.supply_areas--source--__codelineno-0-374" name="groundinsight.supply.supply_areas--source--__codelineno-0-374"></a><span class="sd">          ``I_active_A``, the fault current at the nominal frequency of</span>
+<a id="groundinsight.supply.supply_areas--source--__codelineno-0-375" name="groundinsight.supply.supply_areas--source--__codelineno-0-375"></a><span class="sd">          an isolated or resonant area;</span>
 <a id="groundinsight.supply.supply_areas--source--__codelineno-0-376" name="groundinsight.supply.supply_areas--source--__codelineno-0-376"></a><span class="sd">        - ``detuning`` -- $v = (I_{CE} - I_{coil})/I_{CE}$, negative when</span>
 <a id="groundinsight.supply.supply_areas--source--__codelineno-0-377" name="groundinsight.supply.supply_areas--source--__codelineno-0-377"></a><span class="sd">          over-compensated; ``None`` without a coil or without capacitive</span>
 <a id="groundinsight.supply.supply_areas--source--__codelineno-0-378" name="groundinsight.supply.supply_areas--source--__codelineno-0-378"></a><span class="sd">          current.</span>
@@ -4129,7 +4129,7 @@ frequencies.</p>
     <div class="doc doc-contents first">
 
         <p>The earth current of a fault, broken down by where its current returns to.</p>
-<p><strong>The question.</strong> The norm chain <code>U_E = r * Z_E * I_F</code> has one reduction
+<p><strong>The question.</strong> The chain <code>U_E = r * Z_E * I_F</code> of EN 50522 has one reduction
 factor per fault. <code>Z_E</code> is what a measurement at the station sees: a test
 current into the earthing of the station, returning through a remote
 auxiliary electrode, the lead at 90° to cables and lines. A fault sends
