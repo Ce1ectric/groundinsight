@@ -680,6 +680,8 @@
       
         
       
+        
+      
     
     
     
@@ -796,6 +798,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/double-earth-fault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Double earth fault
   
 
     
@@ -1826,6 +1856,8 @@
       
         
       
+        
+      
     
     
     
@@ -2007,6 +2039,34 @@
     
   
     Fault sweep
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/double_earth_fault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Double earth fault
   
 
     
@@ -3858,7 +3918,9 @@ lists what has been checked against what.</p>
    three-phase network the reduction factor is then off by up to 3 % in rings
    of cables and by up to 12 % where a ring closes over an overhead line
    without earth wire; without a ring the effect vanishes
-   (<a href="../program-comparison/#healthy-phases">Comparison with ngspice and OpenDSS</a>).</li>
+   (<a href="../program-comparison/#healthy-phases">Comparison with ngspice and OpenDSS</a>).
+   Two conductors faulted at two stations are one source and one fault in this model
+   as long as the network is radial (<a href="../../howto/double-earth-fault/">Double earth fault</a>).</li>
 <li><strong>The infeed is given.</strong> A current source drives its current whatever the
    network does; as a rule it carries the prospective fault current of a
    short-circuit calculation. A Thévenin source (<code>create_voltage_source</code>) is an

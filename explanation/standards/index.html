@@ -680,6 +680,8 @@
       
         
       
+        
+      
     
     
     
@@ -796,6 +798,34 @@
     
   
     Compare results with EN 50522 limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../howto/double-earth-fault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Double earth fault
   
 
     
@@ -1658,6 +1688,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#iec-60909-32009-double-earth-faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IEC 60909-3:2009 — double earth faults
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#iec-609491988-thermally-permissible-short-circuit-currents" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1728,6 +1769,8 @@
       
         
           
+        
+      
         
       
         
@@ -1935,6 +1978,34 @@
     
   
     Fault sweep
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/double_earth_fault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Double earth fault
   
 
     
@@ -3370,6 +3441,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#iec-60909-32009-double-earth-faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IEC 60909-3:2009 — double earth faults
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#iec-609491988-thermally-permissible-short-circuit-currents" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3460,6 +3542,9 @@ edition carries the amendment A1:2024.</p>
 <li>Reduction factors of cable screens and earth wires from their impedances,
   for any topology — the standard's informative Annex I gives typical
   values at 50 Hz.</li>
+<li>The double earth-fault current <code>I''_kEE</code> of a network with an isolated or
+  resonant-earthed neutral, which the standard uses for the thermal design of
+  earthing conductors and electrodes (<a href="../../howto/double-earth-fault/">how-to</a>).</li>
 <li>Earth potential rise of every bus, for the transfer of potentials between
   bonded stations.</li>
 <li>The final temperatures of uninsulated earthing conductors and electrodes
@@ -3492,6 +3577,15 @@ superposes, not to the source currents one by one.</p>
 fault current is an input — from the network operator, or from a pandapower
 <code>calc_sc</code> run imported with <code>read_shortcircuit_results</code> /
 <code>apply_shortcircuit_characteristics</code> (<a href="../../api/io/">I/O</a>).</p>
+<h2 id="iec-60909-32009-double-earth-faults">IEC 60909-3:2009 — double earth faults<a class="headerlink" href="#iec-60909-32009-double-earth-faults" title="Permanent link">&para;</a></h2>
+<p>The standard gives the current between two simultaneous earth faults of different
+conductors. <code>groundinsight</code> has no function for its formula. It computes that current
+from the network with its electrodes, and
+<a href="../../howto/double-earth-fault/#iec-60909-3">Double earth fault</a> sets the two side by
+side: with ideal electrodes they are equal in a radial network.</p>
+<p><strong>Not implemented</strong>: the part of the standard on the partial short-circuit currents
+through earth, with its tower impedances and reduction factors of earth wires; the
+network solve takes their place.</p>
 <h2 id="iec-609491988-thermally-permissible-short-circuit-currents">IEC 60949:1988 — thermally permissible short-circuit currents<a class="headerlink" href="#iec-609491988-thermally-permissible-short-circuit-currents" title="Permanent link">&para;</a></h2>
 <p><strong>Implemented</strong>: the adiabatic rating <code>I_adm = k·S/√t_k</code> of an earthing
 conductor or electrode, with <code>k = K·√ln((θ_f + β)/(θ_i + β))</code> and the material
@@ -3525,6 +3619,9 @@ installation.</p>
    Part 1: AC</em>, edition 3.0.</li>
 <li>IEC 60909-0:2016, <em>Short-circuit currents in three-phase a.c. systems —
    Part 0: Calculation of currents</em>.</li>
+<li>IEC 60909-3:2009, <em>Short-circuit currents in three-phase a.c. systems —
+   Part 3: Currents during two separate simultaneous line-to-earth short
+   circuits and partial short-circuit currents flowing through earth</em>.</li>
 <li>IEC 60949:1988 + A1:2008, <em>Calculation of thermally permissible
    short-circuit currents, taking into account non-adiabatic heating effects</em>.</li>
 <li>IEC 60479-1:2018, <em>Effects of current on human beings and livestock — Part 1:

@@ -121,6 +121,10 @@
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
+         <loc>https://ce1ectric.github.io/groundinsight/examples/double_earth_fault/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
          <loc>https://ce1ectric.github.io/groundinsight/examples/fault_decomposition/</loc>
          <lastmod>2026-12-28</lastmod>
     </url>
@@ -226,6 +230,10 @@
     </url>
     <url>
          <loc>https://ce1ectric.github.io/groundinsight/howto/diagnostics/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://ce1ectric.github.io/groundinsight/howto/double-earth-fault/</loc>
          <lastmod>2026-12-28</lastmod>
     </url>
     <url>
