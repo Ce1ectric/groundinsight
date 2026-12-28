@@ -122,6 +122,58 @@ of that length, at 50 Hz:
 At large spacing both rise again, because the PEN itself gets long; the
 difference goes to zero.
 
+### What the network says itself
+
+The network leaves the mutual resistance out, but it can tell where that
+matters. `run_fault` and `run_fault_sweep` estimate it with every solve.
+Electrodes far apart against their own size have the mutual resistance
+
+$$
+M_{ij} = \frac{\rho}{2\pi L_{ij}},
+$$
+
+the potential that one ampere into the one brings to the other. To first order
+it changes the earthing impedance and the potential of the fault bus by
+
+$$
+\Delta Z_E = \sum_{i \neq j} p_i\,M_{ij}\,p_j, \qquad
+\Delta U_E = \sum_{i \neq j} p_i\,M_{ij}\,I_j ,
+$$
+
+with the currents $p$ of the electrodes for one ampere into the fault bus and
+their currents $I$ in the fault, both from the solution of the network. An
+electrode that carries little counts for little, however close it stands,
+which a rule about distances alone could not say.
+
+The network has no map. For $L$ it takes the shortest way along its lines, in
+service or not, and for $\rho$ at each electrode the highest value given for
+its bus and for the lines that end there. If $Z_E$ changes by an estimated 2 %
+or more, the diagnostics of the result have a record `ELECTRODES_CLOSE` with
+the electrodes concerned, the most important first; from 5 % on it is a
+warning as well
+([Warnings and diagnostics](../reference/warnings.md#codes-raised-during-a-solve)).
+The result itself stays as it is.
+
+In the example the estimate follows the field if the PEN has the resistivity
+of the lower layer, 500 Ω·m:
+
+| Spacing of the houses | 25 m | 50 m | 100 m | 200 m | 400 m | 800 m |
+|---|---|---|---|---|---|---|
+| $Z_E$ field, above the network | 77 % | 40 % | 20 % | 9 % | 4 % | 2 % |
+| estimate of the network | 83 % | 42 % | 21 % | 10 % | 4 % | 2 % |
+
+- **Give the lines the resistivity of the deep soil**
+  (`specific_earth_resistance` of the branch). Far from an electrode its
+  current runs deep, as the earth return of a line does; the value at a bus
+  often describes the upper layer. The example project has 100 Ω·m at the PEN,
+  and there the estimate for 25 m is 35 %.
+- **The estimate is mostly too low**, because a line is longer than the
+  straight way between two stations. The record therefore begins at 2 %: in
+  random networks no change of 5 % or more is left without one.
+- **Where the influence is strong the first order overstates it**, as at 25 m.
+- **What no line leads to is not seen**, such as the foundation of a building
+  that is not part of the network.
+
 ### What to do
 
 - **Characterise a closely coupled system as one.** A station with the
@@ -135,7 +187,8 @@ difference goes to zero.
 - **Keep separate characteristics for electrodes far apart**, where the
   funnels do not overlap. How far that is depends on the soil — deep,
   high-resistive layers carry the coupling far; in the example the error is
-  still 8 % at 200 m.
+  still 8 % at 200 m. The network [reports](#what-the-network-says-itself)
+  electrodes that are not far enough apart.
 - **A system characteristic is valid for that system.** It describes the
   houses as they were computed. A study that changes them — an outage of a
   house electrode, a new building — needs a new characterisation;

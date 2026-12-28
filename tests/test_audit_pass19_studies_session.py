@@ -36,6 +36,10 @@ from groundinsight.analysis import _session
 from tests import test_audit_pass19_performance as perf
 from tests._warning_policy import acknowledge
 
+#: The stations of the rings and meshes stand a few hundred metres apart, and
+#: the tests solve them outside the searches as well, for the limit to search for.
+pytestmark = acknowledge("ELECTRODES_CLOSE")
+
 #: The 0 Hz stand-in cases put a 0 Hz bin in the grid on purpose.
 DC_STAND_IN = acknowledge("DC_LIMIT")
 

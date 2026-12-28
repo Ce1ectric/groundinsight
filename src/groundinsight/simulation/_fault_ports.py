@@ -77,11 +77,16 @@ class PortSolution(NamedTuple):
         ``I_F`` per location.
     earthing_impedances : numpy.ndarray
         ``Z_E`` per location, NaN where it is not defined.
+    earthing_responses : numpy.ndarray
+        Potentials of the earthing network alone for one ampere into the
+        location, ``(buses, locations)``; without meaning where ``Z_E`` is
+        not defined.
     """
 
     potentials: np.ndarray
     fault_currents: np.ndarray
     earthing_impedances: np.ndarray
+    earthing_responses: np.ndarray
 
 
 class PhaseProxies(NamedTuple):
@@ -587,9 +592,9 @@ class FaultPorts(ElectricalNetwork):
             excited = system.feeders.excite(buses[here])
             potentials[:, here] = np.where(excited, -x[: self.num_buses], 0.0)
             currents[here] = system.feeders.current(x)
-        return PortSolution(potentials, currents, self._driving_points(view, buses))
+        return PortSolution(potentials, currents, *self._driving_points(view, buses))
 
-    def _driving_points(self, view: _View, buses: np.ndarray) -> np.ndarray:
+    def _driving_points(self, view: _View, buses: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """
         ``Z_E`` at some buses: the earthing network alone, seen from each of them.
 
@@ -602,14 +607,18 @@ class FaultPorts(ElectricalNetwork):
 
         Returns
         -------
-        numpy.ndarray
+        impedances : numpy.ndarray
             One impedance per bus, NaN for a bus whose group has no electrode.
+        responses : numpy.ndarray
+            The potentials of all buses that belong to it, one column per bus.
         """
         columns = np.arange(buses.size)
         unit = np.zeros((self.num_buses, buses.size), dtype=complex)
         unit[buses, columns] = 1.0
-        impedance = view.earthing.solve(unit)[buses, columns]
-        return np.where(view.grounded[buses] & np.isfinite(impedance), impedance, complex(np.nan, np.nan))
+        responses = view.earthing.solve(unit)
+        impedance = responses[buses, columns]
+        defined = view.grounded[buses] & np.isfinite(impedance)
+        return np.where(defined, impedance, complex(np.nan, np.nan)), responses
 
     def _open_system(self, view: _View, key: int) -> Optional[_OpenSystem]:
         """

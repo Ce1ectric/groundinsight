@@ -54,6 +54,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import polars as pl
 from pydantic import BaseModel, Field
 
+from groundinsight._proximity import proximity_cases, report_worst_case
 from groundinsight._state import restore_always
 from groundinsight.analysis.decomposition import Cut, analyze_cuts
 from groundinsight.models.core_models import ComplexNumber, Network
@@ -514,6 +515,13 @@ def run_sweep(
     StudyCancelled
         If ``should_cancel()`` returned true; the network is as found.
 
+    Warns
+    -----
+    ModelAssumptionWarning
+        What :func:`groundinsight.run_fault` warns about at a point;
+        ``ELECTRODES_CLOSE`` once for the whole sweep, for the point with the
+        largest change.
+
     Examples
     --------
     >>> import polars as pl
@@ -558,7 +566,7 @@ def run_sweep(
     # assembled system, and may drop the path set; restoring them exactly is
     # what "left exactly as found" means -- also for the previously active
     # fault and its cached result (S8). Bus overrides are undone per point.
-    with restore_always(network):
+    with restore_always(network), proximity_cases() as cases:
         for point in points:
             hooks.checkpoint()
             target = point.fault or fault
@@ -615,6 +623,7 @@ def run_sweep(
                 _restore(network, saved)
             hooks.advance(point.label)
 
+    report_worst_case(cases)
     result = SweepResult(fault=fault, labels=solved, failures=failures)
     result._buses = pl.concat(bus_frames, how="diagonal") if bus_frames else None
     result._branches = (

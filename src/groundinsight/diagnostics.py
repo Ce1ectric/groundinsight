@@ -380,3 +380,30 @@ def unique(diagnostics: Sequence[Diagnostic]) -> List[Diagnostic]:
         seen.add(key)
         kept.append(record)
     return kept
+
+
+def listed(names: Sequence[str], limit: int = 5) -> str:
+    """The names of some elements for a message, a long list cut short.
+
+    Internal API: used by the modules that word messages; not exported from
+    the package.
+
+    Parameters
+    ----------
+    names : sequence of str
+        At least one name.
+    limit : int, optional
+        How many of them are written out.
+
+    Returns
+    -------
+    str
+        The names in quotes and the number of the others.
+
+    Examples
+    --------
+    >>> listed(["S1", "S2", "S3"], limit=2)
+    "'S1', 'S2' and 1 more"
+    """
+    shown = ", ".join(f"'{name}'" for name in names[:limit])
+    return f"{shown} and {len(names) - limit} more" if len(names) > limit else shown

@@ -52,10 +52,10 @@ def grid(k):
         for c in range(k):
             if c + 1 < k:
                 gi.create_branch(name=f"H{r}_{c}", type=cable, from_bus=f"B{r}_{c}",
-                                 to_bus=f"B{r}_{c + 1}", length=0.5, network=net)
+                                 to_bus=f"B{r}_{c + 1}", length=1.0, network=net)
             if r + 1 < k:
                 gi.create_branch(name=f"V{r}_{c}", type=cable, from_bus=f"B{r}_{c}",
-                                 to_bus=f"B{r + 1}_{c}", length=0.5, network=net)
+                                 to_bus=f"B{r + 1}_{c}", length=1.0, network=net)
     gi.create_source(name="infeed", bus="B0_0", values={50.0: 1000.0}, network=net)
     gi.create_fault(name="F", bus=f"B{k - 1}_{k - 1}", network=net)
     return net

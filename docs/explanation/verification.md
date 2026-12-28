@@ -123,7 +123,8 @@ comparison would test — and that bound what to expect from it — are:
 - only the faulted phase conductor is modelled, not the healthy phases; what
   they change in a ring is [quantified](program-comparison.md#healthy-phases);
 - electrodes are lumped impedances to remote earth, without resistive coupling
-  between neighbouring electrodes;
+  between neighbouring electrodes; what that leaves out is
+  [estimated and reported](touch-and-transfer.md#what-the-network-says-itself);
 - the soil is homogeneous per element (one `rho` per bus and per branch);
 - the stationary solve is quasi-stationary: no travelling waves, no soil
   ionisation;

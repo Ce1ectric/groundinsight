@@ -69,7 +69,8 @@ These are raised by `gi.run_fault` and `gi.solve` and stored in
 diagnostics. `gi.run_fault_sweep` raises each of them once for all its fault
 locations. It defines no fault: where the table says "the fault", its record
 names the fault buses concerned, or none if it holds for all of them
-(`SCALINGS_INCOMPLETE`).
+(`SCALINGS_INCOMPLETE`). The record of `ELECTRODES_CLOSE` names the fault buses
+only, not the electrodes.
 
 | Code | Category | Severity | Elements | Raised when | What to do |
 |---|---|---|---|---|---|
@@ -81,11 +82,17 @@ names the fault buses concerned, or none if it holds for all of them
 | `FAULT_AT_FEEDING_BUS` | `ModelAssumptionWarning` | info | the fault, the fault bus | The fault sits on the bus of every source that feeds it: the fault current closes through that station's own earthing back to the source, nothing is injected into the earthing network, and `U_E`, the earth current `I_E` and the reduction factor `r` are 0. `Z_E` is still the driving-point impedance. Recorded in `Result.diagnostics` only (`groundinsight.diagnostics.note`), never raised as a Python warning. | Nothing to fix for the station itself; to study what the surrounding network sees, place the fault at another bus or add the other infeeds. |
 | `EARTH_CURRENT_EXCEEDS_FAULT_CURRENT` | `ModelAssumptionWarning` | info | the fault | With neutral-point elements the reduction factor of the fault exceeds 1: the currents that feed the fault (charging currents, coil current) cancel in the fault current but return to different buses of the earthing network, so the fault current is not the current that loads it. Recorded in `Result.diagnostics` only, never raised as a Python warning. | Nothing to fix. Read `gi.earth_current_contributions(network, fault)` for the current and the reduction factor of every feeding bus; see [Capacitive currents](../explanation/capacitive-currents.md#above-one). |
 | `EARTHING_IMPEDANCE_UNDEFINED` | `ModelAssumptionWarning` | warning | the fault, the fault bus, the buses of its earthing group | No bus connected to the fault bus through screens has an electrode, or the fault bus reaches the earthing network only through a Thévenin loop: `z_earthing` and `Z_G` are `None`. | Give the earthing group an electrode; a Thévenin loop is not an earthing impedance. |
+| `ELECTRODES_CLOSE` | `ModelAssumptionWarning` | info, from 5 % on warning | the fault, the buses with the electrodes, the most important first | The electrodes stand so close together that the current of each raises the potential at the others through the soil, which the network leaves out. It estimates the effect from the electrode currents, the distances along the lines and the specific earth resistance: from 2 % of `Z_E` on it is recorded in `Result.diagnostics`, from 5 % on raised as a warning. The message has the estimates for `Z_E` and `U_E`; the result is not changed. | Have a field program such as groundfield calculate these electrodes together, see [Electrodes that see each other](../explanation/touch-and-transfer.md#what-the-network-says-itself). Two electrodes a few metres apart are often one that was entered twice. |
 | `CHARACTERISTIC_EXTRAPOLATED` | `ModelAssumptionWarning` | warning | the bus | A bus's earthing characteristic (its own, or its type's) is evaluated at a specific earth resistance or a frequency outside its grid. Impedance and touch factors are continued from the edge cell (a power law in rho and f; touch factors clipped at 0; at or below 0 Hz the lowest grid frequency). Once per bus and run. Also reported by `gi.check_network`. | Extend the table over the network's resistivities and frequencies, e.g. a groundfield sweep over a wider rho range. |
 | `PARALLEL_COEFFICIENT_DEFAULT` | `ModelAssumptionWarning` | warning | the sources | Legacy mode `phase_current_mode="paths"`: a source reaches the fault over several paths whose `parallel_coefficient` is left at the default, so each path carries the full current. | Use the default mode `"auto"`, or set the coefficients. |
 
 `DC_LIMIT` and `FREQUENCY_ORDER` can appear in `Result.diagnostics` as well, when an
 impedance is evaluated during the run; see [Warning classes](#warning-classes).
+
+`gi.run_sweep` and `gi.run_outage_study` solve many faults and raise the warning
+`ELECTRODES_CLOSE` once, for the case with the largest change.
+`gi.find_max_rho_scaling` and `gi.find_max_rho_f_scaling` do not raise it: the values
+they try on their way say nothing about the network. `gi.run_fault` does.
 
 ## Codes raised outside a solve
 

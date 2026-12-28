@@ -63,6 +63,14 @@ with collecting() as records:
                              network_name="example_simple, 20 kV")
 # --8<-- [end:import]
 
+# --8<-- [start:one_electrode]
+# The two buses that the switch joins are sections of one busbar and stand on
+# the earthing system of one substation: only one of them keeps the electrode.
+section = gi.BusType(name="busbar section", system_type="Station", voltage_level=20.0,
+                     impedance_formula="nan")
+net.update_bus("MV Transformer Bus", type=section)
+# --8<-- [end:one_electrode]
+
 # --8<-- [start:without_switch_type]
 with collecting() as records_without:
     isolated = gi.from_pandapower(
@@ -80,6 +88,7 @@ phase_currents_open = dict(net.electrical_network.phase_currents[50.0])
 net_pp_closed = copy.deepcopy(net_pp)
 net_pp_closed.switch["closed"] = True
 ring = gi.from_pandapower(net_pp_closed, defaults=defaults, voltage_level_kV=20.0)
+ring.update_bus("MV Transformer Bus", type=section)
 gi.create_source(name="infeed", bus="MV Transformer Bus", values={50.0: 1000.0}, network=ring)
 gi.create_fault(name="F", bus="MV Bus 2", network=ring)
 gi.run_fault(ring, "F")

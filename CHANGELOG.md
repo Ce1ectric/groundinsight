@@ -42,8 +42,28 @@ version section when a release is cut.
 
 ## [Unreleased]
 
+### Added
+
+- **Electrodes that stand too close together are reported.** Every bus is tied to
+  remote earth by an impedance of its own. That is right as long as the electrodes
+  stand far apart; closer together the current of each raises the potential at the
+  others, and `Z_E` is higher than the network says. `run_fault` and
+  `run_fault_sweep` now estimate by how much, from the electrode currents, the
+  distances along the lines and the specific earth resistance, without a field
+  calculation. From 2 % on the diagnostics have a record `ELECTRODES_CLOSE` with the
+  electrodes concerned and the change of `Z_E` and `U_E`, from 5 % on it is a
+  warning. `run_sweep` and `run_outage_study` warn once, for their most affected
+  case. No result changes. Let a field program such as groundfield calculate these
+  electrodes together: a station and five houses 25 m apart have 3.3 Ω in the field
+  and 1.9 Ω in the network. A run with warnings turned into errors
+  (`-W error::groundinsight.ModelAssumptionWarning`) now stops at such a network.
+
 ### Docs
 
+- **One electrode per station after an import.** The buses at both ends of a closed
+  bus-to-bus switch get the default bus type from `from_pandapower` and with it an
+  electrode each, also where they are two sections of one busbar. The pandapower
+  guide says so, and its example takes the second one out.
 - **Double earth fault.** A new how-to computes the current between two earth
   faults of different conductors, `I''_kEE`, in networks with an isolated or
   resonant-earthed neutral: with a voltage source at one location and the fault at

@@ -9,7 +9,8 @@ second way against the parallel connection of the file's own characteristics
 (the PEN between them is a few milliohms). The comparison with groundfield's
 full field solution of the coupled arrangement (3.324 Ohm, the node model
 being 43 % low because it ignores the mutual resistance of the electrodes) is
-the subject of the example, not of this test.
+the subject of the example, not of this test; the network says itself that
+its electrodes stand too close together.
 """
 
 import pathlib
@@ -26,7 +27,8 @@ def test_the_example_project_solves_to_its_documented_numbers():
     net = project.network
     assert list(net.buses) == ["UW", "ONS", "H1", "H2", "H3", "H4", "H5"]
     assert set(project.diagram.nodes) == set(net.buses) and project.diagram.color_scheme == "u_touch"
-    gi.run_fault(net, "F")
+    with pytest.warns(gi.ModelAssumptionWarning, match=r"stand so close together .* Z_E is about 35 % higher"):
+        gi.run_fault(net, "F")
     row = net.res_fault("F").row(0, named=True)  # 50 Hz
     assert row["Z_E_Ohm"] == pytest.approx(1.879387, rel=1e-6)
     assert (row["U_vT_max_bus"], row["U_vT_max_V"]) == ("ONS", pytest.approx(573.9245, rel=1e-6))

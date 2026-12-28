@@ -58,10 +58,10 @@ from tests import _dense_oracle as oracle
 from tests._warning_policy import acknowledge
 
 #: The kernel is compared with its dense oracle on random and structured
-#: networks, where rings, Thevenin sources, 0 Hz bins and floating fault
-#: sides occur by construction.
+#: networks, where rings, Thevenin sources, 0 Hz bins, floating fault sides
+#: and lines of a few hundred metres occur by construction.
 pytestmark = acknowledge(
-    "DC_LIMIT", "EARTHING_IMPEDANCE_UNDEFINED", "PHASE_PROXY", "PHASE_PROXY_VOLTAGE_SOURCE",
+    "DC_LIMIT", "EARTHING_IMPEDANCE_UNDEFINED", "ELECTRODES_CLOSE", "PHASE_PROXY", "PHASE_PROXY_VOLTAGE_SOURCE",
     "SOURCE_WITHOUT_PHASE_PATH", "THEVENIN_COUPLING",
 )
 

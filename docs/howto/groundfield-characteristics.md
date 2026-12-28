@@ -201,7 +201,10 @@ system = gfi.characterize(build_whole_lv_network, soils, electrode="ONS", engine
 `ONS` instead of the cluster impedance of one electrode: the PEN conductors
 have an impedance of their own and do not form one galvanic cluster. Separate
 characteristics remain right for electrodes far apart; how far is far
-depends on the soil (in the example the error is still 8 % at 200 m).
+depends on the soil (in the example the error is still 8 % at 200 m). A fault
+in the network reports electrodes that are not far enough apart
+(`ELECTRODES_CLOSE`,
+[how it knows](../explanation/touch-and-transfer.md#what-the-network-says-itself)).
 
 ## Check what you attached
 
