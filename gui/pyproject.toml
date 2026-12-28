@@ -15,14 +15,14 @@
 #     cd gui && python -m pytest
 [project]
 name = "groundinsight-gui"
-version = "2026.12.3"
+version = "2026.12.4"
 description = "Desktop and browser front end for groundinsight (NiceGUI)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Christian Ehlert", email = "christian.ehlert@mailbox.org" }]
 requires-python = ">=3.12"
 dependencies = [
-    "groundinsight==2026.12.3",
+    "groundinsight==2026.12.4",
     # One minor release, here and in the native extra below: the next one is
     # an upgrade made on purpose, with the GUI tests. 4.2 is the first without
     # orjson, which has known vulnerabilities and no repaired release.
