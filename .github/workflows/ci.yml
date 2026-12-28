@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+# Poetry creates .venv in the checkout, which is where the caches look for it.
+env:
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
 # Every action is pinned to a full commit SHA, with the release as a comment
 # (audit pass 19, SEC3). A tag can be moved by whoever controls the action's
 # repository; a SHA cannot. Dependabot updates SHA and comment together.
@@ -81,8 +85,8 @@ jobs:
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.14"
-    # snok/install-poetry needs bash on Windows, where PowerShell is the
-    # default; bash exists on every runner, so all of them use it.
+    # One shell for all: bash exists on every runner, and on Windows PowerShell
+    # is the default.
     defaults:
       run:
         shell: bash
@@ -109,14 +113,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+        run: python -m pip install --requirement .github/poetry/requirements.txt
 
-      # snok/install-poetry documents that restoring a cached .venv stalls
-      # Windows jobs, so Windows installs from scratch. The key carries the
-      # full Python version: a venv cached for 3.14.6 points at an
+      # The README of the action snok/install-poetry reports that a restored
+      # .venv stalls Windows jobs, so Windows installs from scratch. The key
+      # carries the full Python version: a venv cached for 3.14.6 points at an
       # interpreter that is gone once the runner image moves to 3.14.7.
       - name: Cache Poetry virtualenv
         if: runner.os != 'Windows'
@@ -164,10 +165,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+        run: python -m pip install --requirement .github/poetry/requirements.txt
 
       - name: Install project
         run: poetry install --no-interaction --with dev
@@ -205,10 +203,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+        run: python -m pip install --requirement .github/poetry/requirements.txt
 
       - name: Cache Poetry virtualenv
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -285,10 +280,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+        run: python -m pip install --requirement .github/poetry/requirements.txt
 
       - name: Cache Poetry virtualenv
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

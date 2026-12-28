@@ -73,13 +73,20 @@ updates:
     ignore:
       - dependency-name: "groundinsight"
 
-  # The pinned pip-audit of the dependency audit workflow (audit pass 19,
-  # SEC2). It lives in its own requirements file so Dependabot can see it;
-  # a version written into the workflow's run: line would never move.
+  # The tools the workflows install with pip: pip-audit for the dependency
+  # audit (audit pass 19, SEC2) and Poetry. Each lives in a requirements file
+  # of its own so Dependabot can see it; a version written into a workflow's
+  # run: line would never move. One entry, so both arrive as one pull request.
   - package-ecosystem: "pip"
-    directory: "/.github/audit"
+    directories:
+      - "/.github/audit"
+      - "/.github/poetry"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 1
     commit-message:
       prefix: "chore(ci)"
+    groups:
+      ci-tools:
+        patterns:
+          - "*"
