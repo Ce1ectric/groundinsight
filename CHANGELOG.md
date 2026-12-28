@@ -42,7 +42,12 @@ version section when a release is cut.
 
 ## [Unreleased]
 
-_No changes yet._
+### Docs
+
+- **One measured double earth fault compared.** The page on verification and
+  validation says what agrees with a calculation of the network and what does not.
+  The data is not public, and `groundinsight` is still not validated against field
+  measurements.
 
 ---
 

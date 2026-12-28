@@ -111,6 +111,12 @@ an independent nodal solve.
 
 ## What is not validated
 
+One measured double earth fault has been compared with a calculation of its
+network: earth potential rise, shield current, PEN current and earthing impedance
+agree in magnitude within the range that the unmeasured inputs, such as the
+earthing of the other stations, leave open; the angle of the earthing impedance
+does not. The data is not public.
+
 No comparison with measured earthing impedances, earth potential rises or
 shield currents, and no comparison with another program for earthing systems,
 is part of the package or its documentation. The model assumptions that such a
