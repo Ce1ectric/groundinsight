@@ -814,7 +814,7 @@ def solve_three_phase(
     through capacitances along the lines, coil and resistor are elements
     between the neutral and the earthing of that station, and the fault joins
     conductor 1 to the earthing of the faulted station. A second fault, of
-    conductor 2 at another station, makes it a double earth fault.
+    conductor 2 at another station, makes it a cross-country fault.
 
     Parameters
     ----------

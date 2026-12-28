@@ -80,7 +80,7 @@ wrote for other purposes:
 - OpenDSS solves the full three-phase network, with healthy phases,
   distributed capacitances and neutral-point elements. On feeders the model
   meets it to about 1 %, for one earth fault and for a
-  [double one](../howto/double-earth-fault.md); in rings the healthy phases
+  [cross-country fault](../howto/cross-country-fault.md); in rings the healthy phases
   shift the reduction factor.
 
 [Comparison with ngspice and OpenDSS](program-comparison.md) shows the
@@ -111,11 +111,11 @@ an independent nodal solve.
 
 ## What is not validated
 
-One measured double earth fault has been compared with a calculation of its
-network: earth potential rise, shield current, PEN current and earthing impedance
-agree in magnitude within the range that the unmeasured inputs, such as the
-earthing of the other stations, leave open; the angle of the earthing impedance
-does not. The data is not public.
+One measured cross-country fault (in EN 50522 a double earth fault) has been
+compared with a calculation of its network: earth potential rise, shield current,
+PEN current and earthing impedance agree in magnitude within the range that the
+unmeasured inputs, such as the earthing of the other stations, leave open; the
+angle of the earthing impedance does not. The data is not public.
 
 No comparison with measured earthing impedances, earth potential rises or
 shield currents, and no comparison with another program for earthing systems,

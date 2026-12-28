@@ -1,6 +1,6 @@
-# docs/snippets/double_earth_fault.py
+# docs/snippets/cross_country_fault.py
 """
-The example of the how-to "Double earth fault".
+The example of the how-to "Cross-country fault".
 
 A 20 kV network with an isolated or resonant-earthed neutral: the substation
 ``UW`` and two feeders of three stations each, cables with screens of 16, 25 and
@@ -9,7 +9,7 @@ wire. One line conductor has an earth fault at one station, another conductor at
 a second one. The script solves one pair of locations, then every pair, sets the
 current against the formula of IEC 60909-3 and checks the screens of one cable.
 
-Run it as a script: ``python docs/snippets/double_earth_fault.py``.
+Run it as a script: ``python docs/snippets/cross_country_fault.py``.
 """
 
 import cmath

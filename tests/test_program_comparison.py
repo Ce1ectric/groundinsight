@@ -49,7 +49,7 @@ from tests._trench_cases import CABLES, OVERHEAD, TYPES, add_station, street
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 PAGE = DOCS / "explanation" / "program-comparison.md"
-GUIDE = DOCS / "howto" / "double-earth-fault.md"
+GUIDE = DOCS / "howto" / "cross-country-fault.md"
 
 GATE = os.environ.get("GI_PROGRAMS_GATE", "").strip().lower() not in ("", "0", "false", "no")
 
@@ -463,12 +463,12 @@ def test_the_table_of_the_random_rings(kind):
 
 
 # ---------------------------------------------------------------------------
-# a double earth fault in the full three-phase network
+# a cross-country fault in the full three-phase network
 # ---------------------------------------------------------------------------
 
 
 class DoubleFault(NamedTuple):
-    """A double earth fault in the full network and in the model, each ``(OpenDSS, groundinsight)``."""
+    """A cross-country fault in the full network and in the model, each ``(OpenDSS, groundinsight)``."""
 
     i: Tuple[float, float]
     first: Tuple[float, float]  # earth potential rise there
@@ -479,7 +479,7 @@ class DoubleFault(NamedTuple):
 @functools.cache
 def double_faults(neutral: str = "isolated", further_feeders: int = 0) -> Dict[Tuple[str, str], DoubleFault]:
     """
-    Every pair of locations of the how-to "Double earth fault", by its script and by OpenDSS.
+    Every pair of locations of the how-to "Cross-country fault", by its script and by OpenDSS.
 
     Parameters
     ----------
@@ -494,7 +494,7 @@ def double_faults(neutral: str = "isolated", further_feeders: int = 0) -> Dict[T
     dict
         :class:`DoubleFault` by ``(first, second)``.
     """
-    guide = runpy.run_path(str(DOCS / "snippets" / "double_earth_fault.py"))
+    guide = runpy.run_path(str(DOCS / "snippets" / "cross_country_fault.py"))
     net, stations = guide["net"], list(guide["net"].buses)
     sections = [(a, b, km, name) for a, b, km, name, _ in guide["SECTIONS"]]
     for feeder in range(further_feeders):
@@ -534,7 +534,7 @@ def _flat(path: Path) -> str:
     return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
 
 
-def test_the_table_of_the_double_earth_fault():
+def test_the_table_of_the_cross_country_fault():
     """Current and earth potential rise at both locations, and the extremes over all pairs."""
     _need("OpenDSS")
     found = double_faults()
@@ -553,7 +553,7 @@ def test_the_table_of_the_double_earth_fault():
     assert "current agrees within 0.3 %, and $U_E$ at both locations within 0.8 %" in _flat(GUIDE)
 
 
-def test_the_single_screen_of_a_double_earth_fault():
+def test_the_single_screen_of_a_cross_country_fault():
     """Per mm2 the most loaded screen of a cable carries less than its type assumes, over all pairs."""
     _need("OpenDSS")
     pairs = double_faults().values()
@@ -768,7 +768,7 @@ def test_the_example_files_give_the_values_of_the_page(program, example):
         voltages = ext.run_opendss(lines)
         found = [abs(voltages["a.2"]), abs(voltages["b.2"]), abs(ext.currents_into("Line.cable")[1])]
     column = {"ngspice": 2, "OpenDSS": 3}[program]
-    rows = _rows(4)[:3]  # the other table with four columns is that of the double earth fault
+    rows = _rows(4)[:3]  # the other table with four columns is that of the cross-country fault
     assert [row[0] for row in rows] == [r"$U_\text{A}$", r"$U_\text{E}$ at B", "screen current"]
     for row, value, mine in zip(rows, found, (example["u"]["A"], example["u"]["B"], example["i_s"]), strict=True):
         assert _as_shown(row[column], value) and _as_shown(row[1], mine)

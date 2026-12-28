@@ -484,7 +484,7 @@ def test_verification_page_states_what_is_not_validated():
     flat = _flat(_page("explanation/verification.md"))
     assert "not yet validated against field measurements" in flat
     assert "no comparison with another program for earthing systems" in flat
-    assert "One measured double earth fault has been compared" in flat
+    assert "One measured cross-country fault (in EN 50522 a double earth fault) has been compared" in flat
     assert "The data is not public." in flat
     assert "<!-- reference-cases-table -->" in _page("explanation/verification.md")
 

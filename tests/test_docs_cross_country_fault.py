@@ -1,8 +1,8 @@
-# tests/test_docs_double_earth_fault.py
+# tests/test_docs_cross_country_fault.py
 """
-The pages on the double earth fault show what the library computes.
+The pages on the cross-country fault show what the library computes.
 
-The how-to "Double earth fault" states the output of its script and further
+The how-to "Cross-country fault" states the output of its script and further
 numbers in its text; both are computed here. Its statements about the model are
 checked where the answer is known: with ideal electrodes the current is that of
 IEC 60909-3, and the current is the same seen from either location. The full
@@ -27,9 +27,9 @@ import pytest
 import groundinsight as gi
 
 ROOT = pathlib.Path(gi.__file__).parents[2]
-SCRIPT = ROOT / "docs" / "snippets" / "double_earth_fault.py"
-PAGE = ROOT / "docs" / "howto" / "double-earth-fault.md"
-NOTEBOOK = ROOT / "docs" / "examples" / "double_earth_fault.ipynb"
+SCRIPT = ROOT / "docs" / "snippets" / "cross_country_fault.py"
+PAGE = ROOT / "docs" / "howto" / "cross-country-fault.md"
+NOTEBOOK = ROOT / "docs" / "examples" / "cross_country_fault.ipynb"
 
 
 def _run() -> tuple:
@@ -65,7 +65,7 @@ def page() -> str:
 # -- the how-to -----------------------------------------------------------------
 
 def test_the_page_shows_the_output_of_the_script():
-    shown = re.search(r'^```text title="Output of double_earth_fault.py"\n(.*?)^```', PAGE.read_text(encoding="utf-8"),
+    shown = re.search(r'^```text title="Output of cross_country_fault.py"\n(.*?)^```', PAGE.read_text(encoding="utf-8"),
                       re.M | re.S)
     assert shown is not None
     assert shown[1].splitlines() == _run()[1].splitlines()
@@ -213,12 +213,12 @@ def test_the_notebook_quotes_the_first_fault():
 def test_the_notebook_quotes_the_second_fault(notebook):
     """Current, potentials and the share of the screens for the faults at A3 and B2, and at A2 and A3."""
     text, namespace = notebook
-    figures, u = namespace["double_fault"]("A3", "B2"), namespace["potentials"]()
+    figures, u = namespace["cross_country_fault"]("A3", "B2"), namespace["potentials"]()
     assert f"Now {figures['I_F_A']:.0f} A flow, and both stations rise to more than 3 kV" in text
     assert min(abs(u["A3"]), abs(u["B2"])) > 3000 and u["B3"] == 0
     assert f"with {abs(u['A3'] - u['B2']) / 1000:.1f} kV between them" in text
     assert all(float(row["screens"].rstrip("%")) > 80 for row in namespace["rows"])
-    a2, a3 = namespace["double_fault"]("A2", "A3"), namespace["double_fault"]("A3", "A2")
+    a2, a3 = namespace["cross_country_fault"]("A2", "A3"), namespace["cross_country_fault"]("A3", "A2")
     assert f"{a2['U_E_V']:.0f} V at A2 and {a3['U_E_V']:.0f} V at A3, with {a2['I_F_A']:.0f} A between them" in text
 
 
@@ -239,3 +239,20 @@ def test_the_notebook_quotes_the_electrode_and_its_limits(notebook):
     assert none == pytest.approx(e, rel=1e-4) and f"= {e:.0f} kV, line to line" in text
     assert 0.45 < current / largest < 0.55 and 0.63 < rise / e < 0.70
     assert "it cuts the current to about half and takes two thirds of the voltage" in text
+
+
+# -- the term -------------------------------------------------------------------
+
+def _prose(path: pathlib.Path) -> str:
+    """The text of a page on one line; of a notebook the sources of its cells."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".ipynb":
+        text = "\n".join("".join(cell["source"]) for cell in json.loads(text)["cells"])
+    return _flat(text)
+
+
+def test_double_earth_fault_is_named_as_the_term_of_en_50522():
+    """The documentation says cross-country fault; the other term only stands next to the standard that uses it."""
+    pages = [path for path in (ROOT / "docs").rglob("*") if path.suffix in (".md", ".ipynb")]
+    named = [match for path in pages for match in re.findall(r".{0,20}double[ -]earth[ -]fault", _prose(path), re.I)]
+    assert named and all("EN 50522 a double earth fault" in place for place in named), named

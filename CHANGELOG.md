@@ -44,7 +44,11 @@ version section when a release is cut.
 
 ### Docs
 
-- **One measured double earth fault compared.** The page on verification and
+- **Cross-country fault.** The pages that said *double earth fault* now use the term
+  common in network protection and in the literature, and name the one of EN 50522
+  next to it. The how-to and the example notebook have new addresses; the old ones
+  forward.
+- **One measured cross-country fault compared.** The page on verification and
   validation says what agrees with a calculation of the network and what does not.
   The data is not public, and `groundinsight` is still not validated against field
   measurements.
