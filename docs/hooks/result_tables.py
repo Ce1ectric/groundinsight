@@ -164,7 +164,7 @@ _KEY_FIGURES = {
     "EPR_max_bus": (NO_UNIT, "the bus where `EPR_max_V` occurs"),
     "r": (NO_UNIT, f"reduction factor r = |I_E| / |I_F| of EN 50522 (`value`); {_RMS_ROW} and where it is undefined"),
     "I_E_A": ("A", "earth current I_E = U_E / Z_E (`i_earth`), the current into an ideal electrode at the fault bus; RMS row √Σ|I_E(f)|²"),
-    "U_E_V": ("V", "earthing voltage U_E of EN 50522: the EPR at the fault bus (`u_earthing`); RMS row √Σ|U_E(f)|², the value compared with U_Tp"),
+    "U_E_V": ("V", "U_E of EN 50522, the earth potential rise at the fault bus (`u_earthing`); RMS row √Σ|U_E(f)|², the value compared with U_Tp"),
     "Z_E_Ohm": ("Ω", f"earthing impedance Z_E of EN 50522, the driving point of the earthing network at the fault bus (`z_earthing`); {_RMS_ROW}"),
     "Z_E_degree": ("°", f"angle of Z_E; {_RMS_ROW}"),
     "n_diagnostics": (NO_UNIT, "number of records in `Result.diagnostics`, the same on every row"),
@@ -266,7 +266,7 @@ FRAMES: Dict[str, FrameSpec] = {
         "bus_a": (NO_UNIT, "one bus of the pair; the same as `bus_b` in the row of an electrode itself"),
         "bus_b": (NO_UNIT, "the other bus of the pair"),
         "resistance_Ohm": ("Ω", "potential of one electrode per ampere that the other leads into the soil; with `bus_a` = `bus_b` the resistance of the electrode itself"),
-        "rho_Ohm_m": ("Ω·m", "specific earth resistance of the bus for which the matrix holds; only where `bus_a` = `bus_b`"),
+        "rho_Ohm_m": ("Ω·m", "soil resistivity of the bus for which the matrix holds; only where `bus_a` = `bus_b`"),
         "description": (NO_UNIT, "description of the coupling, in its first row"),
     }),
     "field_touch_voltages": FrameSpec(("groundinsight.integrations.groundfield", "TOUCH_VOLTAGE_SCHEMA"), {
@@ -288,7 +288,7 @@ FRAMES: Dict[str, FrameSpec] = {
         "within_limit": (NO_UNIT, "utilisation ≤ 1; null where U_vT is null"),
     }),
     "characteristic": FrameSpec(_characteristic, {
-        "rho_Ohm_m": ("Ω·m", "specific earth resistance of the grid point (an effective resistivity for layered soil)"),
+        "rho_Ohm_m": ("Ω·m", "soil resistivity of the grid point (an effective one for layered soil)"),
         "frequency_Hz": ("Hz", "frequency of the grid point"),
         "Z_Ohm": ("Ω", "magnitude of the tabulated earthing impedance; null without an impedance table"),
         "Z_degree": ("°", "angle of the tabulated earthing impedance"),

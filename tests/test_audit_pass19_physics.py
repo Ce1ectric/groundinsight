@@ -463,7 +463,7 @@ SECTION_KM, Z_STATION, I_FAULT = 0.5, 2.0, 1000.0
 
 def _uniform_chain(n_sections: int) -> gi.Network:
     """Homogeneous cable chain, source at the start, fault at the end: the
-    norm's ideal case of a fault far from the infeed on a long bonded run."""
+    standard's ideal case of a fault far from the infeed on a long bonded run."""
     buses = {f"N{i}": (f"{Z_STATION}", 100.0) for i in range(n_sections + 1)}
     buses["N0"] = ("0.2", 100.0)
     cable = dict(zs=f"({ZS_KM.real}+{ZS_KM.imag}*j*f/50)*l",
@@ -510,7 +510,7 @@ def test_pq_ph4_u_e_and_z_e_are_the_fault_bus_quantities_on_a_long_chain():
     rd = ref.reference_network(net, 50.0, "F1")
     assert abs(z_e - ref.driving_point_impedance(rd, fault_bus)) <= 1e-12 * abs(z_e)
 
-    # In the norm's ideal case the reduction factor is the cable's 1 - k
+    # In the standard's ideal case the reduction factor is the cable's 1 - k
     # (physics: the source end is far away and well earthed).
     assert factor.value[50.0] == pytest.approx(abs(1 - k), rel=1e-5)
     assert complex(factor.i_fault[50.0]) == I_FAULT

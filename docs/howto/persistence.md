@@ -84,8 +84,8 @@ the name of a used type must be identical to it.
   (2026.11.x) or without `schema_version` (0.6.0 and earlier) is read
   unchanged, as a project without diagram and views. A database is
   migrated to the current schema when it is opened, after a copy of the
-  original is kept as `<name>.db.bak`. Results stored before the earthing
-  voltage and impedance were redefined at the fault bus load with those
+  original is kept as `<name>.db.bak`. Results stored before `U_E` and
+  `Z_E` were redefined at the fault bus load with those
   quantities empty and an `info` record `LEGACY_EARTHING_DEFINITION` in
   `Result.diagnostics`; solve the fault again.
 - **Files of a newer schema are refused** with a `ValueError` that names both

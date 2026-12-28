@@ -566,8 +566,8 @@ class KeyFigureRowDTO(BaseDTO):
     I_E_A : float or None
         The earth current ``|I_E| = |U_E / Z_E|``, in A.
     U_E_V : float or None
-        The earthing voltage ``|U_E|`` of EN 50522 (the EPR at the fault
-        bus), in V.
+        ``|U_E|`` of EN 50522, the earth potential rise at the fault bus,
+        in V.
     Z_E_Ohm, Z_E_degree : float or None
         The earthing impedance ``Z_E``, the driving-point impedance of the
         earthing network at the fault bus: magnitude in ohms, angle in
@@ -1393,7 +1393,7 @@ class MaxRhoRequestDTO(BaseDTO):
     fault : str
         The fault.
     bus_names : list of str
-        Buses whose specific earth resistance is scaled.
+        Buses whose soil resistivity is scaled.
     u_limit : float
         EPR limit in volts.
     c_bounds : tuple of float

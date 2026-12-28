@@ -2,7 +2,7 @@
 """
 The dialog "Design a type": a branch type from a few accessible values.
 
-Cable or overhead line, materials, cross-sections, the laying and its
+Cable or overhead line, materials, cross-sections, the formation and its
 distances -- the dialog reads these into a :class:`groundinsight.CableDesign`
 or a :class:`groundinsight.OverheadLineDesign` and shows what
 :func:`groundinsight.design_branch_type` returns: the name, the per-km

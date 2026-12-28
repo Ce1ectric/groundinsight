@@ -12,8 +12,8 @@ quantities that are routinely inspected:
 - **Earth potential rise (EPR)** — the magnitude of
   $\underline{u}(f)$ per bus, both per frequency and as the
   RMS $\sqrt{\sum_f |u(f)|^2}$ across all frequencies. The RMS
-  value at the fault bus is the earthing voltage $U_E$ that
-  EN 50522 compares with the permissible touch voltage; it is an
+  value at the fault bus is the $U_E$ that EN 50522 compares
+  with the permissible touch voltage; it is an
   upper bound of the touch voltage, not the touch voltage itself
   (see [Compare results with EN 50522 limits](../howto/en50522-check.md)).
 - **Branch currents** — the current of the grounding conductor

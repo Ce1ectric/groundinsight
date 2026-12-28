@@ -5154,9 +5154,9 @@ class ElectricalNetwork:
         so by Norton's theorem its potential is ``U_E = Z_E * I_N`` with
         ``I_N`` the current that flows into the fault bus's earthing when
         that earthing is ideal (``Z -> 0``). ``I_E = I_N`` is the earth
-        current of the norm: the part of the fault current that does not
+        current of the standard: the part of the fault current that does not
         return through shields and conductors -- induced or galvanic -- to
-        the sources. The chain of the norm ``U_E = r * Z_E * I_F`` then holds
+        the sources. The chain of the standard ``U_E = r * Z_E * I_F`` then holds
         exactly, with the ``Z_E`` a measurement at the station sees, and
         ``r`` needs no balanced state far from the fault. It does not depend
         on the fault-bus electrode, which the short circuit takes out; for a
@@ -5488,7 +5488,7 @@ class ElectricalNetwork:
         measurement at the station sees, the stations bonded to it through
         cable shields included -- and it is computed alongside the reduction
         factors as ``ResultReductionFactor.z_earthing``, which this method
-        copies. With ``U_E`` the EPR at the fault bus the norm's chain
+        copies. With ``U_E`` the EPR at the fault bus the standard's chain
         ``U_E = r * I_F * Z_E`` holds exactly, because ``r`` is defined through
         it (:meth:`compute_reduction_factors`); the check of ``r`` is the
         short circuit of the fault bus, not this identity.

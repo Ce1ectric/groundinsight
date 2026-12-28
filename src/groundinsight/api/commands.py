@@ -1140,7 +1140,7 @@ class AddNeutral(Command):
     nominal_frequency : float
         Frequency of the system in Hz.
     coil_current, active_residual_current : float, optional
-        Coil current and watt residual of a resonant neutral in A.
+        Coil current and active residual current of a resonant neutral in A.
     current : Phasor, optional
         Current through a low-impedance neutral in A.
     remaining_capacitive_current : float
@@ -1299,7 +1299,7 @@ class AddElectrodeCoupling(Command):
     resistance_Ohm : list of list of float
         The resistance matrix, one row per bus.
     rho_Ohm_m : list of float
-        The specific earth resistance of every bus, for which the matrix
+        The soil resistivity of every bus, for which the matrix
         holds.
     description : str, optional
         Free text.

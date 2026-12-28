@@ -29,7 +29,7 @@ class ImportDefaults(BaseModel):
     Attributes
     ----------
     rho : float
-        Specific earth resistance applied to every imported :class:`Bus`
+        Soil resistivity applied to every imported :class:`Bus`
         and :class:`Branch` (Ohm * m). Source tools do not encode soil
         parameters, so a single project-wide value is taken from the user.
     frequencies : list of float

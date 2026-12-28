@@ -25,9 +25,9 @@ written in NumPy, or a second solver.
   pandapower network with `preview_pandapower_import` and `from_pandapower`,
   add a fault, solve, and run an outage study on the result.
 - **[Fault sweep](fault_sweep.ipynb)** — a fault at every station of a cable
-  line in one call: earthing voltage, earthing impedance and reduction factor
-  per fault location with `run_fault_sweep`, why one matrix serves them all, a
-  section without a shield and the electrodes between their two limits.
+  line in one call: earth potential rise, earthing impedance and reduction
+  factor per fault location with `run_fault_sweep`, why one matrix serves them
+  all, a section without a shield and the electrodes between their two limits.
 
 ## Analysis
 

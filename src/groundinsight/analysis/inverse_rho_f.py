@@ -91,7 +91,7 @@ def _z_rho_f(k: KVector, rho: float, f: float) -> complex:
     k : tuple of (float, float, float, float, float)
         Real model parameters ``(k1, k2, k3, k4, k5)``.
     rho : float
-        Specific earth resistance at the bus, in Ohm * m.
+        Soil resistivity at the bus, in Ohm * m.
     f : float
         Frequency in Hz.
 

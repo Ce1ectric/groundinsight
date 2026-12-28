@@ -18,12 +18,12 @@ holds three kinds:
 
 Every type is an ordinary :class:`~groundinsight.BranchType` or
 :class:`~groundinsight.BusType`: copy it into a network as it is, or change a
-copy (``model_copy(update=...)``) for another laying or soil. The builders
+copy (``model_copy(update=...)``) for another formation or soil. The builders
 :func:`cable_system_type`, :func:`lv_cable_type` and
 :func:`overhead_line_type` make a type of a cable or line the library does
 not list from the rows of a data sheet; :func:`design_branch_type` makes one
-from a few accessible values -- materials, cross-sections, the laying and its
-distances -- and says what it estimated
+from a few accessible values -- materials, cross-sections, the formation and
+its distances -- and says what it estimated
 (:mod:`~groundinsight.library.designer`).
 """
 

@@ -3,7 +3,7 @@
 """
 A fault at every bus of a network, one after another, in one call.
 
-"Which station has the highest earthing voltage, and what is the earthing
+"Which station has the highest earth potential rise, and what is the earthing
 impedance at each of them?" takes a fault at every station.
 :func:`~groundinsight.run_fault` answers it one location at a time and builds
 and factorises the system of equations every time. :func:`run_fault_sweep`
@@ -723,7 +723,7 @@ def run_fault_sweep(
 
     Examples
     --------
-    The station with the highest earthing voltage of a small network:
+    The station with the highest earth potential rise in a small network:
 
     >>> import polars as pl
     >>> import groundinsight as gi

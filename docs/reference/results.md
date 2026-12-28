@@ -250,8 +250,8 @@ the RMS value. Schema constant
 
 ### `EarthingCharacteristic.to_frame()`
 
-The grid of a characteristic as a long table, one row per specific earth
-resistance and frequency. The per-bus results of a characteristic are the
+The grid of a characteristic as a long table, one row per soil
+resistivity and frequency. The per-bus results of a characteristic are the
 columns `U_vT_V` and `U_transfer_V` of `res_buses` and their maxima in
 `res_fault`, above.
 

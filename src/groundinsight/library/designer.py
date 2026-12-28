@@ -5,7 +5,7 @@ Branch types from a few accessible values: the type designer.
 The builders :func:`~groundinsight.cable_system_type` and
 :func:`~groundinsight.overhead_line_type` need the rows of a data sheet or of
 a conductor table. The designer asks for what a planner knows without one --
-*cable or overhead line*, materials, cross-sections, the laying and its
+*cable or overhead line*, materials, cross-sections, the formation and its
 distances -- looks up or estimates the rest, says what it estimated, and
 writes the same formulas:
 
@@ -21,7 +21,7 @@ writes the same formulas:
 * Three **single-core cables**, screens bonded at both ends: the three
   screens are one conductor of the radius
   $\mathrm{GMR}_b = (r_S\,d_m^2)^{1/3}$ with the mean screen radius $r_S$ and
-  the geometric mean axis distance $d_m$ -- the axis distance $d$ in
+  the geometric mean axial spacing $d_m$ -- the axial spacing $d$ in
   **trefoil**, $\sqrt[3]{2}\,d$ in a **flat** formation (distances $d$, $d$,
   $2d$). Then $Z_s' = R_S'/3 + E(\mathrm{GMR}_b)$ and
   $Z_m' = E(\mathrm{GMR}_b)$. In trefoil this is the exact reduction of the
@@ -140,9 +140,9 @@ class CableDesign:
         Three single-core cables, each with its screen, or one three-core
         cable with a common screen.
     formation : {"trefoil", "flat"}
-        Laying of the three single-core cables.
+        Formation of the three single-core cables.
     axial_spacing_mm : float, optional
-        Axis distance of neighbouring cables, mm; default the outer diameter
+        Axial spacing of neighbouring cables, mm; default the outer diameter
         (touching cables).
     bonding : {"both-ends", "single-point"}
         Screens bonded to the earthing systems at both ends, or at one end
@@ -445,7 +445,7 @@ def _cable_description(design: CableDesign, notes: List[str]) -> str:
     if design.construction == "three-core":
         laying = "three-core cable with a common screen"
     else:
-        spacing = "touching" if design.axial_spacing_mm is None else f"axis distance {design.axial_spacing_mm:g} mm"
+        spacing = "touching" if design.axial_spacing_mm is None else f"axial spacing {design.axial_spacing_mm:g} mm"
         laying = f"three single-core cables, {design.formation}, {spacing}"
     bonding = "screens bonded at both ends" if design.bonding == "both-ends" else (
         "screen bonded at one end: no earthing conductor joins the stations")
@@ -622,7 +622,7 @@ def design_branch_type(design: Union[CableDesign, OverheadLineDesign], *, name: 
     name : str, optional
         Name of the type; default a name that states the design.
     rho : float, optional
-        Specific earth resistance in Ohm*m the figures are computed for.
+        Soil resistivity in Ohm*m the figures are computed for.
     frequency : float, optional
         Frequency in Hz the figures are computed for.
 

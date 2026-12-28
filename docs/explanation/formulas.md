@@ -15,7 +15,7 @@ Formula strings may contain the symbols
 
 | Symbol | Meaning                           |
 |--------|-----------------------------------|
-| `rho`  | specific earth resistance $\rho_E$ in $\Omega\,\text{m}$ |
+| `rho`  | soil resistivity $\rho_E$ in $\Omega\,\text{m}$ |
 | `f`    | frequency $f$ in Hz               |
 | `l`    | branch length $l$ in km           |
 | `j`    | imaginary unit (internally `1j`)  |

@@ -34,7 +34,7 @@ The soil does change the ratios: in layered soil the field takes another
 shape when the layers are wetter or drier, and at higher frequencies the
 current distribution along the conductors changes. The factors are
 therefore tabulated over the same grid as the impedance — the effective
-specific earth resistance and the frequency — and interpolated linearly in
+soil resistivity and the frequency — and interpolated linearly in
 $\ln\rho$ and $\ln f$.
 
 ## How the result is formed
@@ -47,7 +47,7 @@ U_\mathrm{transfer}(f) = k_\mathrm{transfer}(\rho, f)\,|U_E(f)|,
 $$
 
 with $U_E(f)$ the EPR of the bus in the solved network and $\rho$ its
-specific earth resistance. The RMS over the frequencies is formed like that
+soil resistivity. The RMS over the frequencies is formed like that
 of the EPR, $\sqrt{\sum_f U_\mathrm{vT}(f)^2}$. `res_buses` reports both per
 bus (`U_vT_V`, `U_transfer_V`), `res_fault` the largest of each with its bus,
 and `check_touch_voltages` compares the RMS touch voltage with the

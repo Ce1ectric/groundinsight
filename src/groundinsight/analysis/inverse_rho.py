@@ -5,7 +5,7 @@ The maximum admissible soil resistivity at selected buses, found inversely.
 
 Given an existing network with a configured fault and sources, this
 module computes the largest uniform scaling factor ``c`` of the selected
-buses' specific earth resistance ``rho`` such that the RMS earth potential
+buses' soil resistivity ``rho`` such that the RMS earth potential
 rise (EPR) at the fault bus stays at or below a user-supplied limit
 ``u_limit``. The resulting ``rho_max[bus] = c * rho_0[bus]`` characterises
 the worst-case soil condition the network can tolerate while still
@@ -212,7 +212,7 @@ def find_max_rho_scaling(
     Find the largest uniform rho-scaling factor compatible with an EPR limit.
 
     Bisects the scalar ``c`` such that scaling every selected bus'
-    specific earth resistance to ``c * rho_0`` yields an RMS earth
+    soil resistivity to ``c * rho_0`` yields an RMS earth
     potential rise at the fault bus that just satisfies
     ``|u_EPR|_rms <= u_limit``. The bus impedance formula is re-evaluated
     through the existing :meth:`Bus.calculate_impedance` machinery, so
@@ -232,7 +232,7 @@ def find_max_rho_scaling(
         every bisection step. The former keyword ``fault_name`` is accepted
         as a deprecated alias.
     bus_names : list of str
-        Names of the buses whose specific earth resistance is uniformly
+        Names of the buses whose soil resistivity is uniformly
         scaled by the same factor ``c``. Must be non-empty and refer to
         buses in ``network``.
     u_limit : float

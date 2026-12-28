@@ -114,7 +114,7 @@ def _mutual_impedance_per_km(distance_m: Any, rho: Any, frequency: Any) -> np.nd
     distance_m : float or numpy.ndarray
         Distance of the axes in m, greater than zero.
     rho : float or numpy.ndarray
-        Specific earth resistance in Ohm*m, greater than zero.
+        Soil resistivity in Ohm*m, greater than zero.
     frequency : float or numpy.ndarray
         Frequency in Hz; 0 Hz induces nothing.
 
@@ -171,7 +171,7 @@ class TrenchGroup:
     common_km : numpy.ndarray
         Common length of every pair; zero on the diagonal.
     rho : numpy.ndarray
-        Specific earth resistance of every pair in Ohm*m: the geometric mean
+        Soil resistivity of every pair in Ohm*m: the geometric mean
         of the values of the two branches.
     """
 
@@ -381,11 +381,11 @@ def _refuse_more_than_the_branch(name: str, branch: Branch) -> None:
 
 
 def _soil(name: str, branch: Branch) -> float:
-    """Specific earth resistance of a branch; refuses one the earth return cannot have."""
+    """Soil resistivity of a branch; refuses one the earth return cannot have."""
     rho = branch.specific_earth_resistance
     if not (math.isfinite(rho) and rho > 0):
         raise ValueError(
-            f"Branch '{branch.name}' in trench '{name}' has the specific earth resistance {rho!r} Ohm*m. "
+            f"Branch '{branch.name}' in trench '{name}' has the soil resistivity {rho!r} Ohm*m. "
             "The coupling between the branches of a trench has the earth as return and needs a "
             "finite value greater than zero."
         )

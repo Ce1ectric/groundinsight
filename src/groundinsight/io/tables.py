@@ -1408,7 +1408,7 @@ class _CouplingRows:
     values : dict of str to dict of tuple of (str, str) to float
         The resistances found, by pair.
     rho : dict of str to dict of str to float
-        The specific earth resistances found, by bus.
+        The soil resistivities found, by bus.
     description : dict of str to str
         The descriptions found.
     first_row : dict of str to int
@@ -1543,7 +1543,7 @@ def _coupling_from_values(
     pairs : dict of tuple of (str, str) to float
         The resistances found, each unordered pair under either order.
     rho : dict of str to float
-        The specific earth resistances found, by bus.
+        The soil resistivities found, by bus.
     description : str, optional
         Its description.
     row : int
@@ -1554,7 +1554,7 @@ def _coupling_from_values(
     Returns
     -------
     ElectrodeCoupling or None
-        The element, or ``None`` if a pair or a specific earth resistance is
+        The element, or ``None`` if a pair or a soil resistivity is
         missing, or if it does not validate.
     """
     matrix = _coupling_matrix(name, buses, pairs, row, problems)

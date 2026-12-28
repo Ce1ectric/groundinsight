@@ -83,8 +83,8 @@ it for every frequency of interest.
   2000-bus ring in 0.22 s instead of 4.04 s, a 4000-bus ring in 0.53 s where
   the dense kernel needed 2.3 GB of memory, an 8000-bus ring in 1.16 s with a
   peak of 203 MB.
-- **Analysis.** A fault at every station in one call, with earthing voltage
-  and earthing impedance per location (`gi.run_fault_sweep`), splitting the
+- **Analysis.** A fault at every station in one call, with earth potential
+  rise and earthing impedance per location (`gi.run_fault_sweep`), splitting the
   network at the fault (`gi.analyze_cuts`), the response of a location to
   every electrode from two solves (`gi.bus_response`), parameter sweeps with
   statistics and classes (`gi.run_sweep`, `gi.summarize`, `gi.classify`),

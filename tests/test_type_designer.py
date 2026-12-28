@@ -6,7 +6,7 @@ The type designer (``groundinsight.library.designer``), each number a second way
   formulas of :func:`cable_system_type` character for character; with the few
   accessible values alone (materials, cross-sections, voltage level) the
   estimated geometry moves the reduction factor by less than half a per cent.
-* Laying: the bundle radius of a flat formation against the closed form of
+* Formation: the bundle radius of a flat formation against the closed form of
   this file, and the reduction factor against the matrix reduction of the
   three screens, written here with NumPy.
 * Screen material, temperature, a common screen and a screen bonded at one

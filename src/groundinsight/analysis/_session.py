@@ -84,8 +84,8 @@ def bus_impedance_at(bus: Bus, rho: float, frequencies: List[float]) -> np.ndarr
     """
     The grounding impedance a bus would derive for another ``rho``.
 
-    Evaluates what :meth:`Bus.calculate_impedance` evaluates for the specific
-    earth resistance ``rho`` -- the impedance formula through the same
+    Evaluates what :meth:`Bus.calculate_impedance` evaluates for the soil
+    resistivity ``rho`` -- the impedance formula through the same
     compiled function, and the R, L, C formulas of the type, whose values a
     steady-state solve does not need but whose failure the model reports --
     without writing anything to the bus. The passivity rules are not applied
@@ -98,7 +98,7 @@ def bus_impedance_at(bus: Bus, rho: float, frequencies: List[float]) -> np.ndarr
     bus : Bus
         The bus; its type supplies the formulas.
     rho : float
-        Specific earth resistance in Ohm*m.
+        Soil resistivity in Ohm*m.
     frequencies : list of float
         The network frequencies.
 

@@ -17,7 +17,7 @@ $$
   three screens return the current in parallel; for trefoil the matrix
   reduction of the three screens is exactly the bundle with resistance
   $R_s'/3$ and geometric mean radius $(r_s D^2)^{1/3}$ ($r_s$ mean screen
-  radius, $D$ outer diameter = axis distance of touching cables):
+  radius, $D$ outer diameter = axial spacing of touching cables):
   $Z_s' = R_s'/3 + E(\mathrm{GMR}_b)$, $Z_m' = E(\mathrm{GMR}_b)$. A single
   cable's own screen alone would give about twice the reduction factor; that
   variant is deliberately not offered, because a lone screen is the exception
@@ -25,10 +25,10 @@ $$
 * :func:`lv_cable_type` -- a **four-core LV cable** whose fourth core is the
   PEN, bonded to the buses: $Z_s' = R' + E(\mathrm{GMR})$ of the PEN, and the
   coupling of the faulted phase core to the PEN, $Z_m' = E(d_m)$, over the
-  geometric mean of the three phase-PEN axis distances (two neighbours at
+  geometric mean of the three phase-PEN axial spacings (two neighbours at
   $d$, the opposite core at $\sqrt2\,d$), $d_m = 2^{1/6} d$, so the type
   does not depend on which phase is faulted. A **reduced PEN** (3x150+70)
-  has its own resistance and radius, and the axis distance of unequal
+  has its own resistance and radius, and the axial spacing of unequal
   neighbours, $d = r + t + r_\mathrm{PEN} + t_\mathrm{PEN}$. In a
   **five-core cable** the protective conductor is the earthing conductor;
   with the cores in the order PE, N, L1, L2, L3 around the cable two phases
@@ -47,8 +47,8 @@ material and cross-section of the earthing conductor for the thermal check.
 
 Geometry a data sheet does not give is estimated and marked so: the build-up
 between insulation and screen wires of an MV cable, and the core geometry of
-a sector-shaped LV cable (round-equivalent radius $\sqrt{A/\pi}$, axis
-distance $2(r + t)$ with the PVC insulation thickness $t$). These radii enter
+a sector-shaped LV cable (round-equivalent radius $\sqrt{A/\pi}$, axial
+spacing $2(r + t)$ with the PVC insulation thickness $t$). These radii enter
 only through a logarithm: 20 % on a distance moves $|Z_m|$ by about 2 % at
 50 Hz. Resistances are the 20 °C values; at operating temperature the screen
 resistance and with it the reduction factor are higher, so the 20 °C type
@@ -118,7 +118,7 @@ class MvCableData:
     insulation_thickness_mm : float
         Nominal insulation thickness, mm.
     outer_diameter_mm : float
-        Nominal outer diameter, mm (the axis distance of touching cables).
+        Nominal outer diameter, mm (the axial spacing of touching cables).
     source : str
         Where the values come from.
     capacitance_nf_per_km : float, optional
@@ -409,7 +409,7 @@ def lv_cable_type(data: LvCableData, *, name: str = "") -> BranchType:
 
     See the module docstring for the formulas: the earth loop of the PEN
     (four cores, also reduced) or of the protective conductor (five cores),
-    the coupling of the phases to it over the geometric mean axis distance,
+    the coupling of the phases to it over the geometric mean axial spacing,
     the reduced phase impedance; 20 °C.
 
     Parameters

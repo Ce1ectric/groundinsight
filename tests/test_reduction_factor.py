@@ -7,7 +7,7 @@ the driving-point impedance of the earthing network there; ``I_E = r * I_F =
 U_E / Z_E`` is the earth current. By Norton's theorem ``I_E`` is the current
 that flows into the fault bus's earthing when that earthing is ideal
 (``Z -> 0``): the network seen from the fault bus is linear, so
-``U_E = Z_E * I_short`` holds for every ``Z_E > 0``. The chain of the norm,
+``U_E = Z_E * I_short`` holds for every ``Z_E > 0``. The chain of the standard,
 ``U_E = r * Z_E * I_F``, is then exact, and no balanced state far from the
 fault is needed to define ``r``.
 

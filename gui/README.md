@@ -53,11 +53,11 @@ environment; without it the button is disabled and says why.
   every bus or branch, the fault is chosen and solved above the plan, and a
   search field finds an element by its name. The plan fills the window;
 * neutral points: the tab *Neutral point* of the bus dialog takes the
-  treatment of the neutral -- isolated, resonant (coil current, watt
-  residual) or low impedance (current through the neutral) -- with the
-  voltage of the system, the charging current of the part that is not drawn
-  and a current spectrum for the other frequencies; the plan writes it at
-  the bus, the properties show the supply area with its capacitive
+  treatment of the neutral -- isolated, resonant (coil current, active
+  residual current) or low impedance (current through the neutral) -- with
+  the voltage of the system, the charging current of the part that is not
+  drawn and a current spectrum for the other frequencies; the plan writes it
+  at the bus, the properties show the supply area with its capacitive
   earth-fault current and the detuning, and the results list the earth
   current by source location;
 * network tables: buses, branches, sources, neutral points, faults and the

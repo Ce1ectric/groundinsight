@@ -80,7 +80,7 @@ def earth_value(radius_m: float, rho: float, f: float) -> complex:
     radius_m : float
         Geometric mean radius or distance in m.
     rho : float
-        Specific earth resistance in Ohm*m.
+        Soil resistivity in Ohm*m.
     f : float
         Frequency in Hz.
 

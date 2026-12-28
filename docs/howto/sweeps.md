@@ -62,7 +62,7 @@ and the frequency, because the solver would reject it anyway.
 
 ## A fault at every station
 
-Which station has the highest earthing voltage, and how large is the earthing
+Which station has the highest earth potential rise, and how large is the earthing
 impedance at each of them? `gi.run_fault_sweep(network)` puts a fault at every
 active bus, one after another, and returns the key figures of `res_fault` for
 each location in one frame

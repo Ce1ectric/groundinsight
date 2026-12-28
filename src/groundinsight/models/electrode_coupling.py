@@ -26,7 +26,7 @@ buses, on the fault, on the sources or on what is switched off, so none of
 these needs a new field calculation: an electrode that is out of service
 carries no current and raises nothing.
 
-**Another specific earth resistance.** With all layers of the soil scaled by a
+**Another soil resistivity.** With all layers of the soil scaled by a
 factor every entry scales with it. ``rho_Ohm_m`` holds the value of every bus
 for which the matrix was calculated, and a pair follows the geometric mean of
 the changes at its two ends, so a study that varies ``rho`` needs no new field
@@ -141,8 +141,8 @@ class ElectrodeCoupling(BaseModel):
         Raises
         ------
         ValueError
-            If the shape does not fit, a value is not finite, a specific
-            earth resistance or an entry of the diagonal is not positive, an
+            If the shape does not fit, a value is not finite, a soil
+            resistivity or an entry of the diagonal is not positive, an
             entry is negative, the matrix is not symmetric, or no electrodes
             can have it.
         """
@@ -155,12 +155,12 @@ class ElectrodeCoupling(BaseModel):
 
     def mutual_resistances(self, rho: Sequence[float]) -> np.ndarray:
         """
-        What the electrodes raise each other to, for given specific earth resistances.
+        What the electrodes raise each other to, for given soil resistivities.
 
         Parameters
         ----------
         rho : sequence of float
-            Specific earth resistance of every bus in Ohm*m.
+            Soil resistivity of every bus in Ohm*m.
 
         Returns
         -------
@@ -260,7 +260,7 @@ def _checked_shape(
     resistance_Ohm : sequence of sequence of float
         The matrix as given.
     rho_Ohm_m : sequence of float
-        The specific earth resistances.
+        The soil resistivities.
 
     Returns
     -------
@@ -270,8 +270,8 @@ def _checked_shape(
     Raises
     ------
     ValueError
-        If the shape does not fit, a value is not finite, a specific earth
-        resistance or an entry of the diagonal is not positive, or an entry
+        If the shape does not fit, a value is not finite, a soil
+        resistivity or an entry of the diagonal is not positive, or an entry
         is negative.
     """
     size = len(buses)
@@ -288,12 +288,12 @@ def _checked_shape(
 
 def _refuse_bad_rho(rho_Ohm_m: Sequence[float], size: int) -> None:
     """
-    Refuse a specific earth resistance that is not one positive value per bus.
+    Refuse a soil resistivity that is not one positive value per bus.
 
     Parameters
     ----------
     rho_Ohm_m : sequence of float
-        The specific earth resistances.
+        The soil resistivities.
     size : int
         How many buses there are.
 

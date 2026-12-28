@@ -124,8 +124,8 @@ conductors at the surface of the earth, solved in closed form. Close together
 it is the earth-return term the types of the
 [standard library](../reference/standard-types.md) are built from,
 $\pi^2 10^{-4} f + j\,4\pi\,10^{-4} f\,\ln(658\sqrt{\rho/f}/d)$ Ω/km; unlike the
-logarithm it also holds far apart, where it goes to zero. The specific earth
-resistance is the geometric mean of the values of the two branches.
+logarithm it also holds far apart, where it goes to zero. The soil
+resistivity is the geometric mean of the values of the two branches.
 
 ### In the solve
 

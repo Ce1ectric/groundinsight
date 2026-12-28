@@ -2,7 +2,7 @@
 
 A bus type describes its electrode by a formula `Z(rho, f)`. For a real
 station a field calculation is better: it gives the earthing impedance over
-the specific earth resistance and the frequency, and with it the touch factor
+the soil resistivity and the frequency, and with it the touch factor
 `k_touch = U_vT / U_E` and the transfer factor `k_transfer = U_transfer / U_E`.
 [groundfield](https://github.com/Ce1ectric/groundfield) computes such fields;
 this page shows how its result becomes an `EarthingCharacteristic` on a bus

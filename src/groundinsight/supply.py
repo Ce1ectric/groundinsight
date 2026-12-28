@@ -23,8 +23,8 @@ the branch (``c_shield_nf_per_km``: the screen is bonded there) or from
 remote earth (``c_earth_nf_per_km``: an overhead line charges the soil along
 its route), carried by the phase conductors to the fault and put into the
 earthing network there. What flows through the neutral -- the coil current,
-the watt residual, the current of a resistor -- is one more source at the bus
-of the element.
+the active residual current, the current of a resistor -- is one more source
+at the bus of the element.
 
 **Why sources and not shunt admittances.** A source needs nothing the solver
 does not have: the capacitive part is the same superposition for every
@@ -369,10 +369,10 @@ def supply_areas(network: Network) -> pl.DataFrame:
         - ``I_C_remaining_A`` -- the part of the system that is not modelled;
         - ``I_CE_A`` -- their sum;
         - ``I_coil_A`` -- sum of the coil currents;
-        - ``I_active_A`` -- sum of the watt residual currents;
-        - ``I_residual_A`` -- $|I_{CE} - I_{coil}|$ combined with the watt
-          residual, the fault current at the nominal frequency of an
-          isolated or resonant area;
+        - ``I_active_A`` -- sum of the active residual currents;
+        - ``I_residual_A`` -- $|I_{CE} - I_{coil}|$ combined with
+          ``I_active_A``, the fault current at the nominal frequency of
+          an isolated or resonant area;
         - ``detuning`` -- $v = (I_{CE} - I_{coil})/I_{CE}$, negative when
           over-compensated; ``None`` without a coil or without capacitive
           current.
