@@ -3530,6 +3530,15 @@ fails instead, because there it means the environment is incomplete.</p>
 Actions page under <em>Tests on macOS</em>, or with <code>gh workflow run macos.yml --ref
 &lt;branch&gt;</code>. GitHub often has no free macOS machine, and a pull request should not
 wait for one. If you work on a Mac, your local run covers it.</p>
+<p>One job runs the suite on Python 3.12 with every runtime dependency at the
+lowest version <code>pyproject.toml</code> allows; the others install the recent versions of
+<code>poetry.lock</code>. If only that job fails, the code needs something newer: raise the
+bound in <code>pyproject.toml</code> and run <code>poetry lock</code>, or write the code for the older
+version. The same environment locally, best in a working copy of its own:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/lowest_versions.py<span class="w"> </span>&gt;<span class="w"> </span>lowest.txt
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--requirement<span class="w"> </span>lowest.txt
+</code></pre></div>
+<p><code>poetry install</code> brings the versions of the lock file back.</p>
 <p>The comparison of the solver with ngspice and OpenDSS needs both programs:
 <code>apt install ngspice</code> (or <code>brew install ngspice</code>) and
 <code>poetry install --with programs</code>. Without them its tests skip, also in the
@@ -3537,8 +3546,8 @@ test jobs; the CI job <code>programs</code> installs them and sets <code>GI_PROG
 with which a missing program fails. Run <code>poetry run pytest
 tests/test_program_comparison.py</code> after a change to the solver.</p>
 <h2 id="building-the-documentation">Building the documentation<a class="headerlink" href="#building-the-documentation" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w">                    </span><span class="c1"># live preview</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">           </span><span class="c1"># what CI runs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w">                    </span><span class="c1"># live preview</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">           </span><span class="c1"># what CI runs</span>
 </code></pre></div>
 <p><code>--strict</code> turns every broken link or anchor into an error. The build
 executes the example notebooks in <code>docs/examples/</code>, which takes about a
@@ -3586,15 +3595,15 @@ an input that cannot be computed raises, it does not return zeros.</p>
 how a result must be read — a heuristic phase split, a frequency the fault
 scalings do not cover — is a warning with a stable code. Emit it with
 <code>groundinsight.diagnostics.emit</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># fragment: inside the package, `branch` is the branch concerned</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">groundinsight.diagnostics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelAssumptionWarning</span><span class="p">,</span> <span class="n">emit</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">emit</span><span class="p">(</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">ModelAssumptionWarning</span><span class="p">,</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="sa">f</span><span class="s2">"Branch '</span><span class="si">{</span><span class="n">branch</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' declares no phase impedance; ..."</span><span class="p">,</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">code</span><span class="o">=</span><span class="s2">"PHASE_PROXY"</span><span class="p">,</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">elements</span><span class="o">=</span><span class="p">[(</span><span class="s2">"branch"</span><span class="p">,</span> <span class="n">branch</span><span class="o">.</span><span class="n">name</span><span class="p">)],</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># fragment: inside the package, `branch` is the branch concerned</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">groundinsight.diagnostics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelAssumptionWarning</span><span class="p">,</span> <span class="n">emit</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">emit</span><span class="p">(</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">ModelAssumptionWarning</span><span class="p">,</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="sa">f</span><span class="s2">"Branch '</span><span class="si">{</span><span class="n">branch</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' declares no phase impedance; ..."</span><span class="p">,</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">code</span><span class="o">=</span><span class="s2">"PHASE_PROXY"</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">elements</span><span class="o">=</span><span class="p">[(</span><span class="s2">"branch"</span><span class="p">,</span> <span class="n">branch</span><span class="o">.</span><span class="n">name</span><span class="p">)],</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">)</span>
 </code></pre></div>
 <p>The category is a subclass of <code>GroundinsightWarning</code> (<code>ModelAssumptionWarning</code>,
 <code>InputWarning</code>, ...). <code>run_fault</code> keeps every warning of a run in
@@ -3642,8 +3651,8 @@ then why, with the measured numbers where there are any.</p>
 <p><code>groundinsight</code> uses calendar versioning, <code>YYYY.M.MICRO</code>: the year, the month
 without a leading zero, and a counter that restarts at 0 every month
 (<code>2026.11.0</code>, <code>2026.11.1</code>, <code>2026.12.0</code>). The maintainer cuts a release with</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/release.py<span class="w"> </span>--dry-run<span class="w">     </span><span class="c1"># show what would happen</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/release.py<span class="w">               </span><span class="c1"># next calendar version</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/release.py<span class="w"> </span>--dry-run<span class="w">     </span><span class="c1"># show what would happen</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>scripts/release.py<span class="w">               </span><span class="c1"># next calendar version</span>
 </code></pre></div>
 <p>The script sets the version in every place that records it (the library,
 <code>CITATION.cff</code> and the GUI distribution), moves the <code>[Unreleased]</code> block of
@@ -3657,8 +3666,8 @@ requests: a mass reformat hides the real change from review and from
 <code>git blame</code>. Match the style of the code around your change.</p>
 <p>The two linters are pinned in the <code>dev</code> group, and the CI job <code>lint</code> runs
 the same two commands; a finding fails the build:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>gui<span class="w"> </span>docs/snippets
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>numpydoc<span class="w"> </span>lint<span class="w"> </span><span class="k">$(</span>git<span class="w"> </span>ls-files<span class="w"> </span><span class="s1">'src/groundinsight/*.py'</span><span class="k">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>gui<span class="w"> </span>docs/snippets
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>numpydoc<span class="w"> </span>lint<span class="w"> </span><span class="k">$(</span>git<span class="w"> </span>ls-files<span class="w"> </span><span class="s1">'src/groundinsight/*.py'</span><span class="k">)</span>
 </code></pre></div>
 <p>The second command needs Python 3.13 or newer. On 3.12 the <code>dev</code> group leaves
 numpydoc out, because it would bring a docutils with known advisories; the
