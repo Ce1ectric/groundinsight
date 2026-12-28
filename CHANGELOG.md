@@ -51,6 +51,13 @@ version section when a release is cut.
   are now the workflow *Tests on macOS* (`.github/workflows/macos.yml`), started on
   the Actions page or with `gh workflow run macos.yml`. Linux and Windows run as
   before.
+- **CI tests the lowest versions the package allows.** A new job runs the suite on
+  Python 3.12 with every runtime dependency at its lower bound in
+  `pyproject.toml`; `scripts/lowest_versions.py` lists them. The other jobs install
+  the recent versions of `poetry.lock`, where the two bounds that 2026.12.3 raised
+  had gone unnoticed. The lower bound of the `pandapower` extra is now 3.1.1:
+  pandapower 3.0 needs scipy below 1.14 and could not be installed next to
+  groundinsight.
 
 ---
 

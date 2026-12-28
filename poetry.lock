@@ -4987,4 +4987,4 @@ pandapower = ["pandapower"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "e04c5be92cd97df38f0efc90011331d0e499c1cc20e7cc3f1cd90b675855b6d7"
+content-hash = "85fa14297e523a2df7cba10a73961845a285484f550d10fc16286ce729ef1b3d"

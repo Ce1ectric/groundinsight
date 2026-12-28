@@ -750,6 +750,50 @@ def test_coverage_is_uploaded_by_exactly_one_matrix_job():
 
 
 # ---------------------------------------------------------------------------
+# The lowest allowed versions (scripts/lowest_versions.py)
+# ---------------------------------------------------------------------------
+
+#: What the job ``lowest`` runs, in this order. A ``poetry install`` after the
+#: second line would bring the versions of the lock file back.
+_LOWEST_COMMANDS = [
+    "poetry install --no-interaction --with dev",
+    'python scripts/lowest_versions.py > "$RUNNER_TEMP/lowest.txt"',
+    'cat "$RUNNER_TEMP/lowest.txt"',
+    'poetry run python -m pip install --requirement "$RUNNER_TEMP/lowest.txt"',
+    "poetry run python -m pip check",
+    "poetry run pytest",
+]
+
+
+def test_ci_runs_the_suite_with_the_lowest_allowed_versions():
+    """On the lowest Python, for which the oldest versions have wheels."""
+    job = "\n".join(_jobs(_text("ci.yml"))["lowest"])
+    assert re.search(r"^\s*runs-on:\s*ubuntu-latest\s*$", job, re.MULTILINE)
+    assert re.findall(r"python-version:\s*[\"']?([0-9.]+)", job) == [_declared_pythons()[0]]
+    positions = [job.index(command) for command in _LOWEST_COMMANDS]
+    assert positions == sorted(positions)
+    assert job.count("poetry install") == 1
+    # Never on condition, and never allowed to fail.
+    assert not re.search(r"^\s*(if|continue-on-error):", job, re.MULTILINE)
+    # Restored in another job, this environment would test the wrong versions.
+    assert "actions/cache" not in job
+
+
+def test_the_job_with_the_lowest_versions_agrees_with_yaml():
+    """Second method for the job above."""
+    jobs = _yaml("ci.yml")["jobs"]
+    job = jobs["lowest"]
+    assert set(job) == {"name", "runs-on", "env", "steps"}
+    assert job["env"] == jobs["test"]["env"]
+    commands = [line for step in job["steps"] for line in step.get("run", "").splitlines()]
+    assert commands == _LOWEST_COMMANDS
+    with_blocks = [step["with"] for step in job["steps"] if "setup-python" in step.get("uses", "")]
+    assert with_blocks == [{"python-version": _declared_pythons()[0]}]
+    actions = {step["uses"] for step in job["steps"] if "uses" in step}
+    assert actions <= {step["uses"] for step in jobs["test"]["steps"] if "uses" in step}
+
+
+# ---------------------------------------------------------------------------
 # STD11 / DOC15 -- the published site is a strict build
 # ---------------------------------------------------------------------------
 
@@ -806,7 +850,7 @@ def test_docs_deploy_does_not_ask_for_a_force_push():
 # ---------------------------------------------------------------------------
 
 #: The jobs that run the suite and therefore set GROUNDINSIGHT_CI=1.
-_SUITE_JOBS = (("ci.yml", "test"), ("release.yml", "test"))
+_SUITE_JOBS = (("ci.yml", "test"), ("ci.yml", "lowest"), ("release.yml", "test"))
 
 
 def test_the_suite_jobs_run_in_strict_mode():
