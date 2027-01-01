@@ -3,4 +3,4 @@
 # raw.githubusercontent.com and gave up at once: an HTTP 503 from there failed
 # five jobs between 26 and 28 December 2026. Pinned so a run is reproducible;
 # Dependabot keeps the version current (.github/dependabot.yml).
-poetry==2.5.3
+poetry==2.5.4
